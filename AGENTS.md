@@ -11,9 +11,8 @@ Before editing files for a substantial task:
 
 ## Test ownership
 
-- Production code belongs in each workspace's `src/`.
-- Tests belong in that workspace's `test/`.
-- Do not create `__tests__` directories or place `*.test.ts` or `*.test.tsx` under `src/`.
+- TypeScript workspaces: production code lives in the workspace's `src/`; tests live in that workspace's `test/`.
+- Go code follows Go conventions: `*_test.go` files sit beside the code they test. Black-box HTTP tests for the Go API live in `apps/api/test/`.
 - Organize tests primarily by feature/source ownership; create separate categories only when execution or infrastructure differs.
 - Root `test/` is reserved for true cross-workspace E2E/system tests.
 - Test scripts should use discovery instead of explicit test-file inventories.
