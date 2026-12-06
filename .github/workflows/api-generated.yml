@@ -14,6 +14,10 @@ jobs:
       DATABASE_URL: "postgresql://ci:ci@localhost:5432/ci"
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: apps/api/go.mod
+          cache-dependency-path: apps/api/go.sum
       - uses: actions/setup-node@v4
         with:
           node-version: 24.13.0
@@ -24,9 +28,11 @@ jobs:
         run: |
           changes="$(git status --porcelain -- \
             apps/api/openapi.json \
-            apps/api/src/contracts/index.ts \
-            apps/api/src/database/repositories/repositories.generated.ts \
-            packages/api-client/src/generated)"
+            apps/api-legacy/openapi.json \
+            apps/api-legacy/src/contracts/index.ts \
+            apps/api-legacy/src/database/repositories/repositories.generated.ts \
+            packages/api-client/src/generated \
+            packages/api-client/src/generated-go)"
 
           if [ -n "$changes" ]; then
             echo "Generated API output is not clean:"
@@ -36,15 +42,19 @@ jobs:
             echo "Generated diff:"
             git diff -- \
               apps/api/openapi.json \
-              apps/api/src/contracts/index.ts \
-              apps/api/src/database/repositories/repositories.generated.ts \
-              packages/api-client/src/generated
+              apps/api-legacy/openapi.json \
+              apps/api-legacy/src/contracts/index.ts \
+              apps/api-legacy/src/database/repositories/repositories.generated.ts \
+              packages/api-client/src/generated \
+              packages/api-client/src/generated-go
 
             untracked="$(git ls-files --others --exclude-standard -- \
               apps/api/openapi.json \
-              apps/api/src/contracts/index.ts \
-              apps/api/src/database/repositories/repositories.generated.ts \
-              packages/api-client/src/generated)"
+              apps/api-legacy/openapi.json \
+              apps/api-legacy/src/contracts/index.ts \
+              apps/api-legacy/src/database/repositories/repositories.generated.ts \
+              packages/api-client/src/generated \
+              packages/api-client/src/generated-go)"
             if [ -n "$untracked" ]; then
               echo
               echo "Untracked generated files:"

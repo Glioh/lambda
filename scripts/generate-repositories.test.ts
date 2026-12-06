@@ -57,7 +57,9 @@ describe("repository generator", () => {
 			const generated = await readFile(output, "utf8");
 			assert.equal(
 				await format(generated, {
-					...(await resolveConfig("apps/api/src/database/repositories/repositories.generated.ts")),
+					...(await resolveConfig(
+						"apps/api-legacy/src/database/repositories/repositories.generated.ts",
+					)),
 					parser: "typescript",
 				}),
 				generated,

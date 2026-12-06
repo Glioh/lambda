@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const repositoriesDirectory = resolve(
 	dirname(fileURLToPath(import.meta.url)),
-	"../apps/api/src/database/repositories",
+	"../apps/api-legacy/src/database/repositories",
 );
 const outputPath = join(repositoriesDirectory, "repositories.generated.ts");
 const generatedHeader = `// GENERATED FILE — DO NOT EDIT.

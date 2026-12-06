@@ -19,13 +19,14 @@ Before editing files for a substantial task:
 
 # Code formatting
 
-Prettier is the authoritative formatter for this repository.
+Prettier owns supported non-Go files. `gofmt` owns Go files. The root `format` and
+`format:check` scripts run both formatters.
 
 After modifying supported source files:
 
 1. Run `npm run format`.
 2. Run `npm run format:check`.
-3. Do not manually fight or override Prettier formatting.
+3. Do not manually fight or override Prettier or gofmt formatting.
 4. Do not finish a coding task while `npm run format:check` fails.
 
 Before reporting completion of an implementation task, run:

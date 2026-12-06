@@ -4,7 +4,8 @@ Lambda uses npm workspaces for its independently runnable web and API applicatio
 
 ## Getting Started
 
-Use Node.js 24 LTS, install dependencies, then start both applications:
+Use Node.js 24 LTS and Go 1.27.4, install dependencies, then start the web app with
+the legacy Fastify API:
 
 ```bash
 npm install
@@ -15,48 +16,49 @@ Web runs at [http://localhost:3000](http://localhost:3000). API runs at
 [http://localhost:4000](http://localhost:4000), with health available at
 `GET /api/health`.
 
-Run either application independently with `npm run dev:web` or `npm run dev:api`.
+Run either application independently with `npm run dev:web` or `npm run dev:api-legacy`.
+`npm run dev:api` starts the Go API, which only serves health until the GO-10 cutover.
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
 ## API structure
 
-`apps/api/src` uses flat architectural layers:
+The backend is being rewritten in Go in `apps/api`; Fastify remains runnable in
+`apps/api-legacy` until the GO-10 cutover. The Go scaffold currently serves
+`GET /api/health`, `/openapi.json`, and Huma's `/docs`. Application routes still use
+Fastify, so `npm run dev` pairs the web app with `apps/api-legacy`. Stop it before
+running `npm run dev:api` because both APIs default to port 4000.
 
-| Location | Responsibility |
+Install Go 1.27.4 alongside Node.js 24. `npm run dev:api` uses the pinned Air version
+for live reload and loads the root `.env`. `npm run start --workspace @lambda/api`
+runs Go without reload using the process environment. `API_HOST` / `API_PORT` override
+`HOST` / `PORT` (defaults: `localhost:4000`); `LOG_LEVEL` defaults to `info`.
+
+| Location in `apps/api` | Responsibility |
 | --- | --- |
-| `routes/` | HTTP endpoints and route-specific types |
-| `database/` | Prisma client, transaction composition, and persistence layer |
-| `database/repositories/` | Resource-specific database queries |
-| `services/` | Application behavior and business validation |
-| `integrations/` | External provider calls, including title generation |
-| `contracts/` | TypeBox schemas used by Fastify and the OpenAPI/client pipeline |
-| `plugins/` | Fastify setup, authentication hooks, and public/protected route registration |
-| `auth/` | Lambda principal/resolver definitions and the Clerk adapter |
+| `cmd/api/` | Environment, structured slog logging, signals, and startup |
+| `cmd/openapi/` | Export the registered Huma API without starting a server |
+| `internal/api/` | net/http router, Huma operations, and contracts |
+| `internal/config/` | Environment configuration and validation |
+| `internal/server/` | HTTP timeouts and graceful shutdown |
+| `test/` | Black-box HTTP tests |
 
-`app.ts` constructs services and passes them into routes through the protected API
-plugin. Routes do not construct repositories or call vendors. Services use repositories
-and injected integration functions. `database/client.ts` owns Prisma,
-`database/database.ts` composes repositories and transaction boundaries, and
-`database/repositories/` owns persistence operations. `server.ts` owns process startup
-and shutdown. Shared application errors live in `common/errors.ts`, and server configuration in
-`config.ts`.
+Go unit tests sit beside their code as `*_test.go`. TypeScript tests stay in each
+workspace's `test/`. Services, repositories, and integrations will be added as their
+migration steps need them. See `CONTEXT.md` and `docs/adr/` for domain and architecture.
 
-`attachments.ts` owns attachment constants, types, and validation. `contracts/` owns
-the shared `MessageInput` shape. `message.service.ts` and `project.service.ts` each
-keep private message/attachment application validation. Rollback query helpers remain
-private to the message repository.
-Fastify request state and accessors live in `plugins/auth.plugin.ts`; Clerk-specific
-resolution lives in `auth/clerk.ts`.
+`npm run generate:api` exports Go's code-first Huma OpenAPI, validates it with Redocly,
+and generates Kubb output in `packages/api-client/src/generated-go`. It also maintains
+the legacy OpenAPI and client in `src/generated`, which the web app continues to use
+until GO-10. `npm run check:api-generated` checks generation and client compatibility;
+CI rejects uncommitted generated output for both APIs.
 
-Keep types and helpers with their owners. Use `routes/types.ts` only for types shared
-by HTTP modules. Add directories when responsibilities grow, not merely to separate
-types or utilities. Tests live under `apps/api/test`, grouped by source ownership, and
-the test command discovers them automatically.
-
-Run `npm run format`, `npm run format:check`, `npm run lint`, `npm run typecheck`,
-`npm run test --workspace @lambda/api`, and `npm run check:api-generated` when
-changing the API. Structural refactors should leave generated contracts unchanged.
+Run `npm run format`, `npm run format:check`, `npm run lint`, `npm run typecheck`, and
+`npm test` from the root. These cover TypeScript and Go: Prettier/gofmt,
+ESLint/golangci-lint, TypeScript/go vet/go build, and both test suites. Air and
+golangci-lint run via pinned `go run` commands; no global installation is needed.
+CI installs Go and provides PostgreSQL for backend tests. The benchmark launcher still
+uses the legacy Fastify server; the Go benchmark mode comes with the later migration.
 
 ## Learn More
 

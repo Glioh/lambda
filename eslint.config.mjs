@@ -3,14 +3,14 @@ import nextTypescript from "eslint-config-next/typescript";
 import readableOperations from "./tools/eslint-rules/readable-operations.mjs";
 
 const webFiles = ["apps/web/**/*.{js,jsx,mjs,ts,tsx,mts,cts}"];
-const typescriptFiles = ["apps/api/**/*.{ts,mts,cts}", "apps/web/**/*.{ts,tsx,mts,cts}"];
+const typescriptFiles = ["apps/api-legacy/**/*.{ts,mts,cts}", "apps/web/**/*.{ts,tsx,mts,cts}"];
 const scopeTo = files => config => (config.ignores ? config : { ...config, files });
 
 const eslintConfig = [
 	...nextCoreWebVitals.map(scopeTo(webFiles)),
 	...nextTypescript.map(scopeTo(typescriptFiles)),
 	{
-		files: ["apps/api/src/**/*.ts"],
+		files: ["apps/api-legacy/src/**/*.ts"],
 		plugins: {
 			lambda: {
 				rules: {
@@ -24,7 +24,7 @@ const eslintConfig = [
 		},
 	},
 	{
-		files: ["apps/api/src/services/**/*.service.ts"],
+		files: ["apps/api-legacy/src/services/**/*.service.ts"],
 		rules: {
 			"no-restricted-imports": [
 				"error",

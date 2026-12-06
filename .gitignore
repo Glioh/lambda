@@ -69,3 +69,6 @@ progress.txt
 
 # load test generated inputs
 /loadtest/.data/
+
+# Go live-reload build output
+/apps/api/.tmp/

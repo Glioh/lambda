@@ -6,17 +6,17 @@ the Go backend after the rewrite (#78, #76).
 
 ## What runs
 
-| Piece                           | Purpose                                                                            |
-| ------------------------------- | ---------------------------------------------------------------------------------- |
-| `compose.yaml`                  | Postgres 17 on port 55432 with `pg_stat_statements`                                |
-| `src/mock-llm.ts`               | OpenAI-compatible streaming mock with configurable latency and errors              |
-| `apps/api/bench/server.ts`      | The real Fastify app, authenticated by `x-bench-user` / `x-bench-plan` headers     |
-| `apps/web/bench/chat-server.ts` | The real Next.js chat route and completion pipeline, outside Next.js               |
-| `src/seed.ts`                   | Resets the database and seeds Users with Project Workspaces and history            |
-| `src/route-bench.ts`            | autocannon throughput/latency per API route, with server CPU and event-loop use    |
-| `src/stream-probe.ts`           | Chat streaming TTFT, gaps between tokens, failures, and persistence by concurrency |
-| `k6/journey.ts`                 | Realistic User sessions (create, stream while polling, follow-ups, retry, ...)     |
-| `src/db-report.ts`              | Top queries from `pg_stat_statements`                                              |
+| Piece                             | Purpose                                                                            |
+| --------------------------------- | ---------------------------------------------------------------------------------- |
+| `compose.yaml`                    | Postgres 17 on port 55432 with `pg_stat_statements`                                |
+| `src/mock-llm.ts`                 | OpenAI-compatible streaming mock with configurable latency and errors              |
+| `apps/api-legacy/bench/server.ts` | The real Fastify app, authenticated by `x-bench-user` / `x-bench-plan` headers     |
+| `apps/web/bench/chat-server.ts`   | The real Next.js chat route and completion pipeline, outside Next.js               |
+| `src/seed.ts`                     | Resets the database and seeds Users with Project Workspaces and history            |
+| `src/route-bench.ts`              | autocannon throughput/latency per API route, with server CPU and event-loop use    |
+| `src/stream-probe.ts`             | Chat streaming TTFT, gaps between tokens, failures, and persistence by concurrency |
+| `k6/journey.ts`                   | Realistic User sessions (create, stream while polling, follow-ups, retry, ...)     |
+| `src/db-report.ts`                | Top queries from `pg_stat_statements`                                              |
 
 The bench servers refuse to start unless `DATABASE_URL` is local and `OPENAI_BASE_URL` is
 not the real OpenAI API (`src/guard.ts`). Settings live in `bench.env` (no secrets).

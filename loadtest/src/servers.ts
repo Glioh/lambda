@@ -22,7 +22,7 @@ const services = [
 	},
 	{
 		name: "api",
-		cwd: path("../../apps/api"),
+		cwd: path("../../apps/api-legacy"),
 		args: ["--import", "tsx", "bench/server.ts"],
 		ready: `${apiUrl()}/api/health`,
 	},

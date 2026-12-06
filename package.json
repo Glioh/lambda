@@ -11,21 +11,21 @@
 		"loadtest"
 	],
 	"scripts": {
-		"dev": "concurrently --kill-others-on-fail --names web,api --prefix-colors blue,green \"npm:dev:web\" \"npm:dev:api\"",
+		"dev": "concurrently --kill-others-on-fail --names web,api --prefix-colors blue,green \"npm:dev:web\" \"npm:dev:api-legacy\"",
 		"dev:web": "npm run dev --workspace @lambda/web",
-		"dev:api": "npm run generate:repositories && npm run generate:contracts && concurrently --kill-others-on-fail --names repositories,contracts,api --prefix-colors cyan,yellow,green \"npm run generate:repositories -- --watch --skip-initial\" \"npm run generate:contracts -- --watch --skip-initial\" \"npm run dev --workspace @lambda/api\"",
+		"dev:api": "npm run dev --workspace @lambda/api",
 		"build": "npm run build --workspace @lambda/web",
 		"start": "npm run start --workspace @lambda/web",
 		"generate:contracts": "tsx scripts/generate-contract-exports.ts",
 		"generate:repositories": "tsx scripts/generate-repositories.ts",
-		"generate:openapi": "npm run generate:repositories && npm run generate:contracts && tsx scripts/generate-openapi.ts",
-		"lint:openapi": "redocly lint lambda",
-		"generate:api": "npm run generate:openapi && npm run lint:openapi && npm run generate --workspace @lambda/api-client && npx --no-install prettier apps/api/openapi.json packages/api-client/src/generated --write",
-		"check:api-generated": "npm run generate:api && npm run typecheck --workspace @lambda/api && npm run test:api-client && npm run typecheck:api-client",
+		"generate:openapi": "npm run generate --workspace @lambda/api && npm run generate:openapi:legacy",
+		"lint:openapi": "redocly lint lambda lambda-legacy",
+		"generate:api": "npm run generate:openapi && npm run lint:openapi && npm run generate --workspace @lambda/api-client && npx --no-install prettier apps/api/openapi.json apps/api-legacy/openapi.json packages/api-client/src/generated packages/api-client/src/generated-go --write",
+		"check:api-generated": "npm run generate:api && npm run typecheck --workspace @lambda/api && npm run typecheck --workspace @lambda/api-legacy && npm run test:api-client && npm run typecheck:api-client",
 		"prepare": "husky",
 		"postinstall": "prisma generate",
 		"lint": "npm run lint --workspaces --if-present",
-		"test": "npm run test --workspaces --if-present && npm run test:contract-exports && npm run test:repositories",
+		"test": "npm run test --workspaces --if-present && npm run test:scripts",
 		"test:contract-exports": "node --import tsx --test scripts/generate-contract-exports.test.ts",
 		"test:repositories": "node --import tsx --test scripts/generate-repositories.test.ts",
 		"test:context": "npm run test:context --workspace @lambda/web",
@@ -36,21 +36,25 @@
 		"test:tooling": "node --test tools/eslint-rules/readable-operations.test.mjs",
 		"typecheck": "npm run generate:repositories && npm run generate:contracts && npm run typecheck --workspaces --if-present",
 		"typecheck:api-client": "npm run typecheck --workspace @lambda/api-client",
-		"format": "prettier . --write",
-		"format:check": "prettier . --check"
+		"format": "prettier . --write && npm run format --workspace @lambda/api",
+		"format:check": "prettier . --check && npm run format:check --workspace @lambda/api",
+		"dev:api-legacy": "npm run generate:repositories && npm run generate:contracts && concurrently --kill-others-on-fail --names repositories,contracts,api --prefix-colors cyan,yellow,green \"npm run generate:repositories -- --watch --skip-initial\" \"npm run generate:contracts -- --watch --skip-initial\" \"npm run dev --workspace @lambda/api-legacy\"",
+		"generate:openapi:legacy": "npm run generate:repositories && npm run generate:contracts && tsx scripts/generate-openapi.ts",
+		"test:scripts": "node --import tsx --test \"scripts/*.test.*\""
 	},
 	"lint-staged": {
-		"apps/api/**/*.{ts,mts,cts}": [
-			"eslint --fix",
-			"prettier --write"
-		],
 		"apps/web/**/*.{js,jsx,mjs,ts,tsx,mts,cts}": [
 			"eslint --fix",
 			"prettier --write"
 		],
 		"{scripts,packages,tools}/**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}": "prettier --write",
 		"eslint.config.mjs": "prettier --write",
-		"**/*.{json,md,yml,yaml,css}": "prettier --write"
+		"**/*.{json,md,yml,yaml,css}": "prettier --write",
+		"apps/api-legacy/**/*.{ts,mts,cts}": [
+			"eslint --fix",
+			"prettier --write"
+		],
+		"apps/api/**/*.go": "gofmt -w"
 	},
 	"devDependencies": {
 		"@ianvs/prettier-plugin-sort-imports": "^4.7.1",
