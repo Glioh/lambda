@@ -9,6 +9,7 @@ Rules:
 - Describe the subject, not the format. "Debugging a useEffect loop", not "A question about React".
 `;
 
+const DEFAULT_OPENAI_BASE_URL = "https://api.openai.com/v1";
 const TITLE_MODEL = "gpt-4.1-mini";
 const MAX_SOURCE_CHARS = 2_000;
 const TITLE_TIMEOUT_MS = 8_000;
@@ -66,7 +67,8 @@ export async function generateChatTitle(
 	const timeout = AbortSignal.timeout(TITLE_TIMEOUT_MS);
 
 	try {
-		const response = await fetchImpl("https://api.openai.com/v1/chat/completions", {
+		const baseUrl = (process.env.OPENAI_BASE_URL || DEFAULT_OPENAI_BASE_URL).replace(/\/+$/, "");
+		const response = await fetchImpl(`${baseUrl}/chat/completions`, {
 			method: "POST",
 			headers: {
 				"Content-Type": "application/json",

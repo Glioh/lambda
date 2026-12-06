@@ -54,6 +54,8 @@ next-env.d.ts
 # Track task/audit docs
 !tasks/*.md
 !docs/adr/*.md
+!loadtest/README.md
+!loadtest/results/*.md
 
 # Ignore specific files
 prd.json
@@ -64,3 +66,6 @@ progress.txt
 
 # clerk configuration (can include secrets)
 /.clerk/
+
+# load test generated inputs
+/loadtest/.data/

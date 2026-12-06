@@ -1,0 +1,304 @@
+[
+	{
+		"route": "GET /api/health",
+		"connections": 50,
+		"durationS": 20,
+		"requests": 762497,
+		"requestsPerSec": 38126.4,
+		"latencyMs": {
+			"mean": 1.06,
+			"p50": 1,
+			"p90": 1,
+			"p99": 2,
+			"max": 16
+		},
+		"errors": 0,
+		"timeouts": 0,
+		"non2xx": 0,
+		"statusCodes": {
+			"200": {
+				"count": 762497
+			}
+		},
+		"server": {
+			"windowMs": 20021.4,
+			"cpuPercent": 95.44,
+			"eventLoopUtilization": 0.94,
+			"eventLoopDelayMs": {
+				"mean": 10.02,
+				"p50": 10,
+				"p99": 11.15,
+				"max": 13.06
+			},
+			"memoryMb": {
+				"rss": 157.66,
+				"heapUsed": 39.5
+			}
+		}
+	},
+	{
+		"route": "GET /api/projects",
+		"connections": 50,
+		"durationS": 20,
+		"requests": 149107,
+		"requestsPerSec": 7456.1,
+		"latencyMs": {
+			"mean": 6.19,
+			"p50": 6,
+			"p90": 9,
+			"p99": 11,
+			"max": 90
+		},
+		"errors": 0,
+		"timeouts": 0,
+		"non2xx": 0,
+		"statusCodes": {
+			"200": {
+				"count": 149107
+			}
+		},
+		"server": {
+			"windowMs": 20011.9,
+			"cpuPercent": 368.46,
+			"eventLoopUtilization": 1,
+			"eventLoopDelayMs": {
+				"mean": 11.12,
+				"p50": 10.95,
+				"p99": 14.57,
+				"max": 15.21
+			},
+			"memoryMb": {
+				"rss": 316.91,
+				"heapUsed": 132.24
+			}
+		}
+	},
+	{
+		"route": "GET /api/projects/:id",
+		"connections": 50,
+		"durationS": 20,
+		"requests": 144783,
+		"requestsPerSec": 7239.7,
+		"latencyMs": {
+			"mean": 6.39,
+			"p50": 6,
+			"p90": 9,
+			"p99": 11,
+			"max": 37
+		},
+		"errors": 0,
+		"timeouts": 0,
+		"non2xx": 0,
+		"statusCodes": {
+			"200": {
+				"count": 144783
+			}
+		},
+		"server": {
+			"windowMs": 20015.43,
+			"cpuPercent": 353.71,
+			"eventLoopUtilization": 1,
+			"eventLoopDelayMs": {
+				"mean": 11.16,
+				"p50": 10.98,
+				"p99": 14.48,
+				"max": 15.38
+			},
+			"memoryMb": {
+				"rss": 317.55,
+				"heapUsed": 41.77
+			}
+		}
+	},
+	{
+		"route": "GET /api/projects/:id/messages",
+		"connections": 50,
+		"durationS": 20,
+		"requests": 45425,
+		"requestsPerSec": 2271.65,
+		"latencyMs": {
+			"mean": 21.49,
+			"p50": 21,
+			"p90": 25,
+			"p99": 29,
+			"max": 61
+		},
+		"errors": 0,
+		"timeouts": 0,
+		"non2xx": 0,
+		"statusCodes": {
+			"200": {
+				"count": 45425
+			}
+		},
+		"server": {
+			"windowMs": 20037.21,
+			"cpuPercent": 444.87,
+			"eventLoopUtilization": 1,
+			"eventLoopDelayMs": {
+				"mean": 12.99,
+				"p50": 12.71,
+				"p99": 20.66,
+				"max": 23.27
+			},
+			"memoryMb": {
+				"rss": 381.32,
+				"heapUsed": 41.18
+			}
+		}
+	},
+	{
+		"route": "GET /api/usage",
+		"connections": 50,
+		"durationS": 20,
+		"requests": 141327,
+		"requestsPerSec": 7066.6,
+		"latencyMs": {
+			"mean": 6.55,
+			"p50": 6,
+			"p90": 9,
+			"p99": 11,
+			"max": 28
+		},
+		"errors": 0,
+		"timeouts": 0,
+		"non2xx": 0,
+		"statusCodes": {
+			"200": {
+				"count": 141327
+			}
+		},
+		"server": {
+			"windowMs": 20013,
+			"cpuPercent": 411.38,
+			"eventLoopUtilization": 1,
+			"eventLoopDelayMs": {
+				"mean": 11.18,
+				"p50": 10.99,
+				"p99": 14.3,
+				"max": 19.45
+			},
+			"memoryMb": {
+				"rss": 400.02,
+				"heapUsed": 203.87
+			}
+		}
+	},
+	{
+		"route": "PATCH /api/projects/:id",
+		"connections": 50,
+		"durationS": 20,
+		"requests": 104757,
+		"requestsPerSec": 5238.2,
+		"latencyMs": {
+			"mean": 9.01,
+			"p50": 9,
+			"p90": 11,
+			"p99": 15,
+			"max": 45
+		},
+		"errors": 0,
+		"timeouts": 0,
+		"non2xx": 0,
+		"statusCodes": {
+			"200": {
+				"count": 104757
+			}
+		},
+		"server": {
+			"windowMs": 20011.12,
+			"cpuPercent": 387.12,
+			"eventLoopUtilization": 0.99,
+			"eventLoopDelayMs": {
+				"mean": 11.19,
+				"p50": 11.09,
+				"p99": 14.97,
+				"max": 38.37
+			},
+			"memoryMb": {
+				"rss": 716.4,
+				"heapUsed": 326.29
+			}
+		}
+	},
+	{
+		"route": "POST /api/projects/:id/messages",
+		"connections": 50,
+		"durationS": 20,
+		"requests": 22833,
+		"requestsPerSec": 1141.66,
+		"latencyMs": {
+			"mean": 43.23,
+			"p50": 41,
+			"p90": 52,
+			"p99": 79,
+			"max": 123
+		},
+		"errors": 0,
+		"timeouts": 0,
+		"non2xx": 8,
+		"statusCodes": {
+			"201": {
+				"count": 22825
+			},
+			"500": {
+				"count": 8
+			}
+		},
+		"server": {
+			"windowMs": 20024.61,
+			"cpuPercent": 456.15,
+			"eventLoopUtilization": 0.99,
+			"eventLoopDelayMs": {
+				"mean": 11.18,
+				"p50": 10.92,
+				"p99": 15.51,
+				"max": 36.63
+			},
+			"memoryMb": {
+				"rss": 755.18,
+				"heapUsed": 331.71
+			}
+		}
+	},
+	{
+		"route": "POST /api/projects",
+		"connections": 50,
+		"durationS": 20,
+		"requests": 35092,
+		"requestsPerSec": 1754.6,
+		"latencyMs": {
+			"mean": 28.03,
+			"p50": 27,
+			"p90": 33,
+			"p99": 42,
+			"max": 69
+		},
+		"errors": 0,
+		"timeouts": 0,
+		"non2xx": 14,
+		"statusCodes": {
+			"201": {
+				"count": 35078
+			},
+			"500": {
+				"count": 14
+			}
+		},
+		"server": {
+			"windowMs": 20073.65,
+			"cpuPercent": 456.6,
+			"eventLoopUtilization": 0.99,
+			"eventLoopDelayMs": {
+				"mean": 11.04,
+				"p50": 10.8,
+				"p99": 15.36,
+				"max": 21.14
+			},
+			"memoryMb": {
+				"rss": 791.34,
+				"heapUsed": 545.66
+			}
+		}
+	}
+]

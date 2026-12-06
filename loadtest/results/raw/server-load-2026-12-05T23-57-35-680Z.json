@@ -1,0 +1,16 @@
+{
+	"api": {
+		"windowMs": 515423.72,
+		"cpuPercent": 11.77,
+		"eventLoopUtilization": 0.03,
+		"eventLoopDelayMs": { "mean": 14.91, "p50": 15.32, "p99": 22.81, "max": 25.97 },
+		"memoryMb": { "rss": 423.35, "heapUsed": 79.22 }
+	},
+	"chat": {
+		"windowMs": 515422.96,
+		"cpuPercent": 8.87,
+		"eventLoopUtilization": 0.08,
+		"eventLoopDelayMs": { "mean": 15.37, "p50": 15.38, "p99": 20.99, "max": 24.94 },
+		"memoryMb": { "rss": 259.48, "heapUsed": 27.09 }
+	}
+}

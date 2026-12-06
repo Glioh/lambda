@@ -78,6 +78,35 @@ describe("OpenAICompletionModel", () => {
 		assert.equal(called, false);
 	});
 
+	it("sends requests to OpenAI by default and to a configured base URL", async () => {
+		const urls: string[] = [];
+		const fetcher = async (input: unknown) => {
+			urls.push(String(input));
+			return new Response(responseStream("data: [DONE]\n\n").body);
+		};
+
+		const signal = new AbortController().signal;
+		await collect(
+			await new OpenAICompletionModel(fetcher as typeof fetch, "key", "model", undefined).stream(
+				request,
+				signal,
+			),
+		);
+		await collect(
+			await new OpenAICompletionModel(
+				fetcher as typeof fetch,
+				"key",
+				"model",
+				"http://localhost:4200/v1/",
+			).stream(request, signal),
+		);
+
+		assert.deepEqual(urls, [
+			"https://api.openai.com/v1/chat/completions",
+			"http://localhost:4200/v1/chat/completions",
+		]);
+	});
+
 	it("includes provider status and response details in request failures", async () => {
 		const fetcher = async () =>
 			new Response('{"error":{"message":"quota exceeded"}}', { status: 429 });

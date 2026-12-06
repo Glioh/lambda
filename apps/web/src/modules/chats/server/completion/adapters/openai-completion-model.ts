@@ -67,6 +67,7 @@ export class OpenAICompletionModel implements ChatCompletionModel {
 		private readonly fetcher: Fetcher = fetch,
 		private readonly apiKey = process.env.OPENAI_API_KEY ?? "",
 		private readonly model = "gpt-4.1",
+		private readonly baseUrl = process.env.OPENAI_BASE_URL || "https://api.openai.com/v1",
 	) {}
 
 	async stream(request: ChatCompletionRequest, signal: AbortSignal) {
@@ -74,7 +75,7 @@ export class OpenAICompletionModel implements ChatCompletionModel {
 			throw new Error("OPENAI_API_KEY is not configured.");
 		}
 
-		const response = await this.fetcher("https://api.openai.com/v1/chat/completions", {
+		const response = await this.fetcher(`${this.baseUrl.replace(/\/+$/, "")}/chat/completions`, {
 			method: "POST",
 			headers: {
 				"Content-Type": "application/json",

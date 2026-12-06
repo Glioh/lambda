@@ -1,0 +1,107 @@
+[
+	{
+		"query": "SELECT \"public\".\"Message\".\"id\", \"public\".\"Message\".\"content\", \"public\".\"Message\".\"role\"::text, \"public\".\"Message\".\"type\"::text, \"public\".\"Message\".\"createdAt\", ",
+		"calls": 60881,
+		"total_ms": 3403.8,
+		"mean_ms": 0.056,
+		"rows": 546042
+	},
+	{
+		"query": "SELECT \"public\".\"Project\".\"id\", \"public\".\"Project\".\"name\", \"public\".\"Project\".\"createdAt\", \"public\".\"Project\".\"updatedAt\", \"public\".\"Project\".\"titleFinalized\" F",
+		"calls": 72658,
+		"total_ms": 1034,
+		"mean_ms": 0.014,
+		"rows": 72658
+	},
+	{
+		"query": "INSERT INTO \"public\".\"Message\" (\"id\",\"content\",\"role\",\"type\",\"createdAt\",\"updatedAt\",\"projectId\") VALUES ($1,$2,CAST($3::text AS \"public\".\"MessageRole\"),CAST($4",
+		"calls": 8929,
+		"total_ms": 891.7,
+		"mean_ms": 0.1,
+		"rows": 8929
+	},
+	{
+		"query": "DELETE FROM \"public\".\"Usage\" WHERE \"public\".\"Usage\".\"expire\" < $1",
+		"calls": 19087,
+		"total_ms": 705.2,
+		"mean_ms": 0.037,
+		"rows": 0
+	},
+	{
+		"query": "INSERT INTO \"public\".\"Message\" (\"id\",\"content\",\"role\",\"type\",\"createdAt\",\"updatedAt\",\"projectId\") VALUES ($1,$2,CAST($3::text AS \"public\".\"MessageRole\"),CAST($4",
+		"calls": 8661,
+		"total_ms": 658.7,
+		"mean_ms": 0.076,
+		"rows": 8661
+	},
+	{
+		"query": "SELECT \"public\".\"Attachment\".\"id\", \"public\".\"Attachment\".\"mimeType\", \"public\".\"Attachment\".\"width\", \"public\".\"Attachment\".\"height\", \"public\".\"Attachment\".\"messa",
+		"calls": 25988,
+		"total_ms": 431.5,
+		"mean_ms": 0.017,
+		"rows": 1302
+	},
+	{
+		"query": "SELECT \"public\".\"Attachment\".\"id\", \"public\".\"Attachment\".\"mimeType\", \"public\".\"Attachment\".\"width\", \"public\".\"Attachment\".\"height\", \"public\".\"Attachment\".\"messa",
+		"calls": 11489,
+		"total_ms": 421.1,
+		"mean_ms": 0.037,
+		"rows": 1217
+	},
+	{
+		"query": "SELECT \"public\".\"Attachment\".\"id\", \"public\".\"Attachment\".\"mimeType\", \"public\".\"Attachment\".\"width\", \"public\".\"Attachment\".\"height\", \"public\".\"Attachment\".\"messa",
+		"calls": 7892,
+		"total_ms": 351.2,
+		"mean_ms": 0.045,
+		"rows": 727
+	},
+	{
+		"query": "SELECT \"public\".\"Project\".\"id\", \"public\".\"Project\".\"name\", \"public\".\"Project\".\"createdAt\", \"public\".\"Project\".\"updatedAt\", \"public\".\"Project\".\"titleFinalized\" F",
+		"calls": 13873,
+		"total_ms": 312.5,
+		"mean_ms": 0.023,
+		"rows": 132596
+	},
+	{
+		"query": "SELECT \"public\".\"Usage\".\"key\", \"public\".\"Usage\".\"points\", \"public\".\"Usage\".\"expire\" FROM \"public\".\"Usage\" WHERE (\"public\".\"Usage\".\"key\" = $1 AND (\"public\".\"Usag",
+		"calls": 18465,
+		"total_ms": 297.5,
+		"mean_ms": 0.016,
+		"rows": 17898
+	},
+	{
+		"query": "SELECT \"public\".\"Attachment\".\"id\", \"public\".\"Attachment\".\"mimeType\", \"public\".\"Attachment\".\"width\", \"public\".\"Attachment\".\"height\", \"public\".\"Attachment\".\"messa",
+		"calls": 5559,
+		"total_ms": 288,
+		"mean_ms": 0.052,
+		"rows": 453
+	},
+	{
+		"query": "SELECT \"public\".\"Attachment\".\"id\", \"public\".\"Attachment\".\"mimeType\", \"public\".\"Attachment\".\"data\" FROM \"public\".\"Attachment\" WHERE \"public\".\"Attachment\".\"id\" IN",
+		"calls": 697,
+		"total_ms": 248.2,
+		"mean_ms": 0.356,
+		"rows": 697
+	},
+	{
+		"query": "UPDATE \"public\".\"Project\" SET \"updatedAt\" = $1 WHERE (\"public\".\"Project\".\"id\" = $2 AND $3=$4) RETURNING \"public\".\"Project\".\"id\", \"public\".\"Project\".\"name\", \"pub",
+		"calls": 6985,
+		"total_ms": 237.6,
+		"mean_ms": 0.034,
+		"rows": 6985
+	},
+	{
+		"query": "UPDATE \"public\".\"Usage\" SET \"points\" = $1 WHERE (\"public\".\"Usage\".\"key\" = $2 AND $3=$4) RETURNING \"public\".\"Usage\".\"key\", \"public\".\"Usage\".\"points\", \"public\".\"U",
+		"calls": 8458,
+		"total_ms": 225.8,
+		"mean_ms": 0.027,
+		"rows": 8458
+	},
+	{
+		"query": "SELECT \"public\".\"Message\".\"id\", \"public\".\"Message\".\"role\"::text, \"public\".\"Message\".\"content\", \"public\".\"Message\".\"createdAt\" FROM \"public\".\"Message\" WHERE (\"pu",
+		"calls": 7732,
+		"total_ms": 212.6,
+		"mean_ms": 0.027,
+		"rows": 36961
+	}
+]

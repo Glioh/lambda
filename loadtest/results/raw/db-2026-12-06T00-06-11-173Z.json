@@ -1,0 +1,107 @@
+[
+	{
+		"query": "DELETE FROM \"public\".\"Usage\" WHERE \"public\".\"Usage\".\"expire\" < $1",
+		"calls": 56949,
+		"total_ms": 1618.6,
+		"mean_ms": 0.028,
+		"rows": 0
+	},
+	{
+		"query": "SELECT \"public\".\"Message\".\"id\", \"public\".\"Message\".\"content\", \"public\".\"Message\".\"role\"::text, \"public\".\"Message\".\"type\"::text, \"public\".\"Message\".\"createdAt\", ",
+		"calls": 12933,
+		"total_ms": 788.4,
+		"mean_ms": 0.061,
+		"rows": 109642
+	},
+	{
+		"query": "INSERT INTO \"public\".\"Message\" (\"id\",\"content\",\"role\",\"type\",\"createdAt\",\"updatedAt\",\"projectId\") VALUES ($1,$2,CAST($3::text AS \"public\".\"MessageRole\"),CAST($4",
+		"calls": 2340,
+		"total_ms": 275.2,
+		"mean_ms": 0.118,
+		"rows": 2340
+	},
+	{
+		"query": "SELECT \"public\".\"Project\".\"id\", \"public\".\"Project\".\"name\", \"public\".\"Project\".\"createdAt\", \"public\".\"Project\".\"updatedAt\", \"public\".\"Project\".\"titleFinalized\" F",
+		"calls": 15851,
+		"total_ms": 262.1,
+		"mean_ms": 0.017,
+		"rows": 15851
+	},
+	{
+		"query": "INSERT INTO \"public\".\"Message\" (\"id\",\"content\",\"role\",\"type\",\"createdAt\",\"updatedAt\",\"projectId\") VALUES ($1,$2,CAST($3::text AS \"public\".\"MessageRole\"),CAST($4",
+		"calls": 2159,
+		"total_ms": 193.6,
+		"mean_ms": 0.09,
+		"rows": 2159
+	},
+	{
+		"query": "SELECT \"public\".\"Usage\".\"key\", \"public\".\"Usage\".\"points\", \"public\".\"Usage\".\"expire\" FROM \"public\".\"Usage\" WHERE (\"public\".\"Usage\".\"key\" = $1 AND (\"public\".\"Usag",
+		"calls": 4580,
+		"total_ms": 72.5,
+		"mean_ms": 0.016,
+		"rows": 4206
+	},
+	{
+		"query": "SELECT \"public\".\"Project\".\"id\", \"public\".\"Project\".\"name\", \"public\".\"Project\".\"createdAt\", \"public\".\"Project\".\"updatedAt\", \"public\".\"Project\".\"titleFinalized\" F",
+		"calls": 3450,
+		"total_ms": 69.7,
+		"mean_ms": 0.02,
+		"rows": 27448
+	},
+	{
+		"query": "SELECT \"public\".\"Attachment\".\"id\", \"public\".\"Attachment\".\"mimeType\", \"public\".\"Attachment\".\"data\" FROM \"public\".\"Attachment\" WHERE \"public\".\"Attachment\".\"id\" IN",
+		"calls": 182,
+		"total_ms": 61.3,
+		"mean_ms": 0.337,
+		"rows": 182
+	},
+	{
+		"query": "SELECT \"public\".\"Attachment\".\"id\", \"public\".\"Attachment\".\"mimeType\", \"public\".\"Attachment\".\"width\", \"public\".\"Attachment\".\"height\", \"public\".\"Attachment\".\"messa",
+		"calls": 6043,
+		"total_ms": 59.2,
+		"mean_ms": 0.01,
+		"rows": 266
+	},
+	{
+		"query": "UPDATE \"public\".\"Usage\" SET \"points\" = $1 WHERE (\"public\".\"Usage\".\"key\" = $2 AND $3=$4) RETURNING \"public\".\"Usage\".\"key\", \"public\".\"Usage\".\"points\", \"public\".\"U",
+		"calls": 1865,
+		"total_ms": 58.1,
+		"mean_ms": 0.031,
+		"rows": 1865
+	},
+	{
+		"query": "UPDATE \"public\".\"Project\" SET \"updatedAt\" = $1 WHERE (\"public\".\"Project\".\"id\" = $2 AND $3=$4) RETURNING \"public\".\"Project\".\"id\", \"public\".\"Project\".\"name\", \"pub",
+		"calls": 1732,
+		"total_ms": 55.8,
+		"mean_ms": 0.032,
+		"rows": 1732
+	},
+	{
+		"query": "SELECT $2 FROM ONLY \"public\".\"Project\" x WHERE \"id\" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x",
+		"calls": 4499,
+		"total_ms": 53.5,
+		"mean_ms": 0.012,
+		"rows": 4499
+	},
+	{
+		"query": "SELECT \"public\".\"Message\".\"id\", \"public\".\"Message\".\"role\"::text, \"public\".\"Message\".\"content\", \"public\".\"Message\".\"createdAt\" FROM \"public\".\"Message\" WHERE (\"pu",
+		"calls": 2075,
+		"total_ms": 52.1,
+		"mean_ms": 0.025,
+		"rows": 9862
+	},
+	{
+		"query": "SELECT \"public\".\"Message\".\"id\", \"public\".\"Message\".\"projectId\", \"public\".\"Message\".\"role\"::text, \"public\".\"Message\".\"type\"::text, \"public\".\"Message\".\"content\", ",
+		"calls": 2199,
+		"total_ms": 41,
+		"mean_ms": 0.019,
+		"rows": 2199
+	},
+	{
+		"query": "SELECT \"public\".\"Message\".\"id\" FROM \"public\".\"Message\" WHERE (\"public\".\"Message\".\"projectId\" = $1 AND \"public\".\"Message\".\"type\" <> CAST($2::text AS \"public\".\"Me",
+		"calls": 2199,
+		"total_ms": 34.7,
+		"mean_ms": 0.016,
+		"rows": 2199
+	}
+]

@@ -1,0 +1,107 @@
+[
+	{
+		"query": "UPDATE \"public\".\"Project\" SET \"name\" = $1, \"updatedAt\" = $2 WHERE (\"public\".\"Project\".\"id\" = $3 AND \"public\".\"Project\".\"userId\" = $4 AND \"public\".\"Project\".\"tit",
+		"calls": 104807,
+		"total_ms": 6155.2,
+		"mean_ms": 0.059,
+		"rows": 104807
+	},
+	{
+		"query": "SELECT \"public\".\"Message\".\"id\", \"public\".\"Message\".\"content\", \"public\".\"Message\".\"role\"::text, \"public\".\"Message\".\"type\"::text, \"public\".\"Message\".\"createdAt\", ",
+		"calls": 45475,
+		"total_ms": 4944,
+		"mean_ms": 0.109,
+		"rows": 950152
+	},
+	{
+		"query": "INSERT INTO \"public\".\"Message\" (\"id\",\"content\",\"role\",\"type\",\"createdAt\",\"updatedAt\",\"projectId\") VALUES ($1,$2,CAST($3::text AS \"public\".\"MessageRole\"),CAST($4",
+		"calls": 58001,
+		"total_ms": 4646.5,
+		"mean_ms": 0.08,
+		"rows": 58001
+	},
+	{
+		"query": "UPDATE \"public\".\"Usage\" SET \"points\" = $1 WHERE (\"public\".\"Usage\".\"key\" = $2 AND $3=$4) RETURNING \"public\".\"Usage\".\"key\", \"public\".\"Usage\".\"points\", \"public\".\"U",
+		"calls": 57003,
+		"total_ms": 3852.8,
+		"mean_ms": 0.068,
+		"rows": 57001
+	},
+	{
+		"query": "SELECT \"public\".\"Project\".\"id\", \"public\".\"Project\".\"name\", \"public\".\"Project\".\"createdAt\", \"public\".\"Project\".\"updatedAt\", \"public\".\"Project\".\"titleFinalized\" F",
+		"calls": 213191,
+		"total_ms": 2367.7,
+		"mean_ms": 0.011,
+		"rows": 213191
+	},
+	{
+		"query": "SELECT \"public\".\"Project\".\"id\", \"public\".\"Project\".\"name\", \"public\".\"Project\".\"createdAt\", \"public\".\"Project\".\"updatedAt\", \"public\".\"Project\".\"titleFinalized\" F",
+		"calls": 149157,
+		"total_ms": 1808.5,
+		"mean_ms": 0.012,
+		"rows": 994019
+	},
+	{
+		"query": "INSERT INTO \"public\".\"Project\" (\"id\",\"name\",\"userId\",\"createdAt\",\"updatedAt\",\"titleFinalized\") VALUES ($1,$2,$3,$4,$5,$6) RETURNING \"public\".\"Project\".\"id\"",
+		"calls": 35128,
+		"total_ms": 1300,
+		"mean_ms": 0.037,
+		"rows": 35128
+	},
+	{
+		"query": "UPDATE \"public\".\"Project\" SET \"updatedAt\" = $1 WHERE (\"public\".\"Project\".\"id\" = $2 AND $3=$4) RETURNING \"public\".\"Project\".\"id\", \"public\".\"Project\".\"name\", \"pub",
+		"calls": 22873,
+		"total_ms": 1093.8,
+		"mean_ms": 0.048,
+		"rows": 22873
+	},
+	{
+		"query": "SELECT \"public\".\"Usage\".\"key\", \"public\".\"Usage\".\"points\", \"public\".\"Usage\".\"expire\" FROM \"public\".\"Usage\" WHERE \"public\".\"Usage\".\"key\" = $1 LIMIT $2 OFFSET $3",
+		"calls": 58025,
+		"total_ms": 956.3,
+		"mean_ms": 0.016,
+		"rows": 57003
+	},
+	{
+		"query": "SELECT $2 FROM ONLY \"public\".\"Project\" x WHERE \"id\" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x",
+		"calls": 58001,
+		"total_ms": 697.4,
+		"mean_ms": 0.012,
+		"rows": 58001
+	},
+	{
+		"query": "SELECT \"public\".\"Project\".\"id\", \"public\".\"Project\".\"name\", \"public\".\"Project\".\"createdAt\", \"public\".\"Project\".\"updatedAt\", \"public\".\"Project\".\"titleFinalized\" F",
+		"calls": 35128,
+		"total_ms": 490.6,
+		"mean_ms": 0.014,
+		"rows": 35128
+	},
+	{
+		"query": "SELECT \"public\".\"Usage\".\"key\", \"public\".\"Usage\".\"points\", \"public\".\"Usage\".\"expire\" FROM \"public\".\"Usage\" WHERE (\"public\".\"Usage\".\"key\" = $1 AND (\"public\".\"Usag",
+		"calls": 141377,
+		"total_ms": 403.5,
+		"mean_ms": 0.003,
+		"rows": 0
+	},
+	{
+		"query": "SELECT \"public\".\"Message\".\"id\", \"public\".\"Message\".\"content\", \"public\".\"Message\".\"role\"::text, \"public\".\"Message\".\"type\"::text, \"public\".\"Message\".\"createdAt\", ",
+		"calls": 22873,
+		"total_ms": 367.8,
+		"mean_ms": 0.016,
+		"rows": 22873
+	},
+	{
+		"query": "SELECT \"public\".\"Attachment\".\"id\", \"public\".\"Attachment\".\"mimeType\", \"public\".\"Attachment\".\"width\", \"public\".\"Attachment\".\"height\", \"public\".\"Attachment\".\"messa",
+		"calls": 22873,
+		"total_ms": 245.7,
+		"mean_ms": 0.011,
+		"rows": 0
+	},
+	{
+		"query": "COMMIT",
+		"calls": 220809,
+		"total_ms": 108,
+		"mean_ms": 0,
+		"rows": 0
+	}
+]

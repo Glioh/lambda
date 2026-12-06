@@ -62,6 +62,27 @@ describe("generateChatTitle", () => {
 		assert.equal(await generateChatTitle([{ role: "USER", content: "hi" }], missingFetch), null);
 	});
 
+	it("sends requests to OpenAI by default and to OPENAI_BASE_URL when set", async () => {
+		const original = process.env.OPENAI_BASE_URL;
+		const fetchImpl = okFetch("Title");
+
+		try {
+			delete process.env.OPENAI_BASE_URL;
+			await generateChatTitle([{ role: "USER", content: "hi" }], fetchImpl);
+			process.env.OPENAI_BASE_URL = "http://localhost:4200/v1/";
+			await generateChatTitle([{ role: "USER", content: "hi" }], fetchImpl);
+		} finally {
+			if (original === undefined) delete process.env.OPENAI_BASE_URL;
+			else process.env.OPENAI_BASE_URL = original;
+		}
+
+		const calls = (fetchImpl as unknown as ReturnType<typeof mock.fn>).mock.calls;
+		assert.deepEqual(
+			calls.map(call => call.arguments[0]),
+			["https://api.openai.com/v1/chat/completions", "http://localhost:4200/v1/chat/completions"],
+		);
+	});
+
 	it("returns null when provider request throws", async () => {
 		const fetchImpl = mock.fn(async () => {
 			throw new Error("network down");
