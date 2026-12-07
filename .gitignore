@@ -55,6 +55,7 @@ next-env.d.ts
 !tasks/*.md
 !docs/adr/*.md
 !docs/research/*.md
+!docs/agents/*.md
 !apps/api/ARCHITECTURE.md
 !loadtest/README.md
 !loadtest/results/*.md
