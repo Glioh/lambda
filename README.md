@@ -17,22 +17,24 @@ Web runs at [http://localhost:3000](http://localhost:3000). API runs at
 `GET /api/health`.
 
 Run either application independently with `npm run dev:web` or `npm run dev:api-legacy`.
-`npm run dev:api` starts the Go API, which only serves health until the GO-10 cutover.
+`npm run dev:api` starts the Go API, which the web app does not use until the GO-10 cutover.
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
 ## API structure
 
 The backend is being rewritten in Go in `apps/api`; Fastify remains runnable in
-`apps/api-legacy` until the GO-10 cutover. The Go scaffold currently serves
-`GET /api/health`, `/openapi.json`, and Huma's `/docs`. Application routes still use
+`apps/api-legacy` until the GO-10 cutover. The Go API currently serves
+`GET /api/health`, `GET /api/usage`, `/openapi.json`, and Huma's `/docs`. Protected routes
+return 401 until WorkOS token verification lands (GO-05). Application routes still use
 Fastify, so `npm run dev` pairs the web app with `apps/api-legacy`. Stop it before
 running `npm run dev:api` because both APIs default to port 4000.
 
 Install Go 1.27.4 alongside Node.js 24. `npm run dev:api` uses the pinned Air version
 for live reload and loads the root `.env`. `npm run start --workspace @lambda/api`
 runs Go without reload using the process environment. `API_HOST` / `API_PORT` override
-`HOST` / `PORT` (defaults: `localhost:4000`); `LOG_LEVEL` defaults to `info`.
+`HOST` / `PORT` (defaults: `localhost:4000`); `LOG_LEVEL` defaults to `info`. `DATABASE_URL` is required;
+apply migrations first with `npm run db:migrate --workspace @lambda/api`.
 
 `apps/api/ARCHITECTURE.md` is the canonical guide to package ownership, dependency
 direction, and where new backend code goes. In short:

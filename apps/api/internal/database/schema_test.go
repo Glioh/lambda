@@ -33,6 +33,9 @@ func TestMigrationsApplyRollBackAndReapplyOnEmptyDatabase(t *testing.T) {
 	if n := count(t, pool, `SELECT count(*) FROM pg_type t JOIN pg_namespace n ON n.oid = t.typnamespace WHERE n.nspname = 'public' AND t.typtype = 'e'`); n != 0 {
 		t.Fatalf("rollback left %d enum types", n)
 	}
+	if n := count(t, pool, `SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'public'`); n != 0 {
+		t.Fatalf("rollback left %d functions", n)
+	}
 	if err := database.Migrate(ctx, pool); err != nil {
 		t.Fatal(err)
 	}
@@ -147,6 +150,8 @@ func TestSchemaRejectsInvalidRows(t *testing.T) {
 	user := createUser(t, pool)
 	w := seedWorkspace(t, pool, user, "owned")
 	pending := pendingAttachment(t, pool, user)
+	otherUser := createUser(t, pool)
+	other := seedWorkspace(t, pool, otherUser, "other")
 	var workosUserID string
 	if err := pool.QueryRow(t.Context(), `SELECT workos_user_id FROM users WHERE id = $1`, user).Scan(&workosUserID); err != nil {
 		t.Fatal(err)
@@ -165,12 +170,56 @@ func TestSchemaRejectsInvalidRows(t *testing.T) {
 		{"duplicate WorkOS user", "23505", `INSERT INTO users (workos_user_id) VALUES ($1)`, []any{workosUserID}},
 		{"duplicate Credit usage row", "23505", `INSERT INTO credit_usage (user_id, window_started_at, credits_used) VALUES ($1, now(), 0), ($1, now(), 0)`, []any{user}},
 		{"negative Credits used", "23514", `INSERT INTO credit_usage (user_id, window_started_at, credits_used) VALUES ($1, now(), -1)`, []any{user}},
+
+		// User identity and Plan.
+		{"User without a WorkOS user", "23502", `INSERT INTO users (workos_user_id) VALUES (NULL)`, nil},
+		{"empty WorkOS user ID", "23514", `INSERT INTO users (workos_user_id) VALUES ('')`, nil},
+		{"unknown Plan", "22P02", `INSERT INTO users (workos_user_id, plan) VALUES ($1, 'enterprise')`, []any{"user_" + uuid.NewString()}},
+		{"User without a Plan", "23502", `UPDATE users SET plan = NULL WHERE id = $1`, []any{user}},
+		{"changed User ID", "23514", `UPDATE users SET id = $2 WHERE id = $1`, []any{createUser(t, pool), uuid.New()}},
+		{"changed WorkOS user ID", "23514", `UPDATE users SET workos_user_id = $2 WHERE id = $1`, []any{user, "user_" + uuid.NewString()}},
+
+		// Ownership chain.
+		{"Project Workspace without a User", "23503", `INSERT INTO project_workspaces (user_id, name) VALUES ($1, '')`, []any{uuid.New()}},
+		{"Project Workspace moved to another User", "23514", `UPDATE project_workspaces SET user_id = $2 WHERE id = $1`, []any{w.id, otherUser}},
+		{"Chat moved to another Project Workspace", "23514", `UPDATE chats SET project_workspace_id = $2 WHERE id = $1`, []any{w.chatID, other.id}},
+		{"Message moved to another Chat", "23514", `UPDATE messages SET chat_id = $2 WHERE id = $1`, []any{w.messageIDs[0], other.chatID}},
+		{"Attachment moved to another User", "23514", `UPDATE attachments SET user_id = $2 WHERE id = $1`, []any{pending, otherUser}},
+		{"Attachment linked to another User's Message", "23514", `UPDATE attachments SET message_id = $2 WHERE id = $1`, []any{w.attachmentID, other.messageIDs[0]}},
+		{"Attachment created on another User's Message", "23514", `INSERT INTO attachments (user_id, message_id, status, object_key, mime_type, byte_size, width, height)
+			VALUES ($1, $2, 'ready', $3, 'image/png', 1, 1, 1)`, []any{user, other.messageIDs[0], "u/" + uuid.NewString()}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			_, err := pool.Exec(t.Context(), c.sql, c.args...)
 			if pgErr, ok := errors.AsType[*pgconn.PgError](err); !ok || pgErr.Code != c.code {
 				t.Fatalf("want SQLSTATE %s, got %v", c.code, err)
+			}
+		})
+	}
+}
+
+func TestSchemaAllowsUpdatesThatKeepOwnership(t *testing.T) {
+	pool := databasetest.New(t)
+	user := createUser(t, pool)
+	w := seedWorkspace(t, pool, user, "owned")
+	pending := pendingAttachment(t, pool, user)
+	if _, err := pool.Exec(t.Context(), `UPDATE attachments SET status = 'ready', width = 1, height = 1 WHERE id = $1`, pending); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		name, sql string
+		args      []any
+	}{
+		{"change Plan", `UPDATE users SET plan = 'pro' WHERE id = $1`, []any{user}},
+		{"rename Project Workspace", `UPDATE project_workspaces SET name = 'renamed', user_id = user_id WHERE id = $1`, []any{w.id}},
+		{"touch Chat", `UPDATE chats SET updated_at = now(), project_workspace_id = project_workspace_id WHERE id = $1`, []any{w.chatID}},
+		{"edit Message", `UPDATE messages SET content = 'edited', chat_id = chat_id WHERE id = $1`, []any{w.messageIDs[0]}},
+		{"link Attachment to own Message", `UPDATE attachments SET message_id = $2 WHERE id = $1`, []any{pending, w.messageIDs[1]}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			if _, err := pool.Exec(t.Context(), c.sql, c.args...); err != nil {
+				t.Fatal(err)
 			}
 		})
 	}

@@ -9,14 +9,34 @@ import (
 	"context"
 )
 
-const createUser = `-- name: CreateUser :one
+const getUserByWorkOSID = `-- name: GetUserByWorkOSID :one
+SELECT id, workos_user_id, plan, created_at, updated_at FROM users
+WHERE workos_user_id = $1
+`
+
+func (q *Queries) GetUserByWorkOSID(ctx context.Context, workosUserID string) (User, error) {
+	row := q.db.QueryRow(ctx, getUserByWorkOSID, workosUserID)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.WorkosUserID,
+		&i.Plan,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const insertUser = `-- name: InsertUser :one
 INSERT INTO users (workos_user_id)
 VALUES ($1)
+ON CONFLICT (workos_user_id) DO NOTHING
 RETURNING id, workos_user_id, plan, created_at, updated_at
 `
 
-func (q *Queries) CreateUser(ctx context.Context, workosUserID string) (User, error) {
-	row := q.db.QueryRow(ctx, createUser, workosUserID)
+// Returns no row when another request created the User first.
+func (q *Queries) InsertUser(ctx context.Context, workosUserID string) (User, error) {
+	row := q.db.QueryRow(ctx, insertUser, workosUserID)
 	var i User
 	err := row.Scan(
 		&i.ID,

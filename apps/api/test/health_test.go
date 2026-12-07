@@ -10,7 +10,7 @@ import (
 )
 
 func TestHealthAndOpenAPI(t *testing.T) {
-	handler, _ := httpapi.NewServer().Routes()
+	handler, _ := httpapi.NewServer(httpapi.Dependencies{}).Routes()
 	srv := httptest.NewServer(handler)
 	defer srv.Close()
 	response, err := http.Get(srv.URL + "/api/health")

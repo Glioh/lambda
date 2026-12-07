@@ -10,14 +10,28 @@ import (
 	"net"
 	"net/http"
 	"time"
+
+	"github.com/Glioh/lambda/apps/api/internal/usage"
+	"github.com/Glioh/lambda/apps/api/internal/user"
 )
 
+// Dependencies are the services handlers call. Exporting the OpenAPI document needs none.
+type Dependencies struct {
+	Authenticator Authenticator
+	Users         *user.Service
+	Usage         *usage.Service
+}
+
 // Server holds the dependencies handlers use; handlers are methods on it.
-type Server struct{}
+type Server struct {
+	authenticator Authenticator
+	users         *user.Service
+	usage         *usage.Service
+}
 
 // NewServer constructs the HTTP transport.
-func NewServer() *Server {
-	return &Server{}
+func NewServer(deps Dependencies) *Server {
+	return &Server{authenticator: deps.Authenticator, users: deps.Users, usage: deps.Usage}
 }
 
 // Serve runs handler on listener until ctx is cancelled, then drains in-flight requests.

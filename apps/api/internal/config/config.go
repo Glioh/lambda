@@ -1,6 +1,7 @@
 package config
 
 import (
+	"errors"
 	"fmt"
 	"log/slog"
 	"net"
@@ -8,11 +9,16 @@ import (
 )
 
 type Config struct {
-	Address  string
-	LogLevel slog.Level
+	Address     string
+	LogLevel    slog.Level
+	DatabaseURL string
 }
 
 func Load(getenv func(string) string) (Config, error) {
+	databaseURL := getenv("DATABASE_URL")
+	if databaseURL == "" {
+		return Config{}, errors.New("DATABASE_URL is required")
+	}
 	host := getenv("API_HOST")
 	if host == "" {
 		host = getenv("HOST")
@@ -37,5 +43,5 @@ func Load(getenv func(string) string) (Config, error) {
 			return Config{}, fmt.Errorf("invalid LOG_LEVEL: %w", err)
 		}
 	}
-	return Config{Address: net.JoinHostPort(host, port), LogLevel: level}, nil
+	return Config{Address: net.JoinHostPort(host, port), LogLevel: level, DatabaseURL: databaseURL}, nil
 }
