@@ -1,9 +1,5 @@
 package database_test
 
-// Schema tests use plain SQL: they verify the migrations themselves, and each domain's
-// generated queries are private to that domain (ARCHITECTURE.md §7). Query behaviour is
-// tested in the owning domain.
-
 import (
 	"context"
 	"errors"
@@ -58,7 +54,6 @@ func TestMigrationsApplyRollBackAndReapplyOnEmptyDatabase(t *testing.T) {
 	}
 }
 
-// queryRower is satisfied by *pgxpool.Pool and pgx.Tx.
 type queryRower interface {
 	QueryRow(context.Context, string, ...any) pgx.Row
 }
@@ -94,7 +89,6 @@ func pendingAttachment(t *testing.T, pool *pgxpool.Pool, userID uuid.UUID) uuid.
 		VALUES ($1, $2, $3, 'image/png', 1024) RETURNING id`, id, userID, "u/"+userID.String()+"/"+id.String())
 }
 
-// workspace is one Project Workspace with a Chat, two Messages, and a sent Attachment.
 type workspace struct {
 	id, chatID, attachmentID uuid.UUID
 	messageIDs               []uuid.UUID
@@ -118,12 +112,13 @@ func seedWorkspace(t *testing.T, pool *pgxpool.Pool, userID uuid.UUID, name stri
 		`INSERT INTO chats (project_workspace_id) VALUES ($1) RETURNING id`,
 		w.id,
 	)
-	for _, role := range []string{"user", "assistant"} {
+	for i, role := range []string{"user", "assistant"} {
 		w.messageIDs = append(w.messageIDs, insert(
 			t,
 			pool,
-			`INSERT INTO messages (chat_id, role, type, content) VALUES ($1, $2, 'result', $3) RETURNING id`,
+			`INSERT INTO messages (chat_id, position, role, type, content) VALUES ($1, $2, $3, 'result', $4) RETURNING id`,
 			w.chatID,
+			i+1,
 			role,
 			name,
 		))
@@ -268,8 +263,32 @@ func TestSchemaRejectsInvalidRows(t *testing.T) {
 		{
 			"Message without a Chat",
 			"23503",
-			`INSERT INTO messages (chat_id, role, type, content) VALUES ($1, 'user', 'result', '')`,
+			`INSERT INTO messages (chat_id, position, role, type, content) VALUES ($1, 1, 'user', 'result', '')`,
 			[]any{uuid.New()},
+		},
+		{
+			"Message without a position",
+			"23502",
+			`INSERT INTO messages (chat_id, role, type, content) VALUES ($1, 'user', 'result', '')`,
+			[]any{w.chatID},
+		},
+		{
+			"two Messages at one position",
+			"23505",
+			`INSERT INTO messages (chat_id, position, role, type, content) VALUES ($1, 1, 'user', 'result', '')`,
+			[]any{w.chatID},
+		},
+		{
+			"Message at position zero",
+			"23514",
+			`INSERT INTO messages (chat_id, position, role, type, content) VALUES ($1, 0, 'user', 'result', '')`,
+			[]any{w.chatID},
+		},
+		{
+			"unknown name source",
+			"22P02",
+			`UPDATE project_workspaces SET name_source = 'agent' WHERE id = $1`,
+			[]any{w.id},
 		},
 		{
 			"Chat moved to no Project Workspace",
@@ -320,7 +339,6 @@ func TestSchemaRejectsInvalidRows(t *testing.T) {
 			[]any{user},
 		},
 
-		// User identity and Plan.
 		{
 			"User without a WorkOS user",
 			"23502",
@@ -360,7 +378,6 @@ func TestSchemaRejectsInvalidRows(t *testing.T) {
 			[]any{user},
 		},
 
-		// Ownership chain.
 		{
 			"Project Workspace without a User",
 			"23503",
@@ -382,7 +399,7 @@ func TestSchemaRejectsInvalidRows(t *testing.T) {
 		{
 			"Message moved to another Chat",
 			"23514",
-			`UPDATE messages SET chat_id = $2 WHERE id = $1`,
+			`UPDATE messages SET chat_id = $2, position = 100 WHERE id = $1`,
 			[]any{w.messageIDs[0], other.chatID},
 		},
 		{
@@ -446,61 +463,5 @@ func TestSchemaAllowsUpdatesThatKeepOwnership(t *testing.T) {
 				t.Fatal(err)
 			}
 		})
-	}
-}
-
-func TestMessagesInOneTransactionKeepCreationOrder(t *testing.T) {
-	pool := databasetest.New(t)
-	ctx := t.Context()
-	w := seedWorkspace(t, pool, createUser(t, pool), "owned")
-
-	tx, err := pool.Begin(ctx)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	defer func() { _ = tx.Rollback(context.Background()) }()
-
-	var ids []uuid.UUID
-	for range 5 {
-		ids = append(
-			ids,
-			insert(
-				t,
-				tx,
-				`INSERT INTO messages (chat_id, role, type, content) VALUES ($1, 'user', 'result', '') RETURNING id`,
-				w.chatID,
-			),
-		)
-	}
-
-	var ordered []uuid.UUID
-
-	result, err := tx.Query(
-		ctx,
-		`SELECT id FROM messages WHERE id = ANY($1) ORDER BY created_at, id`,
-		ids,
-	)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	for result.Next() {
-		var id uuid.UUID
-		if err := result.Scan(&id); err != nil {
-			t.Fatal(err)
-		}
-
-		ordered = append(ordered, id)
-	}
-
-	if err := result.Err(); err != nil {
-		t.Fatal(err)
-	}
-
-	for i := range ids {
-		if ordered[i] != ids[i] {
-			t.Fatalf("Messages ordered %v, created %v", ordered, ids)
-		}
 	}
 }

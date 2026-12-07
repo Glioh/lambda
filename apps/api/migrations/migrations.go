@@ -1,4 +1,3 @@
-// Package migrations holds Lambda's single goose migration history.
 package migrations
 
 import "embed"

@@ -1,9 +1,3 @@
-/**
- * Reports the most expensive queries recorded by pg_stat_statements since the last reset.
- * `npm run db:report -- --reset` clears the statistics before a run; without it the
- * current top queries are saved to results/raw/db-<timestamp>.json.
- */
-
 import { PrismaClient } from "@prisma/client";
 import { RESULTS_DIR, timestamp, writeJson } from "./bench-data.js";
 import { assertBenchEnvironment } from "./guard.js";

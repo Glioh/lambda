@@ -1,13 +1,3 @@
-/**
- * Benchmark-only host for the Next.js chat route (`POST /api/chat`); production serves
- * it through Next.js.
- *
- * Runs the real route handler and completion pipeline in a plain Node HTTP server so
- * load tests can stream Chats without the auth provider: simulated Users authenticate
- * with the `x-bench-user` header. Deferred work (Next's `after`) runs when the response
- * closes, matching Next's semantics. Start with `--import ./bench/register.mjs`.
- */
-
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createServer } from "node:http";
 import { Readable } from "node:stream";

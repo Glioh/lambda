@@ -8,10 +8,6 @@ const apiUrl = () =>
 		"",
 	);
 
-/**
- * Creates a server-side API client authenticated as the current user with
- * their WorkOS access token.
- */
 export async function createServerApiClient() {
 	// Imported lazily: the package is ESM-only, and the CJS test runner can only reach it via import().
 	const { withAuth } = await import("@workos-inc/authkit-nextjs");

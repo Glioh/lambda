@@ -38,7 +38,6 @@ ON CONFLICT (workos_user_id) DO NOTHING
 RETURNING id, workos_user_id, plan, created_at, updated_at, workos_external_id_synced_at, workos_external_id_conflict
 `
 
-// Returns no row when another request created the User first.
 func (q *Queries) InsertUser(ctx context.Context, workosUserID string) (User, error) {
 	row := q.db.QueryRow(ctx, insertUser, workosUserID)
 	var i User
@@ -62,8 +61,6 @@ WHERE id = $1
   AND workos_external_id_conflict IS NULL
 `
 
-// Records that WorkOS confirmed the User's UUID as its external_id. A User already
-// synced or in conflict is left unchanged, so concurrent syncs are harmless.
 func (q *Queries) MarkWorkOSExternalIDSynced(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.Exec(ctx, markWorkOSExternalIDSynced, id)
 	return err
@@ -82,7 +79,6 @@ type RecordWorkOSExternalIDConflictParams struct {
 	ID         uuid.UUID
 }
 
-// Records the conflicting external_id WorkOS reported, which stops further syncs.
 func (q *Queries) RecordWorkOSExternalIDConflict(ctx context.Context, arg RecordWorkOSExternalIDConflictParams) error {
 	_, err := q.db.Exec(ctx, recordWorkOSExternalIDConflict, arg.ExternalID, arg.ID)
 	return err

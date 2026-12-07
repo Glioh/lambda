@@ -13,7 +13,6 @@ type HealthOutput struct {
 	Body Health
 }
 
-// getHealth reports that the process is serving requests. It checks no dependencies.
 func (*Server) getHealth(context.Context, *struct{}) (*HealthOutput, error) {
 	return &HealthOutput{Body: Health{Status: "ok"}}, nil
 }

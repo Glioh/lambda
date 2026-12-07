@@ -13,8 +13,7 @@ func main() {
 
 	data, err := json.MarshalIndent(app.OpenAPI(), "", "  ")
 	if err == nil {
-		//nolint:gosec // G306: Generated OpenAPI specification is intentionally readable.
-		err = os.WriteFile("openapi.json", append(data, '\n'), 0o644)
+		err = os.WriteFile("openapi.json", append(data, '\n'), 0o600)
 	}
 
 	if err != nil {

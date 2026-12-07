@@ -2,13 +2,10 @@ import type { NextRequest } from "next/server";
 import { applyResponseHeaders, authkit, AUTHKIT_REQUEST_HEADERS, handleAuthkitHeaders, partitionAuthkitHeaders, } from "@workos-inc/authkit-nextjs";
 import { NextResponse } from "next/server";
 
-/** Pages anyone can view. API routes are public here because they enforce auth themselves. */
 const PUBLIC_PATHS = ["/", "/pricing", "/sign-in", "/sign-up", "/callback", "/api"];
 
-/** Paths `next.config` rewrites to the external API. */
 const API_REWRITE_PATHS = ["/api/projects", "/api/usage"];
 
-/** The cookie AuthKit's PKCE flow stores its verifier in (one per pending flow). */
 const PKCE_COOKIE_PREFIX = "wos-auth-verifier";
 
 const matches = (pathname: string, paths: string[]) =>
@@ -48,8 +45,6 @@ function forwardToApi(request: NextRequest, authkitHeaders: Headers, accessToken
 	}
 
 	const { requestHeaders, responseHeaders } = partitionAuthkitHeaders(request, headers);
-	// The API authenticates from the Bearer token alone; it has no use for AuthKit's
-	// internal session headers.
 	for (const name of AUTHKIT_REQUEST_HEADERS) requestHeaders.delete(name);
 	if (accessToken) {
 		requestHeaders.set("authorization", `Bearer ${accessToken}`);

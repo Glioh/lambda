@@ -12,7 +12,6 @@ interface Props {
 /** Displays remaining generation credits and reset timing. */
 export const Usage = ({ points, msBeforeNext }: Props) => {
 	const creditLabel = points === 1 ? "message" : "messages";
-	// Everyone is on the Free plan until the web reads the Plan from /api/usage.
 	const tierLabel = "free ";
 	const [remainingMs, setRemainingMs] = useState(0);
 

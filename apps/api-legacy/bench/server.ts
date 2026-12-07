@@ -1,11 +1,3 @@
-/**
- * Benchmark-only API entry point; production starts from src/server.ts.
- *
- * Simulated Users authenticate with the `x-bench-user` header (and `x-bench-plan: pro`)
- * instead of the auth provider, so load tests can drive thousands of Users. The guard
- * refuses to start against a non-local database or the real OpenAI API.
- */
-
 import { assertBenchEnvironment } from "../../../loadtest/src/guard.js";
 import { createServerMetrics } from "../../../loadtest/src/server-metrics.js";
 import { buildApp } from "../src/app.js";

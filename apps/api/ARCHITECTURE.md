@@ -30,9 +30,19 @@ Recorded 2026-12-07; these resolve the points this document leaves to the reposi
 
 - **Naming.** `project` is the code name for the Project Workspace domain (`CONTEXT.md`).
   Prose and `chat` use "Chat", never "conversation".
-- **Titles.** `chat` generates a Project Workspace's title from its first Chat. `project` owns
-  and stores the name, `title_finalized`, and the rule that manual rename waits for the
-  automatic attempt; `chat` saves the generated title through `project`.
+- **Titles.** `chat` generates a Project Workspace's title from its first Chat (GO-08) and saves
+  it through `project.SetGeneratedName`. `project` owns the name and `name_source`: Users may
+  rename at any time, and an automatic title only replaces the default name (ADR 0007).
+- **Starting a Chat.** `chat` owns `Start`, which creates a Project Workspace (through
+  `project.CreateTx`), its first Chat and first Message in one transaction, because `chat`
+  already depends on `project`. `chat` likewise marks Project Workspace activity through
+  `project.TouchTx`.
+- **Credits.** Every operation that will produce an AI response (start, send, edit-and-resend,
+  retry) spends one Credit with `usage.ChargeTx` inside its own transaction, so the Credit is
+  spent exactly when the history change commits. Title generation is free. There are no
+  refunds, as in the TypeScript API. Each of these accepts an `Idempotency-Key` recorded in
+  the same transaction (ADR 0008) and starts a new generation (below).
+- **Chat history, locking and generations.** See "Chat history concurrency" below.
 - **HTTP and OpenAPI.** huma v2, code-first (ADR 0004). Handlers are huma operation methods on
   `httpapi.Server` (`func (s *Server) op(ctx, *Input) (*Output, error)`) registered in
   `routes.go`; the plain `(w, r)` examples below illustrate placement only. Huma types
@@ -42,6 +52,79 @@ Recorded 2026-12-07; these resolve the points this document leaves to the reposi
   `cmd/migrate` (goose up). `migrations/migrations.go` embeds the migration files.
   `internal/database/databasetest` gives tests a fresh migrated database. Black-box HTTP
   tests live in `test/`.
+
+### Chat history concurrency
+
+**Order.** Messages are ordered by `messages.position`, unique per Chat and assigned as the
+next position while the Chat's row is locked. Edit and retry truncate with `position > n`.
+Message IDs are random and timestamps can tie, so neither orders a Chat.
+
+**Lock order.** Every transaction that changes Chat history takes locks in this order, and
+any new operation touching these rows must keep it. `chat.changeHistory` owns steps 1 to 3
+and 6: an operation passes it a plan that validates under the Chat lock with read-only
+access and returns one change. `chat.commitChange` then spends exactly one Credit, applies
+the change and starts the generation (steps 4 and 5); `Start` calls it on its uncommitted
+Chat. A test in `internal/chat` fails if anything else charges, writes Messages, holds or
+touches the Workspace.
+
+| #   | Lock                                           | Taken by                            | Waits only for                                       |
+| --- | ---------------------------------------------- | ----------------------------------- | ---------------------------------------------------- |
+| 1   | `chat_requests` row (new insert only)          | keyed requests (`ClaimChatRequest`) | the same key's first request, at most 3 s (ADR 0008) |
+| 2   | `project_workspaces` row, `FOR KEY SHARE`      | `project.HoldTx`                    | a Project Workspace delete                           |
+| 3   | `chats` row, `FOR UPDATE`                      | `LockOwnedChat`                     | other history changes to this Chat, a delete         |
+| 4   | `credit_usage` row                             | `usage.ChargeTx`, in `commitChange` | the User's other Credit-spending changes             |
+| 5   | `messages` rows, `chats.pending_generation_id` | the change, in `commitChange`       | nothing new: the Chat lock covers them               |
+| 6   | `project_workspaces` row, `FOR NO KEY UPDATE`  | `project.TouchTx`, last             | other changes in this Workspace, a rename            |
+
+Foreign-key checks take `FOR KEY SHARE` on the referenced row: inserting a Message on the
+Chat (already locked at step 3), the first Credit charge and a new key record on the
+`users` row. A Project Workspace delete locks the Workspace, then cascades to its Chats,
+their Messages, Attachments and `chat_requests`; it conflicts with step 2, so it waits for
+running history changes, and changes that start after it find nothing (404). A rename takes
+only the Workspace row. Holding the Workspace with `KEY SHARE` rather than updating it first
+keeps independent Chats of one Workspace from waiting for each other until step 6; measured
+with 8 Chats in one Workspace, it raised throughput from about 650 to 750 sends a second.
+All of a User's changes still take turns at step 4, so that limit is per User, not per Chat.
+
+Step 1 is safe before step 2 only because the claim inserts a new row: its `chat_id` is NULL
+and uncommitted, so a delete's cascade cannot find it. A transaction that changes Chat
+history must never hold a lock on a _committed_ `chat_requests` row while it takes a later
+lock: that row names a Chat, the delete reaches it last through its cascade, and the two wait
+for each other. Reusing an expired key once did this (it took over the old record in place);
+expired records are now deleted before the transaction, and a claim that meets any committed
+record only locks it to replay it, which takes no further lock. The pre-transaction cleanup
+uses `SKIP LOCKED` throughout, so it never waits. `docs/research/go-backend-correctness-audit.md`
+has the full lock graph and the reproduction.
+
+Deleting a User is not offered yet, and a plain `DELETE FROM users` deadlocks with a running
+first charge: it holds the `users` row and cascades to the Chat (step 3), while the charge's
+foreign-key check waits for the `users` row. Account deletion must first delete the User's
+Project Workspaces, which follows the order above, then the User.
+
+**Generations.** Every Credit-spending change (start, send, edit-and-resend, retry) sets
+`chats.pending_generation_id` to a new UUID at step 5. It names the answer the Chat is
+waiting for; one Credit pays for one generation. No transaction stays open across AI
+inference or streaming, so GO-08 must:
+
+1. Read `pending_generation_id` and the history in one short transaction holding the Chat
+   lock, and refuse to answer when it is NULL (nothing is owed, so no free answers).
+2. Run inference with no transaction open.
+3. Store the answer in a second short transaction holding the Chat lock, with
+   `UPDATE chats SET pending_generation_id = NULL WHERE id = $1 AND pending_generation_id = $2`,
+   inserting the answer only if that updated a row.
+
+A newer change supersedes every older attempt, even a retry of the unchanged prompt, which
+the prompt's `id`, `updated_at` and position cannot detect. Clearing in the same statement
+stores at most one answer per generation, and deleting the Chat discards any attempt.
+
+**Sidebar pages.** `GET /api/projects` pages by `(updated_at, id)`, newest first.
+`updated_at` only moves forward: activity and renames set it to
+`greatest(updated_at, clock_timestamp())`. Not `now()`, which is when the transaction began:
+a history change that waited for a lock would write a time older than a change that
+committed while it waited, and a Workspace already listed could fall behind the cursor and
+be listed again. So a Project Workspace active during paging jumps ahead of the cursor: it
+can be missed by later pages but never listed twice, and untouched ones are each listed once. Clients refetch from the
+first page after any change they make or observe, and key merged pages by `id` (GO-10).
 
 ## 2. System architecture
 
@@ -590,7 +673,7 @@ Conventions:
 
 - Tests stay in their package. Name a separate file only when it is large enough to deserve one (`credits_property_test.go`, `config_fuzz_test.go`).
 - A fuzz target's seeds go in `f.Add`; regression inputs the fuzzer finds go in the package's `testdata/fuzz/FuzzXxx/` and are committed. `go test` replays both, so every CI run covers them. The nightly workflow (`.github/workflows/nightly-fuzz.yml`) discovers `Fuzz` functions itself; adding one needs no other change. Fuzz targets must not need network services or credentials.
-- A property's oracle states the rule in a few lines; it must not copy the implementation. Database-backed properties share one `databasetest.New` database across cases and isolate each case with fresh identifiers. Keep each property near a second of run time; Rapid runs 100 cases by default (`-rapid.checks` overrides it).
+- A property's oracle states the rule in a few lines; it must not copy the implementation. Database-backed properties share one `databasetest.New` database across cases and isolate each case with fresh identifiers. Keep each property to a few seconds; Rapid runs 100 cases by default (`-rapid.checks` overrides it). Stateful properties against the database cost the most: compare the full state once per sequence where a wrong step leaves a lasting difference.
 - Packages whose code or tests start goroutines (HTTP serving, pools, the JWKS refresh) call `goleak.VerifyTestMain` in `main_test.go`. Do not add goleak to packages that start none, and do not add ignore options: close what the test started.
 - Use `testing/synctest` with an in-memory transport such as `net.Pipe` for timeouts and shutdown, so tests assert exact durations without sleeping. Real sockets and database connections block outside the bubble.
 - Database tests fail, rather than skip, when `CI` is set and `TEST_DATABASE_URL` is not.

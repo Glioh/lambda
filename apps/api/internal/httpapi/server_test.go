@@ -14,13 +14,10 @@ import (
 	"go.uber.org/goleak"
 )
 
-// Serve owns the server's goroutines and its shutdown; none may outlive the tests.
 func TestMain(m *testing.M) {
 	goleak.VerifyTestMain(m)
 }
 
-// pipeListener is an in-memory net.Listener. Real sockets block outside synctest's
-// control, so tests that need its fake clock connect through net.Pipe instead.
 type pipeListener struct {
 	conns     chan net.Conn
 	closed    chan struct{}
@@ -47,7 +44,6 @@ func (l *pipeListener) Close() error {
 
 func (*pipeListener) Addr() net.Addr { return &net.TCPAddr{IP: net.IPv4(127, 0, 0, 1)} }
 
-// client returns an HTTP client whose connections are served by l.
 func (l *pipeListener) client() *http.Client {
 	return &http.Client{Transport: &http.Transport{
 		DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
@@ -64,7 +60,6 @@ func (l *pipeListener) client() *http.Client {
 	}}
 }
 
-// startRequest sends GET / through client and reports the response status, or the error.
 func startRequest(ctx context.Context, client *http.Client) <-chan error {
 	done := make(chan error, 1)
 
@@ -138,7 +133,7 @@ func TestShutdownGivesUpOnARequestAfterTheTimeout(t *testing.T) {
 		go func() {
 			served <- Serve(ctx, listener, http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
 				close(entered)
-				<-r.Context().Done() // Never finishes on its own.
+				<-r.Context().Done()
 			}), slog.New(slog.DiscardHandler))
 		}()
 
@@ -154,7 +149,7 @@ func TestShutdownGivesUpOnARequestAfterTheTimeout(t *testing.T) {
 		var err error
 		select {
 		case err = <-served:
-		case <-time.After(2 * shutdownTimeout): // Fake time: fails at once rather than hanging.
+		case <-time.After(2 * shutdownTimeout):
 			t.Fatal("Serve did not return after the shutdown timeout")
 		}
 

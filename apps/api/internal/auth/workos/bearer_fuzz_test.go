@@ -5,9 +5,6 @@ import (
 	"testing"
 )
 
-// FuzzBearerToken checks the Authorization header parser: it accepts only the Bearer
-// scheme (any case) followed by one whitespace-free token, and every such token survives
-// the round trip.
 func FuzzBearerToken(f *testing.F) {
 	for _, header := range []string{
 		"Bearer a.b.c",

@@ -4,11 +4,6 @@ export type RequestErrorDetails = {
 	code?: string;
 };
 
-/**
- * Converts an API request error into a structured object containing the error message, status code, and error code if available.
- * @param error The error object thrown during the API request.
- * @returns An object containing the error message, status code, and error code if available.
- */
 export function getRequestErrorDetails(error: unknown): RequestErrorDetails {
 	if (!(error instanceof Error)) return { message: "API request failed." }; // if not error shape, return generic message
 

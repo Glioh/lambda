@@ -1,4 +1,3 @@
-// Benchmark-only preload: lets the chat route's server modules load outside Next.js.
 // `server-only` throws unless resolved with the `react-server` condition, but that
 // condition also swaps in React's server build, which breaks the auth SDK's imports.
 // Resolve just `server-only` to its no-op server entry instead.

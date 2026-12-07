@@ -12,6 +12,36 @@ import (
 	"github.com/google/uuid"
 )
 
+const chargeCredit = `-- name: ChargeCredit :one
+INSERT INTO credit_usage AS u (user_id, window_started_at, credits_used)
+VALUES ($1, now(), 1)
+ON CONFLICT (user_id) DO UPDATE SET
+	window_started_at = CASE
+		WHEN u.window_started_at + make_interval(hours => $2::int * 24) <= now() THEN now()
+		ELSE u.window_started_at
+	END,
+	credits_used = CASE
+		WHEN u.window_started_at + make_interval(hours => $2::int * 24) <= now() THEN 1
+		ELSE u.credits_used + 1
+	END
+WHERE u.window_started_at + make_interval(hours => $2::int * 24) <= now()
+	OR u.credits_used < $3::bigint
+RETURNING credits_used
+`
+
+type ChargeCreditParams struct {
+	UserID     uuid.UUID
+	WindowDays int32
+	Allowance  int64
+}
+
+func (q *Queries) ChargeCredit(ctx context.Context, arg ChargeCreditParams) (int32, error) {
+	row := q.db.QueryRow(ctx, chargeCredit, arg.UserID, arg.WindowDays, arg.Allowance)
+	var credits_used int32
+	err := row.Scan(&credits_used)
+	return credits_used, err
+}
+
 const getActiveCreditUsage = `-- name: GetActiveCreditUsage :one
 SELECT
 	credits_used,
@@ -31,7 +61,6 @@ type GetActiveCreditUsageRow struct {
 	WindowEndsAt time.Time
 }
 
-// Returns no row when the User has spent nothing or their Usage Window has elapsed.
 // The window is measured in hours: adding days to a timestamptz follows the session time
 // zone's calendar, which would shorten or lengthen a window spanning a DST change.
 func (q *Queries) GetActiveCreditUsage(ctx context.Context, arg GetActiveCreditUsageParams) (GetActiveCreditUsageRow, error) {

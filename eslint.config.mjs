@@ -10,6 +10,12 @@ const eslintConfig = [
 	...nextCoreWebVitals.map(scopeTo(webFiles)),
 	...nextTypescript.map(scopeTo(typescriptFiles)),
 	{
+		files: typescriptFiles,
+		rules: {
+			"@typescript-eslint/no-unused-vars": ["warn", { ignoreRestSiblings: true }],
+		},
+	},
+	{
 		files: ["apps/api-legacy/src/**/*.ts"],
 		plugins: {
 			lambda: {

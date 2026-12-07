@@ -8,10 +8,6 @@ import (
 	"testing"
 )
 
-// FuzzLoad checks Load against the configuration rules for arbitrary environments:
-// required values cannot be omitted, API_* overrides its fallback, a host may not carry the
-// brackets JoinHostPort adds, and a port is accepted only as a plain decimal number from 1
-// to 65535, which Address then holds without leading zeros.
 func FuzzLoad(f *testing.F) {
 	f.Add("", "", "", "", "", "postgresql://localhost/lambda", "client_1", "sk_test_1")
 	f.Add("::1", "ignored", "4200", "invalid", "debug", "postgresql://db/lambda", "client_1", "sk_test_1")
@@ -72,7 +68,6 @@ func FuzzLoad(f *testing.F) {
 	})
 }
 
-// firstSet returns the first non-empty value, mirroring how an unset variable falls back.
 func firstSet(values ...string) string {
 	for _, v := range values {
 		if v != "" {
@@ -83,8 +78,6 @@ func firstSet(values ...string) string {
 	return ""
 }
 
-// canonicalPort returns p without leading zeros when it is only ASCII digits and its
-// value is from 1 to 65535.
 func canonicalPort(p string) (string, bool) {
 	if p == "" {
 		return "", false

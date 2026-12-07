@@ -14,7 +14,6 @@ import (
 	"github.com/Glioh/lambda/apps/api/internal/auth"
 )
 
-// directoryHTTPTimeout is a backstop; callers bound each call with their context.
 const directoryHTTPTimeout = 10 * time.Second
 
 // Directory writes Lambda User UUIDs to WorkOS users' external_id through the WorkOS
@@ -84,8 +83,6 @@ func externalID(u *workossdk.User) string {
 	return *u.ExternalID
 }
 
-// externalIDTaken reports whether WorkOS refused the update because the external_id is
-// already in use: a 409, or a 422 whose body names external_id.
 func externalIDTaken(err error) bool {
 	apiErr, ok := errors.AsType[*workossdk.APIError](err)
 	if !ok {

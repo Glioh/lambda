@@ -16,7 +16,6 @@ export const authPlugin = fp<AuthPluginOptions>(
 		}
 		const resolveProPlan = options.proPlanResolver ?? resolveWorkOSProPlan;
 
-		// Add default 401 response schema to all routes
 		app.addHook("onRoute", route => {
 			route.schema ??= {};
 			route.schema.response = {
@@ -25,7 +24,6 @@ export const authPlugin = fp<AuthPluginOptions>(
 			};
 		});
 
-		// Require an authenticated principal for all protected routes.
 		app.addHook("preHandler", async (request, reply) => {
 			const principal = await (options.principalResolver ?? resolveWorkOSPrincipal)(request);
 			if (!principal) {
@@ -36,7 +34,6 @@ export const authPlugin = fp<AuthPluginOptions>(
 				});
 			}
 			request.authPrincipal = principal;
-			// Transitional request decoration; replace with Lambda-owned entitlement state.
 			request.isPro = await resolveProPlan(request);
 		});
 	},

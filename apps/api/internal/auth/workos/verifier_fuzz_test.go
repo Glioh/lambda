@@ -11,14 +11,8 @@ import (
 	"github.com/Glioh/lambda/apps/api/internal/auth"
 )
 
-// boundarySlack is how close to the exp and nbf limits a generated time may land before
-// the outcome depends on when the test runs; such inputs are skipped.
 const boundarySlack = 2
 
-// FuzzVerifierClaims signs arbitrary claims with the real key and checks that Authenticate
-// accepts exactly the tokens WorkOS issues to this application: exact issuer and client_id,
-// a non-empty sub and sid, an exp no more than the 30s leeway in the past, and no nbf more
-// than 30s in the future. An empty string generates a missing claim.
 func FuzzVerifierClaims(f *testing.F) {
 	v, baseURL, signingKey := newVerifier(f, true)
 	issuer := baseURL + "/user_management/" + clientID
@@ -40,7 +34,7 @@ func FuzzVerifierClaims(f *testing.F) {
 		expIn int64, hasExp bool,
 		nbfIn int64, hasNbf bool,
 	) {
-		const leeway, limit = 30, 1 << 40 // limit keeps now+offset far from overflow.
+		const leeway, limit = 30, 1 << 40
 		if expIn < -limit || expIn > limit || nbfIn < -limit || nbfIn > limit ||
 			hasExp && abs(expIn+leeway) <= boundarySlack ||
 			hasNbf && abs(nbfIn-leeway) <= boundarySlack {

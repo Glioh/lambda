@@ -64,8 +64,6 @@ export function projectService(
 		},
 
 		async generateTitle(userId: string, id: string) {
-			// ponytail: concurrent calls may both generate; only the first agentRename wins.
-			// Deduplicate callers if duplicate generation becomes common.
 			const context = await repository.getTitleContext(userId, id);
 			if (!context) {
 				return null;

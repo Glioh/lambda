@@ -28,7 +28,6 @@ const encodeStatus = (status: string) =>
 data: ${JSON.stringify({ status })}\n\n`);
 
 export interface ChatRouteDependencies {
-	/** Resolves the signed-in WorkOS user; only user.id is read. */
 	auth: () => Promise<{ user: { id: string } | null }>;
 	completeChat: (input: CompleteChatInput) => Promise<ChatCompletionResult>;
 }
@@ -96,9 +95,7 @@ export function createChatPostHandler(overrides: Partial<ChatRouteDependencies> 
 				const close = () => {
 					try {
 						controller.close();
-					} catch {
-						// Consumer already cancelled or stream already closed.
-					}
+					} catch {}
 				};
 				const pump = async () => {
 					try {

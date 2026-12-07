@@ -19,7 +19,6 @@ import (
 
 const testClientID = "client_blackbox"
 
-// fakeWorkOS serves a JWKS for one locally generated RSA key, as WorkOS does.
 type fakeWorkOS struct {
 	*httptest.Server
 	key *rsa.PrivateKey
@@ -67,7 +66,6 @@ func (f *fakeWorkOS) claims() jwt.MapClaims {
 	}
 }
 
-// signToken signs claims as an AuthKit access token with key under the kid fakeWorkOS serves.
 func signToken(t *testing.T, claims jwt.MapClaims, key *rsa.PrivateKey) string {
 	t.Helper()
 

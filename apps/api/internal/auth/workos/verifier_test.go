@@ -24,7 +24,6 @@ import (
 
 const clientID = "client_test"
 
-// jwksServer serves signingKey as kid key_1 while available is true, and 503 otherwise.
 func jwksServer(tb testing.TB, signingKey *rsa.PrivateKey, available *atomic.Bool) *httptest.Server {
 	tb.Helper()
 
@@ -58,8 +57,6 @@ func jwksServer(tb testing.TB, signingKey *rsa.PrivateKey, available *atomic.Boo
 	return srv
 }
 
-// newVerifier returns a Verifier for a fake WorkOS at baseURL, which publishes the public
-// half of signingKey.
 func newVerifier(
 	tb testing.TB,
 	available bool,
@@ -221,7 +218,7 @@ func TestVerifierReportsAnUnavailableJWKSAsAServerFailure(t *testing.T) {
 	if err == nil || errors.Is(err, auth.ErrUnauthenticated) {
 		t.Fatalf("error %v, want a non-authentication failure", err)
 	}
-	// Credentials that never reach the key lookup are still the caller's fault.
+
 	if _, err := authenticate(v, ""); !errors.Is(err, auth.ErrUnauthenticated) {
 		t.Fatalf("missing header: error %v, want ErrUnauthenticated", err)
 	}
@@ -258,7 +255,5 @@ func TestVerifierStopsRefreshingTheJWKSWhenItsContextEnds(t *testing.T) {
 	}
 
 	cancel()
-	// Closing the server also ends the client's keep-alive connection goroutines, so only
-	// a refresh goroutine that ignored cancellation can remain.
 	srv.Close()
 }

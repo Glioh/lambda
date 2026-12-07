@@ -1,6 +1,5 @@
 name: lambda-api
 
-# Local PostgreSQL for the Go API's development database and database tests.
 services:
   postgres:
     image: postgres:17

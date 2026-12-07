@@ -1,8 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
-/** Generated, git-ignored inputs shared by the seed script, Node runners, and k6. */
 export const DATA_DIR = new URL("../.data/", import.meta.url);
-/** Committed benchmark outputs. */
 export const RESULTS_DIR = new URL("../results/", import.meta.url);
 
 export type BenchUser = {

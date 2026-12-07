@@ -1,8 +1,3 @@
-// Package databasetest gives each test its own migrated PostgreSQL database.
-//
-// Tests need TEST_DATABASE_URL pointing at a server where the user may create
-// databases (`npm run db:up --workspace @lambda/api` starts one). Without it the
-// tests are skipped locally and fail in CI.
 package databasetest
 
 import (
@@ -21,6 +16,36 @@ import (
 )
 
 const envVar = "TEST_DATABASE_URL"
+
+// WaitUntilBlockedBy waits until another session waits for a lock that holder's session
+// holds, so a test can order a concurrent operation after the moment it blocks instead of
+// sleeping.
+func WaitUntilBlockedBy(tb testing.TB, pool *pgxpool.Pool, holder pgx.Tx) {
+	tb.Helper()
+
+	var pid int
+	if err := holder.QueryRow(tb.Context(), `SELECT pg_backend_pid()`).Scan(&pid); err != nil {
+		tb.Fatal(err)
+	}
+
+	for deadline := time.Now().Add(10 * time.Second); ; {
+		var blocked bool
+		if err := pool.QueryRow(tb.Context(), `SELECT EXISTS (
+			SELECT 1 FROM pg_stat_activity WHERE $1 = ANY (pg_blocking_pids(pid)))`, pid).Scan(&blocked); err != nil {
+			tb.Fatal(err)
+		}
+
+		if blocked {
+			return
+		}
+
+		if time.Now().After(deadline) {
+			tb.Fatal("no session waited for the holder's lock")
+		}
+
+		time.Sleep(5 * time.Millisecond)
+	}
+}
 
 // New creates an empty database, applies the migrations, and drops it when the test ends.
 func New(tb testing.TB) *pgxpool.Pool {

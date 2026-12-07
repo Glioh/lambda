@@ -1,6 +1,3 @@
-// Package workos is Lambda's WorkOS AuthKit adapter: it verifies AuthKit access tokens
-// locally against WorkOS's JWKS and keeps the WorkOS user's external_id pointed at the
-// Lambda User (ADR 0005, #80).
 package workos
 
 import (
@@ -23,16 +20,11 @@ import (
 const BaseURL = "https://api.workos.com"
 
 const (
-	// clockLeeway tolerates clock skew between WorkOS and this server.
-	clockLeeway = 30 * time.Second
-	// jwksTimeout bounds one JWKS fetch, including the one at startup.
-	jwksTimeout = 10 * time.Second
-	// keyLookupTimeout bounds how long a request may wait on an unknown-kid refresh.
+	clockLeeway      = 30 * time.Second
+	jwksTimeout      = 10 * time.Second
 	keyLookupTimeout = 5 * time.Second
 )
 
-// errJWKSUnavailable marks a token that could not be checked because the JWKS could not
-// be fetched; it is a server failure, not the caller's.
 var errJWKSUnavailable = errors.New("WorkOS JWKS unavailable")
 
 // Verifier authenticates requests carrying an AuthKit access token as a Bearer token.
@@ -69,7 +61,7 @@ func NewVerifier(ctx context.Context, clientID, baseURL string, logger *slog.Log
 		RefreshErrorHandlerFunc: func(u string) func(context.Context, error) {
 			return func(ctx context.Context, err error) {
 				if errors.Is(err, context.Canceled) {
-					return // The request that triggered the refresh went away.
+					return
 				}
 
 				failing.Store(true)
@@ -95,7 +87,6 @@ func NewVerifier(ctx context.Context, clientID, baseURL string, logger *slog.Log
 	}, nil
 }
 
-// accessTokenClaims are the AuthKit access token claims Lambda checks.
 type accessTokenClaims struct {
 	jwt.RegisteredClaims
 	ClientID  string `json:"client_id"`
@@ -132,8 +123,6 @@ func (v *Verifier) Authenticate(r *http.Request) (auth.Principal, error) {
 	return auth.Principal{WorkOSUserID: claims.Subject}, nil
 }
 
-// keyfunc returns the token's signing key, reporting errJWKSUnavailable when the key is
-// missing while the JWKS cannot be fetched.
 func (v *Verifier) keyfunc(ctx context.Context) jwt.Keyfunc {
 	lookup := v.keys.KeyfuncCtx(ctx)
 
@@ -171,8 +160,6 @@ func bearerToken(header string) (string, bool) {
 	return token, true
 }
 
-// jwksTransport records whether the latest JWKS response arrived. Undecodable bodies
-// are recorded by the refresh error handler, which runs after this.
 type jwksTransport struct {
 	failing *atomic.Bool
 }
@@ -180,7 +167,6 @@ type jwksTransport struct {
 func (t jwksTransport) RoundTrip(r *http.Request) (*http.Response, error) {
 	response, err := http.DefaultTransport.RoundTrip(r)
 	if errors.Is(err, context.Canceled) {
-		// The caller gave up (for example a client disconnect); WorkOS's health is unknown.
 		return nil, err
 	}
 

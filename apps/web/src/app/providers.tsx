@@ -8,7 +8,6 @@ import { QueryProvider } from "@/app/(app)/query-provider";
 
 interface Props {
 	children: React.ReactNode;
-	/** Server-resolved auth (without the access token), so the client needn't fetch it on mount. */
 	initialAuth: ComponentProps<typeof AuthKitProvider>["initialAuth"];
 }
 

@@ -1,8 +1,3 @@
-/**
- * Discovers API contract modules and regenerates contracts/index.ts with deterministic re-exports. This
- * removes manual barrel maintenance and prevents new schemas from being omitted from API generation.
- */
-
 import { watch } from "node:fs";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";

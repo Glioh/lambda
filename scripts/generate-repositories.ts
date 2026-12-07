@@ -1,8 +1,3 @@
-/**
- * Discovers repository modules and regenerates repositories.generated.ts with imports and factory wiring. This
- * removes manual registration drift when repositories are added or renamed.
- */
-
 import { watch } from "node:fs";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
@@ -50,8 +45,6 @@ export function renderRepositories(names: readonly string[]): string {
 		.join("\n");
 	const renderProperties = (names: readonly string[]) =>
 		names.map(name => `\t\t${name}: ${name}Repository(db),`).join("\n");
-	// Usage currently requires the root PrismaClient.
-	// Introduce repository capability metadata if more repositories need exclusion.
 	const transactionRepositoryNames = sorted.filter(name => name !== "usage");
 
 	const imports = [

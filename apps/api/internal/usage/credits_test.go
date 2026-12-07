@@ -15,7 +15,6 @@ import (
 	"github.com/Glioh/lambda/apps/api/internal/user"
 )
 
-// linkedDirectory reports every WorkOS external_id sync as done.
 type linkedDirectory struct{}
 
 func (linkedDirectory) LinkExternalID(context.Context, string, uuid.UUID) error { return nil }
@@ -38,7 +37,7 @@ func TestStatus(t *testing.T) {
 	cases := []struct {
 		name          string
 		plan          user.Plan
-		startedAgo    time.Duration // zero: no credit_usage row
+		startedAgo    time.Duration
 		used          int
 		wantRemaining int
 		wantWindow    bool
@@ -122,11 +121,7 @@ func TestStatus(t *testing.T) {
 	}
 }
 
-// dstZoneSwitchingOn returns a POSIX time zone, five hours behind UTC, that starts
-// daylight saving time at midnight on day's date. Postgres accepts it as a session
-// TimeZone, so a test can put a DST change inside a Usage Window whatever today is.
 func dstZoneSwitchingOn(day time.Time) string {
-	// POSIX "Jn" counts days 1 to 365 and never counts 29 February.
 	n := day.YearDay()
 	if leap := day.Year()%4 == 0 && (day.Year()%100 != 0 || day.Year()%400 == 0); leap && n > 59 {
 		n--
@@ -150,8 +145,6 @@ func TestUsageWindowLastsThirtyDaysInEverySessionTimeZone(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// Interval arithmetic in days follows the session time zone's calendar, so a
-	// spring-forward change inside the window would end it an hour early.
 	cfg, err := pgxpool.ParseConfig(pool.Config().ConnString())
 	if err != nil {
 		t.Fatal(err)

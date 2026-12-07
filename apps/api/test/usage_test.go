@@ -7,19 +7,23 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"sync"
 	"testing"
 
+	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/Glioh/lambda/apps/api/internal/auth"
+	"github.com/Glioh/lambda/apps/api/internal/chat"
 	"github.com/Glioh/lambda/apps/api/internal/database/databasetest"
 	"github.com/Glioh/lambda/apps/api/internal/httpapi"
+	"github.com/Glioh/lambda/apps/api/internal/project"
 	"github.com/Glioh/lambda/apps/api/internal/usage"
 	"github.com/Glioh/lambda/apps/api/internal/user"
 )
 
-// headerAuthenticator trusts X-Test-User; it exists only in tests.
 type headerAuthenticator struct{}
 
 func (headerAuthenticator) Authenticate(r *http.Request) (auth.Principal, error) {
@@ -33,7 +37,6 @@ func (headerAuthenticator) Authenticate(r *http.Request) (auth.Principal, error)
 	}
 }
 
-// linkedDirectory reports every WorkOS external_id sync as done.
 type linkedDirectory struct{}
 
 func (linkedDirectory) LinkExternalID(context.Context, string, uuid.UUID) error { return nil }
@@ -41,14 +44,7 @@ func (linkedDirectory) LinkExternalID(context.Context, string, uuid.UUID) error 
 func newAPI(t *testing.T, authenticator httpapi.Authenticator) (*httptest.Server, func() int) {
 	t.Helper()
 	pool := databasetest.New(t)
-	handler, _ := httpapi.NewServer(httpapi.Dependencies{
-		Authenticator: authenticator,
-		Users:         user.NewService(pool, linkedDirectory{}, slog.New(slog.DiscardHandler)),
-		Usage:         usage.NewService(pool),
-		Logger:        slog.New(slog.DiscardHandler),
-	}).Routes()
-	srv := httptest.NewServer(handler)
-	t.Cleanup(srv.Close)
+	srv := newAPIOn(t, pool, authenticator)
 
 	countUsers := func() int {
 		var n int
@@ -62,6 +58,76 @@ func newAPI(t *testing.T, authenticator httpapi.Authenticator) (*httptest.Server
 	return srv, countUsers
 }
 
+func newAPIOn(t *testing.T, pool *pgxpool.Pool, authenticator httpapi.Authenticator) *httptest.Server {
+	t.Helper()
+
+	credits := usage.NewService(pool)
+	projects := project.NewService(pool)
+	handler, api := httpapi.NewServer(httpapi.Dependencies{
+		Authenticator: authenticator,
+		Users:         user.NewService(pool, linkedDirectory{}, slog.New(slog.DiscardHandler)),
+		Usage:         credits,
+		Projects:      projects,
+		Chats:         chat.NewService(pool, projects, credits),
+		Logger:        slog.New(slog.DiscardHandler),
+	}).Routes()
+	srv := httptest.NewServer(declaredStatusesOnly(t, handler, api))
+	t.Cleanup(srv.Close)
+
+	return srv
+}
+
+func declaredStatusesOnly(t *testing.T, next http.Handler, api huma.API) http.Handler {
+	t.Helper()
+
+	operations := http.NewServeMux()
+
+	for path, item := range api.OpenAPI().Paths {
+		for method, op := range map[string]*huma.Operation{
+			http.MethodGet: item.Get, http.MethodPost: item.Post, http.MethodPut: item.Put,
+			http.MethodPatch: item.Patch, http.MethodDelete: item.Delete,
+		} {
+			if op != nil {
+				operations.Handle(method+" "+path, declaredOperation{op})
+			}
+		}
+	}
+
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		recorder := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
+		next.ServeHTTP(recorder, r)
+
+		found, pattern := operations.Handler(r)
+
+		op, ok := found.(declaredOperation)
+		if !ok {
+			t.Errorf("%s %s has no OpenAPI operation", r.Method, r.URL.Path)
+			return
+		}
+
+		if op.Responses[strconv.Itoa(recorder.status)] == nil && op.Responses["default"] == nil {
+			t.Errorf("%s answered %d, which its OpenAPI operation does not declare", pattern, recorder.status)
+		}
+	})
+}
+
+type declaredOperation struct{ *huma.Operation }
+
+func (declaredOperation) ServeHTTP(http.ResponseWriter, *http.Request) {}
+
+type statusRecorder struct {
+	http.ResponseWriter
+
+	status int
+}
+
+func (r *statusRecorder) WriteHeader(status int) {
+	r.status = status
+	r.ResponseWriter.WriteHeader(status)
+}
+
+func (r *statusRecorder) Unwrap() http.ResponseWriter { return r.ResponseWriter }
+
 func getUsage(t *testing.T, srv *httptest.Server, workosUserID string) (int, httpapi.Usage) {
 	t.Helper()
 
@@ -73,7 +139,6 @@ func getUsage(t *testing.T, srv *httptest.Server, workosUserID string) (int, htt
 	return status, body
 }
 
-// fetchUsage does not fail the test itself, so goroutines may call it.
 func fetchUsage(
 	ctx context.Context,
 	srv *httptest.Server,

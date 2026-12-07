@@ -4,11 +4,6 @@ import type { ChildProcess } from "node:child_process";
 import { apiUrl, chatUrl, mockLlmUrl } from "./bench-data.js";
 import { assertBenchEnvironment } from "./guard.js";
 
-/**
- * Starts the mock LLM, the benchmark API server, and the benchmark chat server, waits
- * until all three answer, and stops them together on Ctrl+C or when any one exits.
- */
-
 assertBenchEnvironment();
 
 const path = (relative: string) => fileURLToPath(new URL(relative, import.meta.url));
@@ -76,9 +71,7 @@ async function waitFor(url: string, timeoutMs = 60_000) {
 	while (Date.now() < deadline) {
 		try {
 			if ((await fetch(url)).ok) return;
-		} catch {
-			// Not listening yet.
-		}
+		} catch {}
 		await new Promise(resolve => setTimeout(resolve, 250));
 	}
 	throw new Error(`Timed out waiting for ${url}`);

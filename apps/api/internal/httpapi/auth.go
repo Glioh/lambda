@@ -22,8 +22,6 @@ const bearerScheme = "bearer"
 
 type userContextKey struct{}
 
-// protected requires an authenticated caller on op and hands the handler the Lambda
-// User, provisioning it on the caller's first request.
 func (s *Server) protected(api huma.API, op huma.Operation) huma.Operation {
 	op.Security = []map[string][]string{{bearerScheme: {}}}
 	op.Errors = append(op.Errors, http.StatusUnauthorized)
@@ -53,7 +51,6 @@ func (s *Server) protected(api huma.API, op huma.Operation) huma.Operation {
 	return op
 }
 
-// requestUser returns the User that protected stored for this request.
 func requestUser(ctx context.Context) (user.User, error) {
 	u, ok := ctx.Value(userContextKey{}).(user.User)
 	if !ok {

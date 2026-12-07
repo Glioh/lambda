@@ -6,19 +6,6 @@ import http from "k6/http";
 import { Counter, Trend } from "k6/metrics";
 import { setTimeout } from "k6/timers";
 
-/**
- * Simulated User sessions mirroring the web app's request pattern:
- *
- * - New chat (70%): open app → create Project Workspace (10% with an image) → load it →
- *   stream the first answer while polling messages → generate the title → 1–4 follow-ups.
- * - Returning User (30%): open app → open an existing Project Workspace → 1–3 follow-ups.
- * - Occasionally retry (10%), edit-and-resend (5%), rename (5%), delete (3%).
- *
- * PROFILE: smoke | load | stress | spike | soak (default smoke). RATE: sessions per second
- * at steady state (default 1). THINK_SCALE multiplies think times (default 1; use 0.1 for
- * fast runs). API_URL / CHAT_URL: targets (default host.docker.internal:4000 / :4100).
- */
-
 type BenchUser = { userId: string; plan: "free" | "pro"; projectIds: string[] };
 type Message = { id: string; role: "USER" | "ASSISTANT"; type: string };
 
@@ -145,7 +132,6 @@ function openProject(user: BenchUser, projectId: string): Message[] {
 	return loadMessages(user, projectId);
 }
 
-/** Streams a response while polling the message list, as the web app does. */
 async function streamChat(user: BenchUser, projectId: string, messages: Message[]) {
 	const trigger = [...messages].reverse().find(message => message.role === "USER");
 	if (!trigger) return;

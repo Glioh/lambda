@@ -1,8 +1,3 @@
-/**
- * Builds the API with deterministic test dependencies and writes the registered routes and schemas to
- * apps/api-legacy/openapi.json. This keeps the checked-in API description synchronized for drift checks and client generation.
- */
-
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { buildApp } from "../apps/api-legacy/src/app.js";

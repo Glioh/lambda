@@ -1,10 +1,3 @@
-/**
- * Runs the k6 user-journey script in the grafana/k6 Docker image, so k6 needs no local
- * install. Usage: `npm run k6 --workspace @lambda/loadtest -- <profile> [KEY=value ...]`.
- * Extra KEY=value pairs become k6 environment variables (RATE, THINK_SCALE, API_URL, ...).
- * The end-of-test summary is saved to results/raw/k6-<profile>-<timestamp>.json.
- */
-
 import { spawnSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";

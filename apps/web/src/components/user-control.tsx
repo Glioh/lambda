@@ -11,7 +11,6 @@ interface Props {
 	showName?: boolean;
 }
 
-/** Renders the signed-in user's avatar with an account menu. */
 export const UserControl = ({ showName }: Props) => {
 	const { user, signOut } = useAuth();
 

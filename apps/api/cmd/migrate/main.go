@@ -1,4 +1,3 @@
-// Command migrate applies the goose migrations to DATABASE_URL.
 package main
 
 import (
@@ -20,7 +19,6 @@ func main() {
 	}
 }
 
-// run migrates the database. It returns instead of exiting so its deferred cleanup runs.
 func run(logger *slog.Logger) error {
 	databaseURL := os.Getenv("DATABASE_URL")
 	if databaseURL == "" {

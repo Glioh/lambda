@@ -106,8 +106,6 @@ describe("Kubb Fetch runtime SSE semantics against live Fastify", () => {
 				}
 				assert.ok(caught instanceof ResponseError);
 				assert.equal(caught.status, status);
-				// Native Kubb stream mode keeps handshake data as a stream; no Lambda
-				// transport or generated-code workaround is used in this proof.
 				assert.equal(typeof (caught.data as ReadableStream).getReader, "function");
 				assert.deepEqual(await caught.response.clone().json(), errorBody(status));
 			} finally {

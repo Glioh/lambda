@@ -48,7 +48,6 @@ export const ChatList = () => {
 		);
 	}
 
-	// API already orders newest-first, which is what grouper expects.
 	const groups = groupChatsByRecency(
 		chats.map(chat => ({ ...chat, updatedAt: new Date(chat.updatedAt) })),
 		dayStart,

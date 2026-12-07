@@ -1,7 +1,3 @@
-// Package auth verifies the caller's external identity and produces the authenticated
-// Principal. It does not decide what a caller may do: domains authorize resources, and
-// the user domain maps a Principal to the Lambda User. The concrete identity provider
-// lives in auth/workos.
 package auth
 
 import (

@@ -3,6 +3,7 @@ package database_test
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"testing"
 
 	"github.com/google/uuid"
@@ -12,16 +13,13 @@ import (
 	"github.com/Glioh/lambda/apps/api/internal/database/databasetest"
 )
 
-// ownedWorkspace is a seeded Project Workspace and the User who owns it.
 type ownedWorkspace struct {
 	workspace
 
 	owner uuid.UUID
 }
 
-// expectWrite fails rt unless the write succeeded exactly when allowed, and a rejected
-// write was rejected by an ownership check (SQLSTATE 23514).
-func expectWrite(rt *rapid.T, err error, allowed bool) {
+func expectWrite(rt *rapid.T, err error, allowed bool, codes ...string) {
 	rt.Helper()
 
 	if allowed {
@@ -32,15 +30,11 @@ func expectWrite(rt *rapid.T, err error, allowed bool) {
 		return
 	}
 
-	if pgErr, ok := errors.AsType[*pgconn.PgError](err); !ok || pgErr.Code != "23514" {
-		rt.Fatalf("write that breaks ownership: got %v, want SQLSTATE 23514", err)
+	if pgErr, ok := errors.AsType[*pgconn.PgError](err); !ok || !slices.Contains(append(codes, "23514"), pgErr.Code) {
+		rt.Fatalf("write that breaks ownership: got %v, want SQLSTATE 23514 or %v", err, codes)
 	}
 }
 
-// TestOwnershipSurvivesAnySequenceOfWrites runs random sequences of writes that try to
-// reparent rows or link Attachments across Users. The schema must allow exactly the writes
-// that keep User → Project Workspace → Chat → Message ownership intact, and after every
-// write no Attachment may be linked to another User's Message.
 func TestOwnershipSurvivesAnySequenceOfWrites(t *testing.T) {
 	pool := databasetest.New(t)
 
@@ -77,7 +71,6 @@ func TestOwnershipSurvivesAnySequenceOfWrites(t *testing.T) {
 				w := rapid.SampledFrom(workspaces).Draw(rt, "workspace")
 				message := rapid.SampledFrom(w.messageIDs).Draw(rt, "message")
 
-				// Link either when the Attachment is created or by updating it afterwards.
 				var err error
 				if rapid.Bool().Draw(rt, "linkOnInsert") {
 					err = exec(`INSERT INTO attachments
@@ -103,7 +96,7 @@ func TestOwnershipSurvivesAnySequenceOfWrites(t *testing.T) {
 				message := rapid.SampledFrom(from.messageIDs).Draw(rt, "message")
 				to := rapid.SampledFrom(workspaces).Draw(rt, "to")
 				err := exec(`UPDATE messages SET chat_id = $2 WHERE id = $1`, message, to.chatID)
-				expectWrite(rt, err, from.chatID == to.chatID)
+				expectWrite(rt, err, from.chatID == to.chatID, "23505")
 			},
 			"give a Project Workspace to a User": func(rt *rapid.T) {
 				w := rapid.SampledFrom(workspaces).Draw(rt, "workspace")
@@ -113,8 +106,6 @@ func TestOwnershipSurvivesAnySequenceOfWrites(t *testing.T) {
 			},
 		})
 
-		// A broken ownership link is permanent, so checking the end state once per sequence
-		// catches any action that broke it.
 		var crossLinked, intactChats int
 		if err := pool.QueryRow(t.Context(), `SELECT
 			(SELECT count(*) FROM attachments a

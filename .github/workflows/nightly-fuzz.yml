@@ -1,17 +1,8 @@
 name: Nightly fuzz
 
-# Actively fuzzes every Go fuzz target once per default-branch revision. Pull-request CI
-# already replays the committed seed corpora through `go test`; this adds the open-ended
-# search, which is too slow to run on every push.
-#
-# A revision counts as fuzzed only when a run for that exact commit finished the "Verified"
-# job, which runs only after every target fuzzed without a failure. Failed, cancelled or
-# timed-out runs, and runs that skipped fuzzing, never mark a revision.
-
 on:
   schedule:
     - cron: "17 7 * * *"
-  # Always fuzzes, even a revision that already passed.
   workflow_dispatch:
 
 concurrency:
@@ -21,10 +12,8 @@ concurrency:
 permissions: {}
 
 env:
-  # Active fuzzing per target, and fuzz worker processes per target.
   FUZZ_TIME: 10m
   FUZZ_WORKERS: 2
-  # More targets than this fail discovery instead of silently exceeding the budget below.
   MAX_TARGETS: 32
 
 jobs:
@@ -85,7 +74,6 @@ jobs:
       - id: list
         run: |
           set -euo pipefail
-          # Fails on any build error; -json ties each listed name to its package.
           go test -json -list '^Fuzz' ./... > list.json
           targets=$(jq -cs '[.[] | select(.Action == "output" and (.Output | test("^Fuzz\\w*\n$")))
             | {package: .Package, target: (.Output | rtrimstr("\n"))}]' list.json)
@@ -106,8 +94,6 @@ jobs:
     name: Fuzz ${{ matrix.target }}
     needs: discover
     runs-on: ubuntu-latest
-    # FUZZ_TIME plus setup and baseline coverage. Overall wall time is about
-    # ceil(targets / max-parallel) x 15 minutes: one hour at MAX_TARGETS.
     timeout-minutes: 20
     permissions:
       contents: read
@@ -122,7 +108,6 @@ jobs:
     env:
       PACKAGE: ${{ matrix.package }}
       TARGET: ${{ matrix.target }}
-      # Fuzz targets must not need services; if one ever does, it fails instead of skipping.
       CI: "true"
     steps:
       - uses: actions/checkout@v4
@@ -134,7 +119,6 @@ jobs:
         run: |
           echo "dir=$(go env GOCACHE)/fuzz/$PACKAGE/$TARGET" >> "$GITHUB_OUTPUT"
           echo "key=$(tr '/' '_' <<< "$PACKAGE")-$TARGET" >> "$GITHUB_OUTPUT"
-      # Keeps the corpus the fuzzer has grown, so each night continues the last.
       - uses: actions/cache@v4
         with:
           path: ${{ steps.corpus.outputs.dir }}
@@ -143,8 +127,6 @@ jobs:
       - run: go test -run='^$' -fuzz="^${TARGET}\$" -fuzztime="$FUZZ_TIME" -parallel="$FUZZ_WORKERS" "$PACKAGE"
       - if: failure()
         run: |
-          # The failing input goes to testdata/fuzz/<target>/ next to the test; commit it
-          # there to keep it as a regression case.
           mkdir -p "$RUNNER_TEMP/reproducers"
           git ls-files --others --exclude-standard -- '*/testdata/fuzz/*' |
             while read -r file; do

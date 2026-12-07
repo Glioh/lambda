@@ -9,10 +9,6 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
 import { displayNameFor, initialsFor } from "@/lib/user-display";
 
-/**
- * The sidebar footer account menu: plan upgrade, appearance, log out.
- * @returns {JSX.Element} The rendered account menu.
- */
 export const SidebarUserMenu = () => {
 	const { user, loading, signOut } = useAuth();
 	const { theme, setTheme } = useTheme();
@@ -32,7 +28,6 @@ export const SidebarUserMenu = () => {
 							</Avatar>
 							<div className="grid flex-1 text-left leading-tight">
 								<span className="truncate text-sm font-medium">{loading ? "…" : displayName}</span>
-								{/* Everyone is on the Free plan until the web reads the Plan from /api/usage. */}
 								<span className="truncate text-xs text-muted-foreground">Free plan</span>
 							</div>
 							<ChevronsUpDownIcon className="ml-auto size-4" />

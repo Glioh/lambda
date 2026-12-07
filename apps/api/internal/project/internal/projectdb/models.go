@@ -5,16 +5,79 @@
 package projectdb
 
 import (
+	"database/sql/driver"
+	"fmt"
 	"time"
 
 	"github.com/google/uuid"
 )
 
+type ProjectNameSource string
+
+const (
+	ProjectNameSourceDefault   ProjectNameSource = "default"
+	ProjectNameSourceGenerated ProjectNameSource = "generated"
+	ProjectNameSourceUser      ProjectNameSource = "user"
+)
+
+func (e *ProjectNameSource) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = ProjectNameSource(s)
+	case string:
+		*e = ProjectNameSource(s)
+	default:
+		return fmt.Errorf("unsupported scan type for ProjectNameSource: %T", src)
+	}
+	return nil
+}
+
+type NullProjectNameSource struct {
+	ProjectNameSource ProjectNameSource
+	Valid             bool // Valid is true if ProjectNameSource is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullProjectNameSource) Scan(value interface{}) error {
+	if value == nil {
+		ns.ProjectNameSource, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.ProjectNameSource.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullProjectNameSource) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.ProjectNameSource), nil
+}
+
+func (e ProjectNameSource) Valid() bool {
+	switch e {
+	case ProjectNameSourceDefault,
+		ProjectNameSourceGenerated,
+		ProjectNameSourceUser:
+		return true
+	}
+	return false
+}
+
+func AllProjectNameSourceValues() []ProjectNameSource {
+	return []ProjectNameSource{
+		ProjectNameSourceDefault,
+		ProjectNameSourceGenerated,
+		ProjectNameSourceUser,
+	}
+}
+
 type ProjectWorkspace struct {
-	ID             uuid.UUID
-	UserID         uuid.UUID
-	Name           string
-	TitleFinalized bool
-	CreatedAt      time.Time
-	UpdatedAt      time.Time
+	ID         uuid.UUID
+	UserID     uuid.UUID
+	Name       string
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+	NameSource ProjectNameSource
 }

@@ -1,6 +1,3 @@
-// Package database owns pool setup, applying the goose migrations in apps/api/migrations,
-// and the handwritten SQL in queries/<domain>/, which sqlc compiles into each domain's
-// private <domain>db package (see ARCHITECTURE.md §7).
 package database
 
 import (

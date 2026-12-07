@@ -76,7 +76,6 @@ export const ChatHeader = ({ projectId }: Props) => {
 			</DropdownMenu>
 
 			<div className="ml-auto flex shrink-0 items-center gap-x-2">
-				{/* Everyone is on the Free plan until the web reads the Plan from /api/usage. */}
 				<Button asChild size="sm" variant="tertiary">
 					<Link href="/pricing">
 						<CrownIcon /> Upgrade

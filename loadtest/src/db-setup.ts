@@ -1,5 +1,3 @@
-/** Pushes the legacy Prisma schema to the benchmark database and enables pg_stat_statements. */
-
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { PrismaClient } from "@prisma/client";

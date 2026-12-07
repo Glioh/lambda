@@ -36,9 +36,7 @@ const Layout = async ({ children }: Props) => {
 
 	try {
 		await queryClient.prefetchQuery(listProjectsQueryOptions({ client: apiClient }));
-	} catch {
-		// A temporary server/API failure shouldn't necessarily kill SSR; let the browser try the request again
-	}
+	} catch {}
 
 	return (
 		<HydrationBoundary state={dehydrate(queryClient)}>

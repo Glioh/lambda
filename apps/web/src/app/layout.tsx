@@ -20,14 +20,11 @@ export const metadata: Metadata = {
 	description: "Chat with Lambda — ask about UI, React, Next.js, and coding.",
 };
 
-/** Provides document structure, fonts, metadata, and root client providers. */
 export default async function RootLayout({
 	children,
 }: Readonly<{
 	children: React.ReactNode;
 }>) {
-	// The access token stays on the server; the client only needs the user and session.
-	// eslint-disable-next-line @typescript-eslint/no-unused-vars
 	const { accessToken, ...initialAuth } = await withAuth();
 
 	return (

@@ -17,15 +17,12 @@ import (
 	"github.com/Glioh/lambda/apps/api/internal/user"
 )
 
-// fakeDirectory stands in for WorkOS. It records each link request and returns the
-// queued results in order, then nil.
 type fakeDirectory struct {
 	mu      sync.Mutex
 	results []error
 	calls   []linkCall
 }
 
-// linkCall is one LinkExternalID request: which WorkOS user should hold which Lambda ID.
 type linkCall struct {
 	workosUserID string
 	userID       uuid.UUID
@@ -91,10 +88,8 @@ func countUsers(t *testing.T, pool *pgxpool.Pool) int {
 	return n
 }
 
-// discardLogs is the logger for tests that don't check what the Service logs.
 func discardLogs() *slog.Logger { return slog.New(slog.DiscardHandler) }
 
-// captureLogs returns a logger that writes to the returned buffer.
 func captureLogs() (*slog.Logger, *bytes.Buffer) {
 	var buf bytes.Buffer
 

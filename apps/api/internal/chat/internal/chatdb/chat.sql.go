@@ -14,7 +14,7 @@ import (
 const createChat = `-- name: CreateChat :one
 INSERT INTO chats (project_workspace_id)
 VALUES ($1)
-RETURNING id, project_workspace_id, created_at, updated_at
+RETURNING id, project_workspace_id, created_at, updated_at, pending_generation_id
 `
 
 func (q *Queries) CreateChat(ctx context.Context, projectWorkspaceID uuid.UUID) (Chat, error) {
@@ -25,6 +25,65 @@ func (q *Queries) CreateChat(ctx context.Context, projectWorkspaceID uuid.UUID) 
 		&i.ProjectWorkspaceID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.PendingGenerationID,
 	)
 	return i, err
+}
+
+const getOwnedChat = `-- name: GetOwnedChat :one
+SELECT c.id, c.project_workspace_id
+FROM chats c
+JOIN project_workspaces p ON p.id = c.project_workspace_id
+WHERE c.id = $1 AND p.user_id = $2
+`
+
+type GetOwnedChatParams struct {
+	ID     uuid.UUID
+	UserID uuid.UUID
+}
+
+type GetOwnedChatRow struct {
+	ID                 uuid.UUID
+	ProjectWorkspaceID uuid.UUID
+}
+
+func (q *Queries) GetOwnedChat(ctx context.Context, arg GetOwnedChatParams) (GetOwnedChatRow, error) {
+	row := q.db.QueryRow(ctx, getOwnedChat, arg.ID, arg.UserID)
+	var i GetOwnedChatRow
+	err := row.Scan(&i.ID, &i.ProjectWorkspaceID)
+	return i, err
+}
+
+const lockOwnedChat = `-- name: LockOwnedChat :one
+SELECT c.id, c.project_workspace_id
+FROM chats c
+JOIN project_workspaces p ON p.id = c.project_workspace_id
+WHERE c.id = $1 AND p.user_id = $2
+FOR UPDATE OF c
+`
+
+type LockOwnedChatParams struct {
+	ID     uuid.UUID
+	UserID uuid.UUID
+}
+
+type LockOwnedChatRow struct {
+	ID                 uuid.UUID
+	ProjectWorkspaceID uuid.UUID
+}
+
+func (q *Queries) LockOwnedChat(ctx context.Context, arg LockOwnedChatParams) (LockOwnedChatRow, error) {
+	row := q.db.QueryRow(ctx, lockOwnedChat, arg.ID, arg.UserID)
+	var i LockOwnedChatRow
+	err := row.Scan(&i.ID, &i.ProjectWorkspaceID)
+	return i, err
+}
+
+const startGeneration = `-- name: StartGeneration :exec
+UPDATE chats SET pending_generation_id = gen_random_uuid() WHERE id = $1
+`
+
+func (q *Queries) StartGeneration(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, startGeneration, id)
+	return err
 }

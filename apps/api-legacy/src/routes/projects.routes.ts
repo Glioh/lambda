@@ -67,7 +67,6 @@ export function registerProjectRoutes(app: ApiFastifyInstance, dependencies: Api
 		},
 	);
 
-	// Update project name
 	app.patch(
 		"/api/projects/:projectId",
 		{

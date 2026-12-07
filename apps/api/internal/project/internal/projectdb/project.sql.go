@@ -7,6 +7,7 @@ package projectdb
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -14,7 +15,7 @@ import (
 const createProjectWorkspace = `-- name: CreateProjectWorkspace :one
 INSERT INTO project_workspaces (user_id, name)
 VALUES ($1, $2)
-RETURNING id, user_id, name, title_finalized, created_at, updated_at
+RETURNING id, user_id, name, created_at, updated_at, name_source
 `
 
 type CreateProjectWorkspaceParams struct {
@@ -29,9 +30,9 @@ func (q *Queries) CreateProjectWorkspace(ctx context.Context, arg CreateProjectW
 		&i.ID,
 		&i.UserID,
 		&i.Name,
-		&i.TitleFinalized,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.NameSource,
 	)
 	return i, err
 }
@@ -48,6 +49,176 @@ type DeleteProjectWorkspaceParams struct {
 
 func (q *Queries) DeleteProjectWorkspace(ctx context.Context, arg DeleteProjectWorkspaceParams) (int64, error) {
 	result, err := q.db.Exec(ctx, deleteProjectWorkspace, arg.ID, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const getProjectWorkspace = `-- name: GetProjectWorkspace :one
+SELECT p.id, p.name, p.name_source, p.created_at, p.updated_at, c.id AS chat_id
+FROM project_workspaces p
+JOIN LATERAL (
+	SELECT id FROM chats WHERE project_workspace_id = p.id ORDER BY created_at, id LIMIT 1
+) c ON true
+WHERE p.id = $1 AND p.user_id = $2
+`
+
+type GetProjectWorkspaceParams struct {
+	ID     uuid.UUID
+	UserID uuid.UUID
+}
+
+type GetProjectWorkspaceRow struct {
+	ID         uuid.UUID
+	Name       string
+	NameSource ProjectNameSource
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+	ChatID     uuid.UUID
+}
+
+func (q *Queries) GetProjectWorkspace(ctx context.Context, arg GetProjectWorkspaceParams) (GetProjectWorkspaceRow, error) {
+	row := q.db.QueryRow(ctx, getProjectWorkspace, arg.ID, arg.UserID)
+	var i GetProjectWorkspaceRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.NameSource,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.ChatID,
+	)
+	return i, err
+}
+
+const holdProjectWorkspace = `-- name: HoldProjectWorkspace :execrows
+SELECT 1 FROM project_workspaces WHERE id = $1 FOR KEY SHARE
+`
+
+// FOR KEY SHARE conflicts only with a delete (or a key change), not with other history
+// changes or renames, so Chats in one Project Workspace do not wait for each other here.
+func (q *Queries) HoldProjectWorkspace(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, holdProjectWorkspace, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const listProjectWorkspaces = `-- name: ListProjectWorkspaces :many
+SELECT p.id, p.name, p.name_source, p.created_at, p.updated_at, c.id AS chat_id
+FROM project_workspaces p
+JOIN LATERAL (
+	SELECT id FROM chats WHERE project_workspace_id = p.id ORDER BY created_at, id LIMIT 1
+) c ON true
+WHERE p.user_id = $1
+	AND (p.updated_at, p.id) < ($2::timestamptz, $3::uuid)
+ORDER BY p.updated_at DESC, p.id DESC
+LIMIT $4
+`
+
+type ListProjectWorkspacesParams struct {
+	UserID          uuid.UUID
+	BeforeUpdatedAt time.Time
+	BeforeID        uuid.UUID
+	PageSize        int32
+}
+
+type ListProjectWorkspacesRow struct {
+	ID         uuid.UUID
+	Name       string
+	NameSource ProjectNameSource
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+	ChatID     uuid.UUID
+}
+
+func (q *Queries) ListProjectWorkspaces(ctx context.Context, arg ListProjectWorkspacesParams) ([]ListProjectWorkspacesRow, error) {
+	rows, err := q.db.Query(ctx, listProjectWorkspaces,
+		arg.UserID,
+		arg.BeforeUpdatedAt,
+		arg.BeforeID,
+		arg.PageSize,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListProjectWorkspacesRow
+	for rows.Next() {
+		var i ListProjectWorkspacesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.NameSource,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.ChatID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const renameProjectWorkspace = `-- name: RenameProjectWorkspace :execrows
+UPDATE project_workspaces
+SET name = $1, name_source = 'user', updated_at = greatest(updated_at, clock_timestamp())
+WHERE id = $2 AND user_id = $3
+`
+
+type RenameProjectWorkspaceParams struct {
+	Name   string
+	ID     uuid.UUID
+	UserID uuid.UUID
+}
+
+func (q *Queries) RenameProjectWorkspace(ctx context.Context, arg RenameProjectWorkspaceParams) (int64, error) {
+	result, err := q.db.Exec(ctx, renameProjectWorkspace, arg.Name, arg.ID, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const setGeneratedProjectWorkspaceName = `-- name: SetGeneratedProjectWorkspaceName :execrows
+UPDATE project_workspaces
+SET name = $1, name_source = 'generated'
+WHERE id = $2 AND user_id = $3 AND name_source = 'default'
+`
+
+type SetGeneratedProjectWorkspaceNameParams struct {
+	Name   string
+	ID     uuid.UUID
+	UserID uuid.UUID
+}
+
+func (q *Queries) SetGeneratedProjectWorkspaceName(ctx context.Context, arg SetGeneratedProjectWorkspaceNameParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setGeneratedProjectWorkspaceName, arg.Name, arg.ID, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const touchProjectWorkspace = `-- name: TouchProjectWorkspace :execrows
+UPDATE project_workspaces
+SET updated_at = greatest(updated_at, clock_timestamp())
+WHERE id = $1
+`
+
+// now() is when the transaction began, which can
+// be before a change that committed while this one waited for a lock; clock_timestamp() is
+// when this statement runs, after any such wait. greatest() keeps a clock stepped back, or a
+// value written by a transaction that committed while this one waited for the row, from
+// moving it back: a waiting UPDATE re-evaluates against the newest committed row.
+func (q *Queries) TouchProjectWorkspace(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, touchProjectWorkspace, id)
 	if err != nil {
 		return 0, err
 	}

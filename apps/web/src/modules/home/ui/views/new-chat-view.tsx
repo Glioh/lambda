@@ -65,7 +65,6 @@ export const NewChatView = () => {
 					<div className="mb-8 flex flex-col items-center gap-3">
 						<Image src="/logo.svg" alt="" width={40} height={40} />
 						<h1 className="text-center text-2xl font-semibold md:text-3xl">
-							{/* Wait for the session before showing a name, so it doesn't pop in. */}
 							{!loading && firstName ? `${greeting}, ${firstName}` : greeting}
 						</h1>
 					</div>

@@ -1,11 +1,3 @@
-/**
- * Measures chat streaming at increasing concurrency: time to first token (TTFT), gaps
- * between tokens, total stream time, failures, and whether each response was persisted.
- * Lambda's overhead is TTFT minus the mock LLM's configured TTFT.
- *
- * STREAM_LEVELS (default "1,10,50,100,200") — concurrent streams per step.
- */
-
 import type { BenchUser } from "./bench-data.js";
 import type { ServerMetrics } from "./server-metrics.js";
 import { PrismaClient } from "@prisma/client";

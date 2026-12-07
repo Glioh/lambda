@@ -1,5 +1,3 @@
-// Package user owns Lambda's canonical User identity and Plan. A User is Lambda's own
-// identity (a UUID); the WorkOS user ID only maps an authenticated caller to it.
 package user
 
 import (
@@ -42,8 +40,6 @@ type IdentityDirectory interface {
 	LinkExternalID(ctx context.Context, workosUserID string, userID uuid.UUID) error
 }
 
-// externalIDSyncTimeout bounds how long a request waits for WorkOS before it carries on
-// without the sync.
 const externalIDSyncTimeout = 3 * time.Second
 
 // Service provisions Users and keeps their WorkOS external_id in sync. It is safe for
@@ -74,7 +70,6 @@ func (s *Service) Provision(ctx context.Context, workosUserID string) (User, err
 	if errors.Is(err, pgx.ErrNoRows) {
 		row, err = s.queries.InsertUser(ctx, workosUserID)
 		if errors.Is(err, pgx.ErrNoRows) {
-			// Another request inserted the User between our read and insert.
 			row, err = s.queries.GetUserByWorkOSID(ctx, workosUserID)
 		}
 	}
@@ -91,10 +86,6 @@ func (s *Service) Provision(ctx context.Context, workosUserID string) (User, err
 	return u, nil
 }
 
-// syncExternalID writes u.ID to the WorkOS user's external_id and records the outcome.
-// It runs after the User row is committed and outside any transaction. Transient
-// failures leave the row pending so the next request retries; a conflict is recorded so
-// it is never retried.
 func (s *Service) syncExternalID(ctx context.Context, u User) {
 	linkCtx, cancel := context.WithTimeout(ctx, externalIDSyncTimeout)
 	err := s.directory.LinkExternalID(linkCtx, u.WorkOSUserID, u.ID)

@@ -1,7 +1,3 @@
--- Database-level enforcement of User identity and ownership (ADR 0001, 0005).
--- The ownership chain User → Project Workspace → Chat → Message is fixed once a row
--- exists, and an Attachment may only be linked to a Message its own User owns.
-
 -- +goose Up
 ALTER TABLE users
 ADD CONSTRAINT users_workos_user_id_not_empty CHECK (workos_user_id <> '');
@@ -16,7 +12,6 @@ END
 $$;
 -- +goose StatementEnd
 
--- AFTER triggers, so NOT NULL and foreign keys report their own errors first.
 CREATE TRIGGER users_id_immutable
 AFTER UPDATE OF id ON users
 FOR EACH ROW WHEN (OLD.id IS DISTINCT FROM NEW.id)
@@ -47,7 +42,6 @@ AFTER UPDATE OF user_id ON attachments
 FOR EACH ROW WHEN (OLD.user_id IS DISTINCT FROM NEW.user_id)
 EXECUTE FUNCTION reject_immutable_column_update('user_id');
 
--- The owner columns above cannot change, so this check cannot be invalidated later.
 -- +goose StatementBegin
 CREATE FUNCTION check_attachment_message_owner() RETURNS trigger
 LANGUAGE plpgsql AS $$

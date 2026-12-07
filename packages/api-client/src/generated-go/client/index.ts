@@ -1,2 +1,11 @@
 export { getHealth } from "./health/getHealth";
+export { editAndResendMessage } from "./messages/editAndResendMessage";
+export { listMessages } from "./messages/listMessages";
+export { retryMessage } from "./messages/retryMessage";
+export { sendMessage } from "./messages/sendMessage";
+export { createProject } from "./projects/createProject";
+export { deleteProject } from "./projects/deleteProject";
+export { getProject } from "./projects/getProject";
+export { listProjects } from "./projects/listProjects";
+export { renameProject } from "./projects/renameProject";
 export { getUsage } from "./usage/getUsage";

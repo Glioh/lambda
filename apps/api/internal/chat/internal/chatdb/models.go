@@ -132,10 +132,11 @@ func AllMessageTypeValues() []MessageType {
 }
 
 type Chat struct {
-	ID                 uuid.UUID
-	ProjectWorkspaceID uuid.UUID
-	CreatedAt          time.Time
-	UpdatedAt          time.Time
+	ID                  uuid.UUID
+	ProjectWorkspaceID  uuid.UUID
+	CreatedAt           time.Time
+	UpdatedAt           time.Time
+	PendingGenerationID uuid.NullUUID
 }
 
 type Message struct {
@@ -146,4 +147,5 @@ type Message struct {
 	Content   string
 	CreatedAt time.Time
 	UpdatedAt time.Time
+	Position  int32
 }

@@ -13,15 +13,8 @@ import (
 	"github.com/Glioh/lambda/apps/api/internal/user"
 )
 
-// windowMinutes is the Usage Window length, 30 days, in the whole minutes the property
-// generates. The INSERT and the Status query run milliseconds apart, so a window started
-// exactly windowMinutes ago has always just elapsed and one started a minute later has not.
 const windowMinutes = 30 * 24 * 60
 
-// TestStatusFollowsTheUsageWindowRules checks Status against the Credit rules for any Plan,
-// spend and window age: a User has their full Allowance outside a Usage Window, and inside
-// one the Allowance less what they spent, never below zero. Spending more never raises
-// what remains, and a Plan change moves only the Allowance, not the window.
 func TestStatusFollowsTheUsageWindowRules(t *testing.T) {
 	pool := databasetest.New(t)
 	users := user.NewService(pool, linkedDirectory{}, slog.New(slog.DiscardHandler))

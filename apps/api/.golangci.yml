@@ -5,7 +5,6 @@ issues:
   max-same-issues: 0
   uniq-by-line: false
 
-# Static analysis and architectural enforcement
 linters:
   default: standard
   enable:
@@ -50,6 +49,8 @@ linters:
       config:
         global:
           nosec: true
+        G101:
+          pattern: (?i)passwd|pass|password|pwd|secret|token|pw|apiKey|bearer|credential
     nakedret:
       max-func-lines: 0
     nestif:
@@ -125,7 +126,6 @@ linters:
           msg: Process termination belongs in command entry points.
     depguard:
       rules:
-        # HTTP transport must delegate to application domains.
         http-transport:
           files:
             - "**/internal/httpapi/**"
@@ -135,7 +135,6 @@ linters:
             - pkg: github.com/Glioh/lambda/apps/api/internal/database
               desc: HTTP handlers must use domain services instead of accessing the database directly.
 
-        # Application domains must remain independent of HTTP transport.
         domains:
           files:
             - "**/internal/attachment/**"
@@ -149,7 +148,6 @@ linters:
             - pkg: github.com/danielgtaylor/huma
               desc: Application domains must remain independent of HTTP frameworks.
 
-        # Infrastructure must not depend on application domains.
         infrastructure:
           files:
             - "**/internal/ai/**"
@@ -171,7 +169,6 @@ linters:
             - pkg: github.com/Glioh/lambda/apps/api/internal/httpapi
               desc: Infrastructure never imports HTTP transport.
 
-        # External SDKs are private to their owning adapters.
         openai-sdk:
           files:
             - "$all"
@@ -206,13 +203,10 @@ linters:
   exclusions:
     generated: strict
     rules:
-      # Test functions are exempt from cognitive complexity limits.
       - path: '_test\.go$'
         linters:
           - gocognit
 
-      # Environment access is permitted in configuration,
-      # command entry points, and test infrastructure.
       - path: "^(cmd/|internal/config/|internal/database/databasetest/)"
         linters:
           - forbidigo
@@ -223,19 +217,16 @@ linters:
           - forbidigo
         text: "Read environment variables through internal/config"
 
-      # Command entry points own process termination.
       - path: "^cmd/"
         linters:
           - forbidigo
         text: "Process termination belongs in command entry points"
 
-      # CLI commands may print directly to the terminal.
       - path: "^cmd/"
         linters:
           - forbidigo
         text: "Use structured logging instead of print statements"
 
-# Source code formatting and readability
 formatters:
   enable:
     - gofumpt

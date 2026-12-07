@@ -39,9 +39,7 @@ const Page = async ({ params }: Props) => {
 		await queryClient.prefetchQuery(
 			listMessagesQueryOptions({ path: { projectId } }, { client: apiClient }),
 		);
-	} catch {
-		// Let hydrated client query retry transient API failures.
-	}
+	} catch {}
 
 	return (
 		<HydrationBoundary state={dehydrate(queryClient)}>

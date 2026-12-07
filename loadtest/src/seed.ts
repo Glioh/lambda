@@ -1,12 +1,3 @@
-/**
- * Resets the benchmark database and seeds simulated Users with Project Workspaces of
- * varied history length, then writes `.data/users.json` and `.data/image.json` for the
- * load generators.
- *
- * SEED_USERS (default 500), SEED_PROJECTS_MAX (default 12), SEED_MESSAGES_MAX (default 40),
- * SEED_PRO_RATIO (default 1: every User is Pro so Credits rarely run out mid-run).
- */
-
 import { randomBytes, randomUUID } from "node:crypto";
 import type { BenchUser } from "./bench-data.js";
 import type { Prisma } from "@prisma/client";
@@ -90,7 +81,6 @@ for (let index = 0; index < messages.length; index += BATCH) {
 await prisma.$executeRawUnsafe('ANALYZE "Project", "Message"');
 await prisma.$disconnect();
 
-// A PNG-signed payload (~150 KB) that passes the API's magic-byte attachment validation.
 const pngSignature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const image = {
 	mimeType: "image/png",

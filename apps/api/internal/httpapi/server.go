@@ -1,6 +1,3 @@
-// Package httpapi is Lambda's HTTP transport: routes, request decoding, status and error
-// mapping, response serialization, and SSE. It calls domain services and never runs SQL or
-// provider SDKs itself (ARCHITECTURE.md §5).
 package httpapi
 
 import (
@@ -11,6 +8,8 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/Glioh/lambda/apps/api/internal/chat"
+	"github.com/Glioh/lambda/apps/api/internal/project"
 	"github.com/Glioh/lambda/apps/api/internal/usage"
 	"github.com/Glioh/lambda/apps/api/internal/user"
 )
@@ -21,8 +20,9 @@ type Dependencies struct {
 	Authenticator Authenticator
 	Users         *user.Service
 	Usage         *usage.Service
-	// Logger receives request failures that are not the caller's fault.
-	Logger *slog.Logger
+	Projects      *project.Service
+	Chats         *chat.Service
+	Logger        *slog.Logger
 }
 
 // Server holds the dependencies handlers use; handlers are methods on it.
@@ -30,16 +30,23 @@ type Server struct {
 	authenticator Authenticator
 	users         *user.Service
 	usage         *usage.Service
+	projects      *project.Service
+	chats         *chat.Service
 	logger        *slog.Logger
 }
 
 // NewServer constructs the HTTP transport.
 func NewServer(deps Dependencies) *Server {
-	return &Server{authenticator: deps.Authenticator, users: deps.Users, usage: deps.Usage, logger: deps.Logger}
+	return &Server{
+		authenticator: deps.Authenticator,
+		users:         deps.Users,
+		usage:         deps.Usage,
+		projects:      deps.Projects,
+		chats:         deps.Chats,
+		logger:        deps.Logger,
+	}
 }
 
-// shutdownTimeout is how long in-flight requests get to finish once shutdown starts.
-// Connections still open after it are closed.
 const shutdownTimeout = 10 * time.Second
 
 // Serve runs handler on listener until ctx is cancelled, then drains in-flight requests.
@@ -63,8 +70,7 @@ func Serve(
 	go func() {
 		<-ctx.Done()
 		logger.InfoContext(ctx, "API server shutting down")
-		// ctx is already cancelled here, so Shutdown gets a context that keeps ctx's
-		// values but not its cancellation; shutdownTimeout bounds the drain.
+
 		shutdownCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), shutdownTimeout)
 		defer cancel()
 

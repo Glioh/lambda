@@ -9,23 +9,26 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const createMessage = `-- name: CreateMessage :one
-INSERT INTO messages (chat_id, role, type, content)
-VALUES ($1, $2, $3, $4)
-RETURNING id, chat_id, role, type, content, created_at, updated_at
+const appendMessage = `-- name: AppendMessage :one
+INSERT INTO messages (chat_id, position, role, type, content)
+SELECT $1, coalesce(max(position), 0) + 1, $2, $3, $4
+FROM messages
+WHERE chat_id = $1
+RETURNING id, chat_id, role, type, content, created_at, updated_at, position
 `
 
-type CreateMessageParams struct {
+type AppendMessageParams struct {
 	ChatID  uuid.UUID
 	Role    MessageRole
 	Type    MessageType
 	Content string
 }
 
-func (q *Queries) CreateMessage(ctx context.Context, arg CreateMessageParams) (Message, error) {
-	row := q.db.QueryRow(ctx, createMessage,
+func (q *Queries) AppendMessage(ctx context.Context, arg AppendMessageParams) (Message, error) {
+	row := q.db.QueryRow(ctx, appendMessage,
 		arg.ChatID,
 		arg.Role,
 		arg.Type,
@@ -40,6 +43,165 @@ func (q *Queries) CreateMessage(ctx context.Context, arg CreateMessageParams) (M
 		&i.Content,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Position,
 	)
 	return i, err
+}
+
+const getMessageInChat = `-- name: GetMessageInChat :one
+SELECT m.id, m.position, m.role, m.type, m.content,
+	EXISTS (SELECT 1 FROM attachments a WHERE a.message_id = m.id) AS has_attachments
+FROM messages m
+WHERE m.id = $1 AND m.chat_id = $2
+`
+
+type GetMessageInChatParams struct {
+	ID     uuid.UUID
+	ChatID uuid.UUID
+}
+
+type GetMessageInChatRow struct {
+	ID             uuid.UUID
+	Position       int32
+	Role           MessageRole
+	Type           MessageType
+	Content        string
+	HasAttachments bool
+}
+
+func (q *Queries) GetMessageInChat(ctx context.Context, arg GetMessageInChatParams) (GetMessageInChatRow, error) {
+	row := q.db.QueryRow(ctx, getMessageInChat, arg.ID, arg.ChatID)
+	var i GetMessageInChatRow
+	err := row.Scan(
+		&i.ID,
+		&i.Position,
+		&i.Role,
+		&i.Type,
+		&i.Content,
+		&i.HasAttachments,
+	)
+	return i, err
+}
+
+const getPromptBefore = `-- name: GetPromptBefore :one
+SELECT m.id, m.content,
+	EXISTS (SELECT 1 FROM attachments a WHERE a.message_id = m.id) AS has_attachments
+FROM messages m
+WHERE m.chat_id = $1 AND m.role = 'user' AND m.position < $2
+ORDER BY m.position DESC
+LIMIT 1
+`
+
+type GetPromptBeforeParams struct {
+	ChatID   uuid.UUID
+	Position int32
+}
+
+type GetPromptBeforeRow struct {
+	ID             uuid.UUID
+	Content        string
+	HasAttachments bool
+}
+
+func (q *Queries) GetPromptBefore(ctx context.Context, arg GetPromptBeforeParams) (GetPromptBeforeRow, error) {
+	row := q.db.QueryRow(ctx, getPromptBefore, arg.ChatID, arg.Position)
+	var i GetPromptBeforeRow
+	err := row.Scan(&i.ID, &i.Content, &i.HasAttachments)
+	return i, err
+}
+
+const listOwnedChatHistory = `-- name: ListOwnedChatHistory :many
+SELECT m.id, m.role, m.type, m.content, m.created_at, m.updated_at,
+	a.id AS attachment_id, a.mime_type, a.width, a.height
+FROM chats c
+JOIN project_workspaces p ON p.id = c.project_workspace_id
+LEFT JOIN messages m ON m.chat_id = c.id
+LEFT JOIN attachments a ON a.message_id = m.id
+WHERE c.id = $1 AND p.user_id = $2
+ORDER BY m.position, a.created_at, a.id
+`
+
+type ListOwnedChatHistoryParams struct {
+	ID     uuid.UUID
+	UserID uuid.UUID
+}
+
+type ListOwnedChatHistoryRow struct {
+	ID           uuid.NullUUID
+	Role         NullMessageRole
+	Type         NullMessageType
+	Content      pgtype.Text
+	CreatedAt    pgtype.Timestamptz
+	UpdatedAt    pgtype.Timestamptz
+	AttachmentID uuid.NullUUID
+	MimeType     pgtype.Text
+	Width        pgtype.Int4
+	Height       pgtype.Int4
+}
+
+// The User's Chat, oldest Message first, one row per Message and Attachment, read in one
+// statement so it is one snapshot: a separate read of Messages and then Attachments could
+// straddle an edit or a delete. No row: the Chat is missing or another User's. A row with
+// no Message: an empty Chat. Attachments are linked only once ready, so width and height
+// are always set.
+func (q *Queries) ListOwnedChatHistory(ctx context.Context, arg ListOwnedChatHistoryParams) ([]ListOwnedChatHistoryRow, error) {
+	rows, err := q.db.Query(ctx, listOwnedChatHistory, arg.ID, arg.UserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListOwnedChatHistoryRow
+	for rows.Next() {
+		var i ListOwnedChatHistoryRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Role,
+			&i.Type,
+			&i.Content,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.AttachmentID,
+			&i.MimeType,
+			&i.Width,
+			&i.Height,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const truncateMessages = `-- name: TruncateMessages :exec
+DELETE FROM messages
+WHERE chat_id = $1 AND position > $2
+`
+
+type TruncateMessagesParams struct {
+	ChatID        uuid.UUID
+	AfterPosition int32
+}
+
+func (q *Queries) TruncateMessages(ctx context.Context, arg TruncateMessagesParams) error {
+	_, err := q.db.Exec(ctx, truncateMessages, arg.ChatID, arg.AfterPosition)
+	return err
+}
+
+const updateMessageContent = `-- name: UpdateMessageContent :exec
+UPDATE messages
+SET content = $2, updated_at = clock_timestamp()
+WHERE id = $1
+`
+
+type UpdateMessageContentParams struct {
+	ID      uuid.UUID
+	Content string
+}
+
+func (q *Queries) UpdateMessageContent(ctx context.Context, arg UpdateMessageContentParams) error {
+	_, err := q.db.Exec(ctx, updateMessageContent, arg.ID, arg.Content)
+	return err
 }

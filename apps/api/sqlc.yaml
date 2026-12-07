@@ -1,6 +1,4 @@
 version: "2"
-# One entry per persistent domain; see ARCHITECTURE.md §7. Generated code lands in the
-# domain's private internal/<domain>db package, importable only by that domain.
 overrides:
   go:
     overrides:

@@ -4,7 +4,6 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 
 const WORKOS_API_URL = "https://api.workos.com";
 
-/** Returns the WorkOS client id, throwing when it isn't configured. */
 export function assertWorkOSConfigured(): string {
 	const clientId = process.env.WORKOS_CLIENT_ID;
 	if (!clientId) {
@@ -15,15 +14,9 @@ export function assertWorkOSConfigured(): string {
 
 export type WorkOSPrincipalResolverOptions = {
 	clientId: string;
-	/** Signing keys; defaults to the client's WorkOS JWKS endpoint. */
 	keys?: JWTVerifyGetKey;
 };
 
-/**
- * Resolves Lambda's principal from a WorkOS AuthKit access token sent as
- * `Authorization: Bearer <token>`. The web proxy converts its session cookie
- * into that header, so this never reads cookies.
- */
 export function createWorkOSPrincipalResolver(
 	options: WorkOSPrincipalResolverOptions,
 ): PrincipalResolver {
@@ -63,14 +56,9 @@ function bearerToken(header: string | undefined): string | null {
 
 let defaultResolver: PrincipalResolver | undefined;
 
-/** Resolves the principal against the configured WorkOS client, sharing one JWKS cache. */
 export const resolveWorkOSPrincipal: PrincipalResolver = request => {
 	defaultResolver ??= createWorkOSPrincipalResolver({ clientId: assertWorkOSConfigured() });
 	return defaultResolver(request);
 };
 
-/**
- * WorkOS has no per-user billing (ADR 0005), so nobody is Pro until Lambda owns
- * Plan state. The Go API replaces this resolver.
- */
 export const resolveWorkOSProPlan: ProPlanResolver = () => false;

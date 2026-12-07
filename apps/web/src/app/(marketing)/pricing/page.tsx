@@ -9,7 +9,6 @@ const plans = [
 	},
 	{
 		name: "Pro",
-		// No checkout yet: WorkOS has no billing, and Lambda's own is still to come.
 		price: null,
 		allowance: "100 messages per 30 days",
 	},

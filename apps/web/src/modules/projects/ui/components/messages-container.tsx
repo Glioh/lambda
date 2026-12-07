@@ -122,7 +122,6 @@ export const MessagesContainer = ({ projectId }: Props) => {
 
 	const generateTitle = useMutation({
 		...generateProjectTitleMutationOptions(),
-		// A null result still finalizes the title. Refresh even if this view unmounts.
 		onSettled: () =>
 			Promise.all([
 				queryClient.invalidateQueries({ queryKey: getProjectQueryKey({ path: { projectId } }) }),

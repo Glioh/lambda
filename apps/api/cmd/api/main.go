@@ -1,5 +1,3 @@
-// Command api is the composition root: it loads configuration, builds infrastructure and
-// services, wires them into the HTTP server, and owns startup and shutdown.
 package main
 
 import (
@@ -12,19 +10,19 @@ import (
 	"syscall"
 
 	"github.com/Glioh/lambda/apps/api/internal/auth/workos"
+	"github.com/Glioh/lambda/apps/api/internal/chat"
 	"github.com/Glioh/lambda/apps/api/internal/config"
 	"github.com/Glioh/lambda/apps/api/internal/database"
 	"github.com/Glioh/lambda/apps/api/internal/httpapi"
+	"github.com/Glioh/lambda/apps/api/internal/project"
 	"github.com/Glioh/lambda/apps/api/internal/usage"
 	"github.com/Glioh/lambda/apps/api/internal/user"
 )
 
 func main() {
-	// level starts at info so configuration errors are logged; run applies LOG_LEVEL.
 	var level slog.LevelVar
 
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: &level}))
-	// Libraries that log through the default logger or package log share this output.
 	slog.SetDefault(logger)
 
 	if err := run(logger, &level); err != nil {
@@ -56,10 +54,14 @@ func run(logger *slog.Logger, level *slog.LevelVar) error {
 	}
 
 	directory := workos.NewDirectory(cfg.WorkOSAPIKey, workos.BaseURL)
+	credits := usage.NewService(pool)
+	projects := project.NewService(pool)
 	server := httpapi.NewServer(httpapi.Dependencies{
 		Authenticator: verifier,
 		Users:         user.NewService(pool, directory, logger),
-		Usage:         usage.NewService(pool),
+		Usage:         credits,
+		Projects:      projects,
+		Chats:         chat.NewService(pool, projects, credits),
 		Logger:        logger,
 	})
 

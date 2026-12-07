@@ -13,17 +13,12 @@ import (
 	"github.com/Glioh/lambda/apps/api/internal/auth/workos"
 )
 
-// linkOutcome is how LinkExternalID should end for one WorkOS response sequence.
 type linkOutcome struct {
-	conflict string // non-empty: an *auth.ExternalIDConflictError reporting this value
-	failed   bool   // a plain, retryable error
-	put      bool   // whether an update is sent
+	conflict string
+	failed   bool
+	put      bool
 }
 
-// expectedLink states the external_id sync rules for linking want: a failed read is
-// retryable; a value WorkOS already holds is kept, and is a conflict unless it is want; an
-// update rejected as taken (409, or 422 about external_id) is a conflict, and any other
-// rejected update is retryable.
 func expectedLink(want, held string, getStatus, putStatus int, putNamesExternalID bool) linkOutcome {
 	switch {
 	case getStatus != 0:

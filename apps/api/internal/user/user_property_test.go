@@ -14,16 +14,11 @@ import (
 	"github.com/Glioh/lambda/apps/api/internal/user"
 )
 
-// TestProvisionMapsEachWorkOSUserToExactlyOneLambdaUser provisions random batches of
-// WorkOS users concurrently, with repeats. Every request for one WorkOS user must get the
-// same Lambda User, different WorkOS users must never share one, and exactly one row must
-// exist per WorkOS user.
 func TestProvisionMapsEachWorkOSUserToExactlyOneLambdaUser(t *testing.T) {
 	pool := databasetest.New(t)
 	users := user.NewService(pool, &fakeDirectory{}, discardLogs())
 
 	rapid.Check(t, func(rt *rapid.T) {
-		// The prefix keeps this case's WorkOS users apart from earlier cases' rows.
 		prefix := uuid.NewString() + "/"
 		requests := rapid.SliceOfN(rapid.SampledFrom([]string{"a", "b", "c", "d", "e"}), 1, 16).
 			Draw(rt, "workosUsers")
@@ -75,7 +70,6 @@ func TestProvisionMapsEachWorkOSUserToExactlyOneLambdaUser(t *testing.T) {
 	})
 }
 
-// syncModel is what a User's external_id sync should have reached.
 type syncModel int
 
 const (
@@ -84,11 +78,6 @@ const (
 	syncConflict
 )
 
-// TestExternalIDSyncFollowsItsStateMachine runs random sequences of requests from a few
-// WorkOS users while WorkOS succeeds, fails transiently, or reports a conflict. Provision
-// must never fail, call WorkOS only while a User's sync is pending, and record exactly the
-// state the outcomes lead to: a success or a conflict ends the sync; a failure keeps it
-// pending.
 func TestExternalIDSyncFollowsItsStateMachine(t *testing.T) {
 	pool := databasetest.New(t)
 	directory := &fakeDirectory{}
@@ -162,8 +151,6 @@ func TestConcurrentSyncsWithMixedOutcomesSettleOnOneState(t *testing.T) {
 
 	const callers = 16
 
-	// Half the concurrent first requests hear success from WorkOS and half a conflict, as
-	// if the WorkOS user changed while they were in flight.
 	directory := &fakeDirectory{}
 
 	for i := range callers {
@@ -199,7 +186,6 @@ func TestConcurrentSyncsWithMixedOutcomesSettleOnOneState(t *testing.T) {
 		}
 	}
 
-	// The first recorded outcome wins; the schema rejects holding both.
 	if s := syncStateOf(t, pool, ids[0]); s.synced == (s.conflict != nil) {
 		t.Fatalf("sync state %+v, want exactly one of synced or conflict", s)
 	}

@@ -1,12 +1,3 @@
-/**
- * Per-route throughput and latency with autocannon. Each request picks a random seeded
- * User (and one of their Project Workspaces), so reads hit realistic data and writes
- * spread Credit charges across Users.
- *
- * ROUTE_CONNECTIONS (default 50), ROUTE_DURATION_S (default 20), ROUTES (comma-separated
- * names to run a subset).
- */
-
 import type { BenchUser } from "./bench-data.js";
 import type { ServerMetrics } from "./server-metrics.js";
 import { PrismaClient } from "@prisma/client";

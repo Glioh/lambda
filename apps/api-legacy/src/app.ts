@@ -29,7 +29,6 @@ function createServices() {
 
 type Services = ReturnType<typeof createServices>;
 
-/** Builds API application without binding a network port. */
 type BuildAppOptions = Pick<FastifyServerOptions, "logger"> & {
 	principalResolver?: PrincipalResolver;
 	proPlanResolver?: ProPlanResolver;
@@ -50,15 +49,12 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
 		},
 	}).withTypeProvider<TypeBoxTypeProvider>();
 
-	// Register core plugins (schemas, OpenAPI, error handling)
 	app.register(schemasPlugin);
 	app.register(openApiPlugin);
 	app.register(errorHandlerPlugin);
 
-	// Register public API routes first
 	app.register(publicApiPlugin);
 
-	// Register protected API routes next
 	app.register(protectedApiPlugin, {
 		principalResolver: options.principalResolver,
 		proPlanResolver: options.proPlanResolver,

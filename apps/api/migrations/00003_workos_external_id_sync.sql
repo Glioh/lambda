@@ -1,8 +1,3 @@
--- Tracks whether a User's UUID has been written to the WorkOS user's external_id (#80).
--- NULL in both columns means the sync is still pending and is retried on the next
--- authenticated request. A conflict is terminal: it records the external_id WorkOS
--- reported and is investigated by a person, never retried automatically.
-
 -- +goose Up
 ALTER TABLE users
 ADD COLUMN workos_external_id_synced_at timestamptz,

@@ -17,15 +17,14 @@ import (
 	"github.com/Glioh/lambda/apps/api/internal/auth/workos"
 )
 
-// fakeUserManagement stands in for the WorkOS User Management API for one user.
 type fakeUserManagement struct {
 	mu         sync.Mutex
-	externalID any // JSON value of the user's external_id
-	getStatus  int // non-zero: GET fails with this status
-	putStatus  int // non-zero: PUT fails with this status
+	externalID any
+	getStatus  int
+	putStatus  int
 	putBody    string
 	gets       int
-	puts       []string // external_id sent in each PUT
+	puts       []string
 }
 
 func (f *fakeUserManagement) serve(t *testing.T) *httptest.Server {
@@ -203,7 +202,7 @@ func TestLinkExternalIDReturnsNetworkFailuresAsPlainErrors(t *testing.T) {
 
 func TestLinkExternalIDHonoursTheCallerDeadline(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
-		<-r.Context().Done() // Never answer, so only the caller's deadline ends the call.
+		<-r.Context().Done()
 	}))
 	t.Cleanup(srv.Close)
 

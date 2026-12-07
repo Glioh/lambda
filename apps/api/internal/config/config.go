@@ -11,15 +11,11 @@ import (
 
 // Config is the API process's runtime configuration. Build it with Load.
 type Config struct {
-	// Address is the host:port the HTTP server listens on.
-	Address  string
-	LogLevel slog.Level
-	// DatabaseURL is the PostgreSQL connection string.
-	DatabaseURL string
-	// WorkOSClientID identifies the AuthKit application whose access tokens are accepted.
+	Address        string
+	LogLevel       slog.Level
+	DatabaseURL    string
 	WorkOSClientID string
-	// WorkOSAPIKey authenticates calls to the WorkOS API (the external_id sync).
-	WorkOSAPIKey string
+	WorkOSAPIKey   string
 }
 
 // Load reads the configuration from getenv (os.Getenv in production) and validates it.
@@ -60,13 +56,10 @@ func Load(getenv func(string) string) (Config, error) {
 		port = "4000"
 	}
 
-	// JoinHostPort adds the brackets an IPv6 address needs, so a bracketed host would end
-	// up in an address Listen cannot parse.
 	if strings.ContainsAny(host, "[]") {
 		return Config{}, fmt.Errorf("invalid API host %q: give IPv6 addresses without brackets", host)
 	}
 
-	// ParseUint, unlike Atoi, rejects a sign, so "+80" is not silently accepted as 80.
 	n, err := strconv.ParseUint(port, 10, 16)
 	if err != nil || n == 0 {
 		return Config{}, fmt.Errorf("invalid API port: %q", port)

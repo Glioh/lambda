@@ -3,17 +3,12 @@ import { monitorEventLoopDelay, performance } from "node:perf_hooks";
 export type ServerMetrics = {
 	windowMs: number;
 	cpuPercent: number;
-	/** Share of wall time the event loop was busy (0–1); comparable across platforms. */
 	eventLoopUtilization: number;
 	/** Timer-based; on Windows the ~15.6 ms clock tick is the floor even when idle. */
 	eventLoopDelayMs: { mean: number; p50: number; p99: number; max: number };
 	memoryMb: { rss: number; heapUsed: number };
 };
 
-/**
- * Samples process CPU, event-loop delay, and memory between resets, so a benchmark run
- * can attribute server-side cost to one route or scenario.
- */
 export function createServerMetrics() {
 	const histogram = monitorEventLoopDelay({ resolution: 10 });
 	histogram.enable();

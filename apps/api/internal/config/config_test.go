@@ -6,8 +6,6 @@ import (
 )
 
 func TestLoad(t *testing.T) {
-	// required holds valid values for the variables Load requires. A case unsets one by
-	// mapping it to "".
 	required := map[string]string{
 		"DATABASE_URL":     "postgresql://localhost/lambda",
 		"WORKOS_CLIENT_ID": "client_test",

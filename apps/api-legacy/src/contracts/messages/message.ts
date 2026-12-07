@@ -4,7 +4,6 @@ import { AttachmentResponseSchema } from "../attachments/attachment.js";
 import { ResponseDateTime } from "../common/datetime.js";
 import { schemaRef } from "../schema-ref.js";
 
-// API response for a persisted message, including server-generated metadata.
 export const MessageSchema = Type.Object(
 	{
 		id: Type.String(),

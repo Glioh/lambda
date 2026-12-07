@@ -2,15 +2,6 @@ import { createServer } from "node:http";
 import { setTimeout as sleep } from "node:timers/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 
-/**
- * OpenAI-compatible mock for `POST /v1/chat/completions`, streaming and non-streaming.
- *
- * Latency is configurable so benchmarks measure Lambda's overhead rather than a real
- * provider's: MOCK_TTFT_MS / MOCK_TTFT_JITTER_MS (time to first token),
- * MOCK_ITL_MS / MOCK_ITL_JITTER_MS (gap between tokens), MOCK_TOKENS_MIN / MOCK_TOKENS_MAX
- * (response length, capped by the request's max_tokens), and MOCK_ERROR_RATE (0–1).
- */
-
 const config = {
 	port: Number(process.env.MOCK_LLM_PORT ?? 4200),
 	ttftMs: Number(process.env.MOCK_TTFT_MS ?? 300),
