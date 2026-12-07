@@ -1,0 +1,169 @@
+name: Nightly fuzz
+
+# Actively fuzzes every Go fuzz target once per default-branch revision. Pull-request CI
+# already replays the committed seed corpora through `go test`; this adds the open-ended
+# search, which is too slow to run on every push.
+#
+# A revision counts as fuzzed only when a run for that exact commit finished the "Verified"
+# job, which runs only after every target fuzzed without a failure. Failed, cancelled or
+# timed-out runs, and runs that skipped fuzzing, never mark a revision.
+
+on:
+  schedule:
+    - cron: "17 7 * * *"
+  # Always fuzzes, even a revision that already passed.
+  workflow_dispatch:
+
+concurrency:
+  group: nightly-fuzz-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions: {}
+
+env:
+  # Active fuzzing per target, and fuzz worker processes per target.
+  FUZZ_TIME: 10m
+  FUZZ_WORKERS: 2
+  # More targets than this fail discovery instead of silently exceeding the budget below.
+  MAX_TARGETS: 32
+
+jobs:
+  select:
+    name: Select revision
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    outputs:
+      fuzz: ${{ steps.check.outputs.fuzz }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          SHA: ${{ github.sha }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = workflow_dispatch ]; then
+            echo "Manual run: fuzzing $SHA regardless of earlier results."
+            echo "fuzz=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          runs=$(gh api --paginate \
+            "repos/$GITHUB_REPOSITORY/actions/workflows/nightly-fuzz.yml/runs?head_sha=$SHA&status=success&per_page=100" \
+            --jq ".workflow_runs[] | select(.id != $RUN_ID) | .id")
+          for run in $runs; do
+            verified=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?per_page=100" \
+              --jq '[.jobs[] | select(.name == "Verified" and .conclusion == "success")] | length')
+            if [ "$verified" -gt 0 ]; then
+              echo "Run $run already fuzzed $SHA; skipping."
+              echo "fuzz=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          echo "No completed fuzzing for $SHA."
+          echo "fuzz=true" >> "$GITHUB_OUTPUT"
+
+  discover:
+    name: Discover fuzz targets
+    needs: select
+    if: needs.select.outputs.fuzz == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: apps/api
+    outputs:
+      targets: ${{ steps.list.outputs.targets }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: apps/api/go.mod
+          cache-dependency-path: apps/api/go.sum
+      - id: list
+        run: |
+          set -euo pipefail
+          # Fails on any build error; -json ties each listed name to its package.
+          go test -json -list '^Fuzz' ./... > list.json
+          targets=$(jq -cs '[.[] | select(.Action == "output" and (.Output | test("^Fuzz\\w*\n$")))
+            | {package: .Package, target: (.Output | rtrimstr("\n"))}]' list.json)
+          count=$(jq length <<< "$targets")
+          if [ "$count" -eq 0 ]; then
+            echo "::error::Found no fuzz targets; discovery is broken."
+            exit 1
+          fi
+          if [ "$count" -gt "$MAX_TARGETS" ]; then
+            echo "::error::Found $count fuzz targets, more than MAX_TARGETS=$MAX_TARGETS. Raise it with the budget."
+            exit 1
+          fi
+          echo "Fuzzing $count targets:"
+          jq -r '.[] | "  \(.package) \(.target)"' <<< "$targets"
+          echo "targets=$targets" >> "$GITHUB_OUTPUT"
+
+  fuzz:
+    name: Fuzz ${{ matrix.target }}
+    needs: discover
+    runs-on: ubuntu-latest
+    # FUZZ_TIME plus setup and baseline coverage. Overall wall time is about
+    # ceil(targets / max-parallel) x 15 minutes: one hour at MAX_TARGETS.
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        include: ${{ fromJSON(needs.discover.outputs.targets) }}
+    defaults:
+      run:
+        working-directory: apps/api
+    env:
+      PACKAGE: ${{ matrix.package }}
+      TARGET: ${{ matrix.target }}
+      # Fuzz targets must not need services; if one ever does, it fails instead of skipping.
+      CI: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: apps/api/go.mod
+          cache-dependency-path: apps/api/go.sum
+      - id: corpus
+        run: |
+          echo "dir=$(go env GOCACHE)/fuzz/$PACKAGE/$TARGET" >> "$GITHUB_OUTPUT"
+          echo "key=$(tr '/' '_' <<< "$PACKAGE")-$TARGET" >> "$GITHUB_OUTPUT"
+      # Keeps the corpus the fuzzer has grown, so each night continues the last.
+      - uses: actions/cache@v4
+        with:
+          path: ${{ steps.corpus.outputs.dir }}
+          key: fuzz-corpus-${{ steps.corpus.outputs.key }}-${{ github.run_id }}
+          restore-keys: fuzz-corpus-${{ steps.corpus.outputs.key }}-
+      - run: go test -run='^$' -fuzz="^${TARGET}\$" -fuzztime="$FUZZ_TIME" -parallel="$FUZZ_WORKERS" "$PACKAGE"
+      - if: failure()
+        run: |
+          # The failing input goes to testdata/fuzz/<target>/ next to the test; commit it
+          # there to keep it as a regression case.
+          mkdir -p "$RUNNER_TEMP/reproducers"
+          git ls-files --others --exclude-standard -- '*/testdata/fuzz/*' |
+            while read -r file; do
+              mkdir -p "$RUNNER_TEMP/reproducers/$(dirname "$file")"
+              cp "$file" "$RUNNER_TEMP/reproducers/$file"
+            done
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuzz-reproducer-${{ steps.corpus.outputs.key }}
+          path: ${{ runner.temp }}/reproducers
+          if-no-files-found: warn
+          retention-days: 30
+
+  verified:
+    name: Verified
+    needs: fuzz
+    if: needs.fuzz.result == 'success'
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - run: echo "Every fuzz target ran for $FUZZ_TIME without a failure at ${{ github.sha }}."

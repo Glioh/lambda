@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net"
 	"strconv"
+	"strings"
 )
 
 // Config is the API process's runtime configuration. Build it with Load.
@@ -59,10 +60,19 @@ func Load(getenv func(string) string) (Config, error) {
 		port = "4000"
 	}
 
-	n, err := strconv.Atoi(port)
-	if err != nil || n < 1 || n > 65535 {
+	// JoinHostPort adds the brackets an IPv6 address needs, so a bracketed host would end
+	// up in an address Listen cannot parse.
+	if strings.ContainsAny(host, "[]") {
+		return Config{}, fmt.Errorf("invalid API host %q: give IPv6 addresses without brackets", host)
+	}
+
+	// ParseUint, unlike Atoi, rejects a sign, so "+80" is not silently accepted as 80.
+	n, err := strconv.ParseUint(port, 10, 16)
+	if err != nil || n == 0 {
 		return Config{}, fmt.Errorf("invalid API port: %q", port)
 	}
+
+	port = strconv.FormatUint(n, 10)
 
 	level := slog.LevelInfo
 	if value := getenv("LOG_LEVEL"); value != "" {

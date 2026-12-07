@@ -55,6 +55,8 @@ ownership and feature placement guide.
   long-lived transactions across inference or streams.
 - Extend existing files by default. Justify new packages, avoid speculative abstractions,
   and update the architecture ownership map when a convention changes.
+- Choose test techniques (fuzz, Rapid property, synctest, goleak, race) by failure mode, following
+  `apps/api/ARCHITECTURE.md` §13 "Choosing test techniques".
 - Colocate tests. Database tests need `TEST_DATABASE_URL` (start one with
   `npm run db:up --workspace @lambda/api`); CI also runs `go test -race`. Report actual
   results, blockers and deviations.

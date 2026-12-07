@@ -15,10 +15,10 @@ import (
 const getActiveCreditUsage = `-- name: GetActiveCreditUsage :one
 SELECT
 	credits_used,
-	(window_started_at + make_interval(days => $1::int))::timestamptz AS window_ends_at
+	(window_started_at + make_interval(hours => $1::int * 24))::timestamptz AS window_ends_at
 FROM credit_usage
 WHERE user_id = $2
-	AND window_started_at + make_interval(days => $1::int) > now()
+	AND window_started_at + make_interval(hours => $1::int * 24) > now()
 `
 
 type GetActiveCreditUsageParams struct {
@@ -32,6 +32,8 @@ type GetActiveCreditUsageRow struct {
 }
 
 // Returns no row when the User has spent nothing or their Usage Window has elapsed.
+// The window is measured in hours: adding days to a timestamptz follows the session time
+// zone's calendar, which would shorten or lengthen a window spanning a DST change.
 func (q *Queries) GetActiveCreditUsage(ctx context.Context, arg GetActiveCreditUsageParams) (GetActiveCreditUsageRow, error) {
 	row := q.db.QueryRow(ctx, getActiveCreditUsage, arg.WindowDays, arg.UserID)
 	var i GetActiveCreditUsageRow

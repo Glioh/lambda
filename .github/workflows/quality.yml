@@ -44,4 +44,6 @@ jobs:
       - run: npm run test:tooling
       - run: npm test
       # The race detector needs cgo, which the Linux runner has; Windows dev machines may not.
+      # -count=1 bypasses cached results. This run includes the property tests, committed fuzz
+      # inputs, synctest and goleak checks; CI=true makes database tests fail instead of skip.
       - run: npm run test:race --workspace @lambda/api

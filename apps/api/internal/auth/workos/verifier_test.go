@@ -1,6 +1,7 @@
 package workos_test
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/rsa"
 	"encoding/base64"
@@ -15,6 +16,7 @@ import (
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
+	"go.uber.org/goleak"
 
 	"github.com/Glioh/lambda/apps/api/internal/auth"
 	"github.com/Glioh/lambda/apps/api/internal/auth/workos"
@@ -23,8 +25,8 @@ import (
 const clientID = "client_test"
 
 // jwksServer serves signingKey as kid key_1 while available is true, and 503 otherwise.
-func jwksServer(t *testing.T, signingKey *rsa.PrivateKey, available *atomic.Bool) *httptest.Server {
-	t.Helper()
+func jwksServer(tb testing.TB, signingKey *rsa.PrivateKey, available *atomic.Bool) *httptest.Server {
+	tb.Helper()
 
 	jwks, err := json.Marshal(map[string]any{"keys": []map[string]string{{
 		"kty": "RSA",
@@ -35,7 +37,7 @@ func jwksServer(t *testing.T, signingKey *rsa.PrivateKey, available *atomic.Bool
 		"e":   base64.RawURLEncoding.EncodeToString(big.NewInt(int64(signingKey.E)).Bytes()),
 	}}})
 	if err != nil {
-		t.Fatal(err)
+		tb.Fatal(err)
 	}
 
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -51,7 +53,7 @@ func jwksServer(t *testing.T, signingKey *rsa.PrivateKey, available *atomic.Bool
 
 		_, _ = w.Write(jwks)
 	}))
-	t.Cleanup(srv.Close)
+	tb.Cleanup(srv.Close)
 
 	return srv
 }
@@ -59,23 +61,23 @@ func jwksServer(t *testing.T, signingKey *rsa.PrivateKey, available *atomic.Bool
 // newVerifier returns a Verifier for a fake WorkOS at baseURL, which publishes the public
 // half of signingKey.
 func newVerifier(
-	t *testing.T,
+	tb testing.TB,
 	available bool,
 ) (v *workos.Verifier, baseURL string, signingKey *rsa.PrivateKey) {
-	t.Helper()
+	tb.Helper()
 
 	signingKey, err := rsa.GenerateKey(rand.Reader, 2048)
 	if err != nil {
-		t.Fatal(err)
+		tb.Fatal(err)
 	}
 
 	flag := &atomic.Bool{}
 	flag.Store(available)
-	srv := jwksServer(t, signingKey, flag)
+	srv := jwksServer(tb, signingKey, flag)
 
-	v, err = workos.NewVerifier(t.Context(), clientID, srv.URL, slog.New(slog.DiscardHandler))
+	v, err = workos.NewVerifier(tb.Context(), clientID, srv.URL, slog.New(slog.DiscardHandler))
 	if err != nil {
-		t.Fatal(err)
+		tb.Fatal(err)
 	}
 
 	return v, srv.URL, signingKey
@@ -229,4 +231,34 @@ func TestNewVerifierRequiresAClientID(t *testing.T) {
 	if _, err := workos.NewVerifier(t.Context(), "", "http://127.0.0.1:1", slog.New(slog.DiscardHandler)); err == nil {
 		t.Fatal("want an error for an empty client ID")
 	}
+}
+
+func TestVerifierStopsRefreshingTheJWKSWhenItsContextEnds(t *testing.T) {
+	defer goleak.VerifyNone(t, goleak.IgnoreCurrent())
+
+	signingKey, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	available := &atomic.Bool{}
+	available.Store(true)
+	srv := jwksServer(t, signingKey, available)
+
+	ctx, cancel := context.WithCancel(t.Context())
+
+	v, err := workos.NewVerifier(ctx, clientID, srv.URL, slog.New(slog.DiscardHandler))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	token := sign(t, jwt.SigningMethodRS256, validClaims(srv.URL), "key_1", signingKey)
+	if _, err := authenticate(v, "Bearer "+token); err != nil {
+		t.Fatal(err)
+	}
+
+	cancel()
+	// Closing the server also ends the client's keep-alive connection goroutines, so only
+	// a refresh goroutine that ignored cancellation can remain.
+	srv.Close()
 }

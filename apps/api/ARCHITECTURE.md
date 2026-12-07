@@ -569,12 +569,39 @@ Preserve existing regression coverage during migration, particularly resource ow
 
 Do not confuse `go test -race` with a proof of race freedom; it detects races in exercised execution paths. Do not claim static analysis can always infer product ownership from SQL or determine where arbitrary business logic belongs. Review such decisions explicitly.
 
+### Choosing test techniques
+
+Pick techniques from a feature's real failure modes; no feature needs all of them. Write them when the production code exists, never as scaffolding for planned features.
+
+| Feature characteristics                                         | Expected tests                                                                |
+| --------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Ordinary CRUD                                                   | Unit and PostgreSQL integration tests                                         |
+| Parsers, decoders, complex input validation                     | Native Go fuzz test (`FuzzXxx`) that checks the rules, not just for panics    |
+| Accounting and other numeric invariants; complex business rules | Rapid property test (`rapid.Check`)                                           |
+| Stateful workflows                                              | Stateful Rapid property (`rt.Repeat`) comparing the system with a small model |
+| Concurrent operations                                           | Concurrent tests against real PostgreSQL, plus the race detector              |
+| Components owning goroutines, timers or shutdown                | Lifecycle tests; `testing/synctest` for time and cancellation; goleak         |
+| Replacement or optimised algorithms                             | Differential test against the replaced implementation                         |
+| Security-sensitive behaviour                                    | Negative tests, plus fuzz or property tests of the accept/reject rule         |
+
+Coming features that will need these include SSE streaming and event normalization, AI provider adapters, context-window management, message edit/retry/branch, attachment validation, Credit reservations, settlement and refunds, and background processing.
+
+Conventions:
+
+- Tests stay in their package. Name a separate file only when it is large enough to deserve one (`credits_property_test.go`, `config_fuzz_test.go`).
+- A fuzz target's seeds go in `f.Add`; regression inputs the fuzzer finds go in the package's `testdata/fuzz/FuzzXxx/` and are committed. `go test` replays both, so every CI run covers them. The nightly workflow (`.github/workflows/nightly-fuzz.yml`) discovers `Fuzz` functions itself; adding one needs no other change. Fuzz targets must not need network services or credentials.
+- A property's oracle states the rule in a few lines; it must not copy the implementation. Database-backed properties share one `databasetest.New` database across cases and isolate each case with fresh identifiers. Keep each property near a second of run time; Rapid runs 100 cases by default (`-rapid.checks` overrides it).
+- Packages whose code or tests start goroutines (HTTP serving, pools, the JWKS refresh) call `goleak.VerifyTestMain` in `main_test.go`. Do not add goleak to packages that start none, and do not add ignore options: close what the test started.
+- Use `testing/synctest` with an in-memory transport such as `net.Pipe` for timeouts and shutdown, so tests assert exact durations without sleeping. Real sockets and database connections block outside the bubble.
+- Database tests fail, rather than skip, when `CI` is set and `TEST_DATABASE_URL` is not.
+
 ### CI expectations
 
 Use the repository's canonical, pinned commands. At a minimum, evaluate and establish:
 
 - Formatting (`gofmt` and configured import tooling), lint, and `go vet` as appropriate.
-- `go test ./...`, `go test -race ./...` on supported CI targets, and meaningful PostgreSQL integration tests.
+- `go test ./...`, `go test -race -count=1 ./...` on supported CI targets, and meaningful PostgreSQL integration tests. The race run is the one that must not reuse cached results; it also runs the property tests, committed fuzz inputs, synctest and goleak checks.
+- Active fuzzing runs nightly per default-branch revision, not on every pull request.
 - Go API build, frontend typecheck/build and relevant frontend tests.
 - Deterministic sqlc generation; verify a clean generated diff and ensure new generated files are not silently omitted.
 - Migration validation against a fresh database and representative upgrades; test rollback where supported by migration policy.

@@ -12,7 +12,7 @@
 		"check:security": "go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...",
 		"typecheck": "go vet ./... && go build ./...",
 		"test": "go test ./...",
-		"test:race": "go test -race ./...",
+		"test:race": "go test -race -count=1 ./...",
 		"generate:db": "go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1 generate",
 		"check:db": "go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1 diff",
 		"db:up": "docker compose -f compose.yaml up -d --wait",
