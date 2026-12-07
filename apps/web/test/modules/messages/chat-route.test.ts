@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import type { ChatRouteDependencies } from "@/app/api/chat/route";
 import type { ChatCompletionEvent, ChatCompletionResult, CompleteChatInput, } from "@/modules/chats/server/completion";
 import { createChatPostHandler } from "@/app/api/chat/route";
 
@@ -26,9 +25,9 @@ function createHandler(
 	const calls: Array<{ userId: string; projectId: string; messageId: string }> = [];
 	const authUserId = options.authUserId === undefined ? "user_1" : options.authUserId;
 	const POST = createChatPostHandler({
-		auth: (async () => ({
-			userId: authUserId,
-		})) as unknown as ChatRouteDependencies["auth"],
+		auth: async () => ({
+			user: authUserId === null ? null : { id: authUserId },
+		}),
 		completeChat: async (input: CompleteChatInput): Promise<ChatCompletionResult> => {
 			calls.push({
 				userId: input.userId,

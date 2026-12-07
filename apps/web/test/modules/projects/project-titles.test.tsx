@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { after, before, it, mock } from "node:test";
 import type { ReactNode } from "react";
-import { ClerkProvider } from "@clerk/react";
 import { getProjectQueryKey, listMessagesQueryKey, listProjectsQueryKey, } from "@lambda/api-client/query";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement, Fragment } from "react";
@@ -81,11 +80,7 @@ function setup(titleFinalized: boolean) {
 	queryClient.setQueryData(listKey, [project]);
 	queryClient.setQueryData(listMessagesQueryKey({ path: { projectId: project.id } }), []);
 	const render = (child: ReactNode) =>
-		renderToStaticMarkup(
-			<ClerkProvider publishableKey="pk_test_Y2xlcmsuZXhhbXBsZS5jb20k">
-				<QueryClientProvider client={queryClient}>{child}</QueryClientProvider>
-			</ClerkProvider>,
-		);
+		renderToStaticMarkup(<QueryClientProvider client={queryClient}>{child}</QueryClientProvider>);
 	return { queryClient, project, render };
 }
 

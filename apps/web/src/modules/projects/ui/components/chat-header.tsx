@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useAuth } from "@clerk/nextjs";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { ChevronDown, CrownIcon, PencilIcon, Trash2Icon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -26,7 +25,6 @@ interface Props {
  * @returns {JSX.Element} The rendered chat header.
  */
 export const ChatHeader = ({ projectId }: Props) => {
-	const { has, isLoaded } = useAuth();
 	const [renameOpen, setRenameOpen] = useState(false);
 	const [deleteOpen, setDeleteOpen] = useState(false);
 
@@ -34,8 +32,6 @@ export const ChatHeader = ({ projectId }: Props) => {
 		getProjectQueryOptions({ path: { projectId } }),
 	);
 	const project = projectResponse;
-
-	const hasProAccess = isLoaded ? has?.({ plan: "pro" }) : undefined;
 
 	return (
 		<header className="flex min-w-0 shrink-0 items-center gap-1 border-b p-2">
@@ -80,13 +76,12 @@ export const ChatHeader = ({ projectId }: Props) => {
 			</DropdownMenu>
 
 			<div className="ml-auto flex shrink-0 items-center gap-x-2">
-				{isLoaded && !hasProAccess && (
-					<Button asChild size="sm" variant="tertiary">
-						<Link href="/pricing">
-							<CrownIcon /> Upgrade
-						</Link>
-					</Button>
-				)}
+				{/* Everyone is on the Free plan until the web reads the Plan from /api/usage. */}
+				<Button asChild size="sm" variant="tertiary">
+					<Link href="/pricing">
+						<CrownIcon /> Upgrade
+					</Link>
+				</Button>
 				<UserControl />
 			</div>
 

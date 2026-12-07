@@ -23,6 +23,7 @@ func Allowance(plan user.Plan) int {
 	if plan == user.PlanPro {
 		return 100
 	}
+
 	return 10
 }
 
@@ -35,10 +36,13 @@ type Status struct {
 	WindowEndsAt *time.Time
 }
 
+// Service reads and accounts for Users' Credits in PostgreSQL. It is safe for concurrent
+// use.
 type Service struct {
 	queries *usagedb.Queries
 }
 
+// NewService returns a Service that queries pool.
 func NewService(pool *pgxpool.Pool) *Service {
 	return &Service{queries: usagedb.New(pool)}
 }
@@ -46,15 +50,20 @@ func NewService(pool *pgxpool.Pool) *Service {
 // Status reports how many Credits u has left in their current Usage Window.
 func (s *Service) Status(ctx context.Context, u user.User) (Status, error) {
 	status := Status{Allowance: Allowance(u.Plan), Remaining: Allowance(u.Plan)}
-	row, err := s.queries.GetActiveCreditUsage(ctx, usagedb.GetActiveCreditUsageParams{UserID: u.ID, WindowDays: windowDays})
+	row, err := s.queries.GetActiveCreditUsage(
+		ctx,
+		usagedb.GetActiveCreditUsageParams{UserID: u.ID, WindowDays: windowDays},
+	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return status, nil
 	}
+
 	if err != nil {
 		return Status{}, fmt.Errorf("credit status: %w", err)
 	}
 	// A User whose Plan shrank may have spent more than the new Allowance.
 	status.Remaining = max(status.Allowance-int(row.CreditsUsed), 0)
 	status.WindowEndsAt = &row.WindowEndsAt
+
 	return status, nil
 }

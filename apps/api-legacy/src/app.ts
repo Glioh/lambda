@@ -2,7 +2,7 @@ import type { PrincipalResolver, ProPlanResolver } from "./auth/auth-principal.j
 import type { FastifyInstance, FastifyServerOptions } from "fastify";
 import { TypeBoxTypeProvider } from "@fastify/type-provider-typebox";
 import Fastify from "fastify";
-import { assertClerkConfigured } from "./auth/clerk.js";
+import { assertWorkOSConfigured } from "./auth/workos.js";
 import { database } from "./database/database.js";
 import { generateChatTitle } from "./integrations/title-generator.js";
 import { errorHandlerPlugin } from "./plugins/error-handler.plugin.js";
@@ -38,7 +38,7 @@ type BuildAppOptions = Pick<FastifyServerOptions, "logger"> & {
 
 export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
 	if (!options.principalResolver) {
-		assertClerkConfigured();
+		assertWorkOSConfigured();
 	}
 
 	const app = Fastify({

@@ -26,15 +26,19 @@ This project uses [`next/font`](https://nextjs.org/docs/app/building-your-applic
 The backend is being rewritten in Go in `apps/api`; Fastify remains runnable in
 `apps/api-legacy` until the GO-10 cutover. The Go API currently serves
 `GET /api/health`, `GET /api/usage`, `/openapi.json`, and Huma's `/docs`. Protected routes
-return 401 until WorkOS token verification lands (GO-05). Application routes still use
+accept a WorkOS AuthKit access token as `Authorization: Bearer <token>`, verified locally
+against the WorkOS JWKS. A User's first request creates the Lambda User and writes its UUID
+to the WorkOS user's `external_id`. Application routes still use
 Fastify, so `npm run dev` pairs the web app with `apps/api-legacy`. Stop it before
 running `npm run dev:api` because both APIs default to port 4000.
 
 Install Go 1.27.4 alongside Node.js 24. `npm run dev:api` uses the pinned Air version
 for live reload and loads the root `.env`. `npm run start --workspace @lambda/api`
 runs Go without reload using the process environment. `API_HOST` / `API_PORT` override
-`HOST` / `PORT` (defaults: `localhost:4000`); `LOG_LEVEL` defaults to `info`. `DATABASE_URL` is required;
-apply migrations first with `npm run db:migrate --workspace @lambda/api`.
+`HOST` / `PORT` (defaults: `localhost:4000`); `LOG_LEVEL` defaults to `info`. `DATABASE_URL`,
+`WORKOS_CLIENT_ID` (the AuthKit client ID whose tokens are accepted), and `WORKOS_API_KEY`
+(for the `external_id` sync) are required; apply migrations first with
+`npm run db:migrate --workspace @lambda/api`.
 
 `apps/api/ARCHITECTURE.md` is the canonical guide to package ownership, dependency
 direction, and where new backend code goes. In short:
@@ -47,6 +51,7 @@ direction, and where new backend code goes. In short:
 | `internal/httpapi/` | HTTP transport: routes, Huma operations, errors, SSE, graceful shutdown |
 | `internal/<domain>/` | Product behaviour per domain (`user`, `project`, `chat`, `attachment`, `usage`) |
 | `internal/<domain>/internal/<domain>db/` | sqlc-generated queries, private to the domain (do not edit) |
+| `internal/auth/` | Authenticated principal; `auth/workos/` verifies AuthKit tokens and calls WorkOS |
 | `internal/database/` | Pool setup, migration runner, handwritten SQL in `queries/<domain>/` |
 | `internal/config/` | Environment configuration and validation |
 | `migrations/` | The single goose migration history |

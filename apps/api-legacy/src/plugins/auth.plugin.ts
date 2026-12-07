@@ -1,8 +1,7 @@
 import type { AuthPrincipal, PrincipalResolver, ProPlanResolver } from "../auth/auth-principal.js";
 import type { FastifyRequest } from "fastify";
-import { clerkPlugin } from "@clerk/fastify";
 import fp from "fastify-plugin";
-import { resolveClerkPrincipal, resolveClerkProPlan } from "../auth/clerk.js";
+import { resolveWorkOSPrincipal, resolveWorkOSProPlan } from "../auth/workos.js";
 import { ErrorResponseSchema, schemaRef } from "../contracts/index.js";
 
 export type AuthPluginOptions = {
@@ -15,10 +14,7 @@ export const authPlugin = fp<AuthPluginOptions>(
 		if (options.principalResolver && !options.proPlanResolver) {
 			throw new Error("Custom principal resolver requires proPlanResolver.");
 		}
-		if (!options.principalResolver) {
-			app.register(clerkPlugin);
-		}
-		const resolveProPlan = options.proPlanResolver ?? resolveClerkProPlan;
+		const resolveProPlan = options.proPlanResolver ?? resolveWorkOSProPlan;
 
 		// Add default 401 response schema to all routes
 		app.addHook("onRoute", route => {
@@ -31,7 +27,7 @@ export const authPlugin = fp<AuthPluginOptions>(
 
 		// Require an authenticated principal for all protected routes.
 		app.addHook("preHandler", async (request, reply) => {
-			const principal = await (options.principalResolver ?? resolveClerkPrincipal)(request);
+			const principal = await (options.principalResolver ?? resolveWorkOSPrincipal)(request);
 			if (!principal) {
 				return reply.code(401).send({
 					statusCode: 401,
@@ -40,7 +36,7 @@ export const authPlugin = fp<AuthPluginOptions>(
 				});
 			}
 			request.authPrincipal = principal;
-			// Transitional Clerk-era request decoration; replace with Lambda-owned entitlement state.
+			// Transitional request decoration; replace with Lambda-owned entitlement state.
 			request.isPro = await resolveProPlan(request);
 		});
 	},

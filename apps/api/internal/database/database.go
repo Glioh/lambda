@@ -20,10 +20,12 @@ func Open(ctx context.Context, databaseURL string) (*pgxpool.Pool, error) {
 	if err != nil {
 		return nil, fmt.Errorf("open database: %w", err)
 	}
+
 	if err := pool.Ping(ctx); err != nil {
 		pool.Close()
 		return nil, fmt.Errorf("ping database: %w", err)
 	}
+
 	return pool, nil
 }
 
@@ -34,9 +36,11 @@ func Migrate(ctx context.Context, pool *pgxpool.Pool) error {
 		return err
 	}
 	defer func() { _ = provider.Close() }()
+
 	if _, err := provider.Up(ctx); err != nil {
 		return fmt.Errorf("apply migrations: %w", err)
 	}
+
 	return nil
 }
 
@@ -47,16 +51,23 @@ func Reset(ctx context.Context, pool *pgxpool.Pool) error {
 		return err
 	}
 	defer func() { _ = provider.Close() }()
+
 	if _, err := provider.DownTo(ctx, 0); err != nil {
 		return fmt.Errorf("roll back migrations: %w", err)
 	}
+
 	return nil
 }
 
 func newProvider(pool *pgxpool.Pool) (*goose.Provider, error) {
-	provider, err := goose.NewProvider(goose.DialectPostgres, stdlib.OpenDBFromPool(pool), migrations.FS)
+	provider, err := goose.NewProvider(
+		goose.DialectPostgres,
+		stdlib.OpenDBFromPool(pool),
+		migrations.FS,
+	)
 	if err != nil {
 		return nil, fmt.Errorf("load migrations: %w", err)
 	}
+
 	return provider, nil
 }

@@ -3,15 +3,15 @@ import { describe, it, mock } from "node:test";
 import { getProject } from "@lambda/api-client";
 
 describe("createServerApiClient request isolation", () => {
-	it("forwards request-scoped non-empty credentials only", async () => {
-		const incomingHeaders = [
-			new Headers({ authorization: "Bearer user-a", cookie: "session=user-a" }),
-			new Headers({ authorization: "Bearer user-b", cookie: "session=user-b" }),
-			new Headers({ authorization: "", cookie: "" }),
-			new Headers(),
+	it("sends the request-scoped access token as a Bearer header, never cookies", async () => {
+		const sessions = [
+			{ user: { id: "user-a" }, accessToken: "token-a" },
+			{ user: { id: "user-b" }, accessToken: "token-b" },
+			{ user: { id: "user-c" }, accessToken: "" },
+			{ user: null },
 		];
-		mock.module("next/headers", {
-			namedExports: { headers: async () => incomingHeaders.shift()! },
+		mock.module("@workos-inc/authkit-nextjs", {
+			namedExports: { withAuth: async () => sessions.shift()! },
 		});
 		mock.module("server-only", { namedExports: {} });
 
@@ -55,14 +55,8 @@ describe("createServerApiClient request isolation", () => {
 				],
 			);
 			assert.notStrictEqual(clientA, clientB);
-			assert.deepEqual(headersA, {
-				authorization: "Bearer user-a",
-				cookie: "session=user-a",
-			});
-			assert.deepEqual(headersB, {
-				authorization: "Bearer user-b",
-				cookie: "session=user-b",
-			});
+			assert.deepEqual(headersA, { authorization: "Bearer token-a" });
+			assert.deepEqual(headersB, { authorization: "Bearer token-b" });
 			assert.deepEqual(emptyCredentialsHeaders, {});
 			assert.deepEqual(noCredentialsHeaders, {});
 		} finally {

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { Show, SignInButton, SignUpButton } from "@clerk/nextjs";
+import { useAuth } from "@workos-inc/authkit-nextjs/components";
 import { Button } from "@/components/ui/button";
 import { UserControl } from "@/components/user-control";
 import { useScroll } from "@/hooks/use-scroll";
@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 /** Renders responsive marketing navigation and account controls. */
 export const Navbar = () => {
 	const isScrolled = useScroll();
+	const { user, loading } = useAuth();
 
 	return (
 		<nav
@@ -25,21 +26,18 @@ export const Navbar = () => {
 					<Image src="/logo.svg" alt="Lambda Logo" width={24} height={24} />
 					<span className="font-semibold text-lg">Lambda</span>
 				</Link>
-				<Show when="signed-out">
+				{!loading && !user && (
 					<div className="flex gap-2">
-						<SignUpButton>
-							<Button variant="outline" size="sm">
-								Sign Up
-							</Button>
-						</SignUpButton>
-						<SignInButton>
-							<Button size="sm">Sign In</Button>
-						</SignInButton>
+						{/* Plain links, not <Link>: prefetching would start a sign-in flow. */}
+						<Button asChild variant="outline" size="sm">
+							<a href="/sign-up">Sign Up</a>
+						</Button>
+						<Button asChild size="sm">
+							<a href="/sign-in">Sign In</a>
+						</Button>
 					</div>
-				</Show>
-				<Show when="signed-in">
-					<UserControl showName />
-				</Show>
+				)}
+				{user && <UserControl showName />}
 			</div>
 		</nav>
 	);

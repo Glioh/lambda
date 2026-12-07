@@ -415,19 +415,14 @@ describe("API application", () => {
 		});
 	});
 
-	it("fails to build production app without Clerk configuration", () => {
-		const publishableKey = process.env.CLERK_PUBLISHABLE_KEY;
-		const secretKey = process.env.CLERK_SECRET_KEY;
-		delete process.env.CLERK_PUBLISHABLE_KEY;
-		delete process.env.CLERK_SECRET_KEY;
+	it("fails to build production app without WorkOS configuration", () => {
+		const clientId = process.env.WORKOS_CLIENT_ID;
+		delete process.env.WORKOS_CLIENT_ID;
 
 		try {
-			assert.throws(() => buildApp({ logger: false }), /CLERK_PUBLISHABLE_KEY/);
+			assert.throws(() => buildApp({ logger: false }), /WORKOS_CLIENT_ID/);
 		} finally {
-			if (publishableKey === undefined) delete process.env.CLERK_PUBLISHABLE_KEY;
-			else process.env.CLERK_PUBLISHABLE_KEY = publishableKey;
-			if (secretKey === undefined) delete process.env.CLERK_SECRET_KEY;
-			else process.env.CLERK_SECRET_KEY = secretKey;
+			if (clientId !== undefined) process.env.WORKOS_CLIENT_ID = clientId;
 		}
 	});
 });

@@ -1,46 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { useAuth, useClerk, useUser } from "@clerk/nextjs";
-import { ChevronsUpDownIcon, CrownIcon, LogOutIcon, SettingsIcon, SunMoonIcon } from "lucide-react";
+import { useAuth } from "@workos-inc/authkit-nextjs/components";
+import { ChevronsUpDownIcon, CrownIcon, LogOutIcon, SunMoonIcon } from "lucide-react";
 import { useTheme } from "next-themes";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuPortal, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger, } from "@/components/ui/dropdown-menu";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
+import { displayNameFor, initialsFor } from "@/lib/user-display";
 
 /**
- * Derives up to two initials for the avatar fallback.
- * @param {string | null | undefined} name - The user's display name.
- * @param {string | undefined} email - The user's email, used when there's no name.
- * @returns {string} One or two uppercase initials.
- */
-const initialsFor = (name: string | null | undefined, email: string | undefined): string => {
-	const source = name?.trim() || email?.split("@")[0] || "";
-	const parts = source.split(/[\s._-]+/).filter(Boolean);
-
-	if (parts.length === 0) {
-		return "?";
-	}
-
-	return parts
-		.slice(0, 2)
-		.map(part => part[0]?.toUpperCase() ?? "")
-		.join("");
-};
-
-/**
- * The sidebar footer account menu: plan upgrade, settings, appearance, log out.
+ * The sidebar footer account menu: plan upgrade, appearance, log out.
  * @returns {JSX.Element} The rendered account menu.
  */
 export const SidebarUserMenu = () => {
-	const { user, isLoaded } = useUser();
-	const { has } = useAuth();
-	const { signOut, openUserProfile } = useClerk();
+	const { user, loading, signOut } = useAuth();
 	const { theme, setTheme } = useTheme();
 
-	const email = user?.primaryEmailAddress?.emailAddress;
-	const displayName = user?.fullName ?? email?.split("@")[0] ?? "Account";
-	const hasProAccess = has?.({ plan: "pro" });
+	const email = user?.email;
+	const displayName = displayNameFor(user);
 
 	return (
 		<SidebarMenu>
@@ -49,16 +27,13 @@ export const SidebarUserMenu = () => {
 					<DropdownMenuTrigger asChild>
 						<SidebarMenuButton size="lg" className="data-[state=open]:bg-sidebar-accent">
 							<Avatar className="size-7 rounded-md">
-								<AvatarImage src={user?.imageUrl} alt="" />
-								<AvatarFallback className="rounded-md text-xs">
-									{initialsFor(user?.fullName, email)}
-								</AvatarFallback>
+								<AvatarImage src={user?.profilePictureUrl ?? undefined} alt="" />
+								<AvatarFallback className="rounded-md text-xs">{initialsFor(user)}</AvatarFallback>
 							</Avatar>
 							<div className="grid flex-1 text-left leading-tight">
-								<span className="truncate text-sm font-medium">{isLoaded ? displayName : "…"}</span>
-								<span className="truncate text-xs text-muted-foreground">
-									{hasProAccess ? "Pro plan" : "Free plan"}
-								</span>
+								<span className="truncate text-sm font-medium">{loading ? "…" : displayName}</span>
+								{/* Everyone is on the Free plan until the web reads the Plan from /api/usage. */}
+								<span className="truncate text-xs text-muted-foreground">Free plan</span>
 							</div>
 							<ChevronsUpDownIcon className="ml-auto size-4" />
 						</SidebarMenuButton>
@@ -79,18 +54,11 @@ export const SidebarUserMenu = () => {
 							</>
 						)}
 
-						{isLoaded && !hasProAccess && (
-							<DropdownMenuItem asChild>
-								<Link href="/pricing">
-									<CrownIcon />
-									Upgrade plan
-								</Link>
-							</DropdownMenuItem>
-						)}
-
-						<DropdownMenuItem onSelect={() => openUserProfile()}>
-							<SettingsIcon />
-							Settings
+						<DropdownMenuItem asChild>
+							<Link href="/pricing">
+								<CrownIcon />
+								Upgrade plan
+							</Link>
 						</DropdownMenuItem>
 
 						<DropdownMenuSub>
@@ -111,9 +79,8 @@ export const SidebarUserMenu = () => {
 
 						<DropdownMenuSeparator />
 
-						{/* useClerk().signOut rather than <SignOutButton>: the latter renders
-						    its own button, which would nest inside the menu item's button. */}
-						<DropdownMenuItem onSelect={() => signOut({ redirectUrl: "/" })}>
+						{/* Returns to the default Sign-out URI configured in the WorkOS dashboard. */}
+						<DropdownMenuItem onSelect={() => void signOut()}>
 							<LogOutIcon />
 							Log out
 						</DropdownMenuItem>

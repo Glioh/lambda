@@ -1,7 +1,19 @@
-"use client";
-
-import { PricingTable } from "@clerk/nextjs";
 import Image from "next/image";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+
+const plans = [
+	{
+		name: "Free",
+		price: "$0",
+		allowance: "10 messages per 30 days",
+	},
+	{
+		name: "Pro",
+		// No checkout yet: WorkOS has no billing, and Lambda's own is still to come.
+		price: null,
+		allowance: "100 messages per 30 days",
+	},
+];
 
 const Page = () => {
 	return (
@@ -20,13 +32,23 @@ const Page = () => {
 				<p className="text-muted-foreground text-center text-sm md:text-base">
 					Choose the plan that fits your needs.
 				</p>
-				<PricingTable
-					appearance={{
-						elements: {
-							pricingTableCard: "border! shadow-none! rounded-lg!",
-						},
-					}}
-				/>
+				<div className="grid gap-4 md:grid-cols-2">
+					{plans.map(plan => (
+						<Card key={plan.name} className="shadow-none">
+							<CardHeader>
+								<CardTitle>{plan.name}</CardTitle>
+								<CardDescription>{plan.allowance}</CardDescription>
+							</CardHeader>
+							<CardContent>
+								{plan.price ? (
+									<p className="text-2xl font-semibold">{plan.price}</p>
+								) : (
+									<p className="text-2xl font-semibold text-muted-foreground">Coming soon</p>
+								)}
+							</CardContent>
+						</Card>
+					))}
+				</div>
 			</section>
 		</div>
 	);

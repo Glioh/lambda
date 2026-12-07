@@ -23,60 +23,78 @@ import (
 const envVar = "TEST_DATABASE_URL"
 
 // New creates an empty database, applies the migrations, and drops it when the test ends.
-func New(t testing.TB) *pgxpool.Pool {
-	t.Helper()
-	pool := NewEmpty(t)
-	if err := database.Migrate(t.Context(), pool); err != nil {
-		t.Fatal(err)
+func New(tb testing.TB) *pgxpool.Pool {
+	tb.Helper()
+
+	pool := NewEmpty(tb)
+	if err := database.Migrate(tb.Context(), pool); err != nil {
+		tb.Fatal(err)
 	}
+
 	return pool
 }
 
 // NewEmpty creates an empty database without migrations and drops it when the test ends.
-func NewEmpty(t testing.TB) *pgxpool.Pool {
-	t.Helper()
+func NewEmpty(tb testing.TB) *pgxpool.Pool {
+	tb.Helper()
+
 	serverURL := os.Getenv(envVar)
 	if serverURL == "" {
 		if os.Getenv("CI") != "" {
-			t.Fatalf("%s must be set in CI", envVar)
+			tb.Fatalf("%s must be set in CI", envVar)
 		}
-		t.Skipf("%s is not set; run `npm run db:up --workspace @lambda/api`", envVar)
+
+		tb.Skipf("%s is not set; run `npm run db:up --workspace @lambda/api`", envVar)
 	}
-	ctx := t.Context()
+
+	ctx := tb.Context()
+
 	admin, err := pgx.Connect(ctx, serverURL)
 	if err != nil {
-		t.Fatalf("connect to %s: %v", envVar, err)
+		tb.Fatalf("connect to %s: %v", envVar, err)
 	}
-	name := "lambda_test_" + randomSuffix(t)
+
+	name := "lambda_test_" + randomSuffix(tb)
 	if _, err := admin.Exec(ctx, "CREATE DATABASE "+name); err != nil {
 		_ = admin.Close(context.Background())
-		t.Fatalf("create test database: %v", err)
+
+		tb.Fatalf("create test database: %v", err)
 	}
-	t.Cleanup(func() {
+
+	tb.Cleanup(func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		defer func() { _ = admin.Close(ctx) }()
+
 		if _, err := admin.Exec(ctx, "DROP DATABASE IF EXISTS "+name+" WITH (FORCE)"); err != nil {
-			t.Errorf("drop test database: %v", err)
+			tb.Errorf("drop test database: %v", err)
 		}
 	})
+
 	databaseURL, err := url.Parse(serverURL)
 	if err != nil {
-		t.Fatalf("parse %s: %v", envVar, err)
+		tb.Fatalf("parse %s: %v", envVar, err)
 	}
+
 	databaseURL.Path = "/" + name
+
 	pool, err := database.Open(ctx, databaseURL.String())
 	if err != nil {
-		t.Fatal(err)
+		tb.Fatal(err)
 	}
-	t.Cleanup(pool.Close)
+
+	tb.Cleanup(pool.Close)
+
 	return pool
 }
 
-func randomSuffix(t testing.TB) string {
+func randomSuffix(tb testing.TB) string {
+	tb.Helper()
+
 	bytes := make([]byte, 6)
 	if _, err := rand.Read(bytes); err != nil {
-		t.Fatal(err)
+		tb.Fatal(err)
 	}
+
 	return hex.EncodeToString(bytes)
 }

@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
-import { auth } from "@clerk/nextjs/server";
+import { withAuth } from "@workos-inc/authkit-nextjs";
 import { AppShell } from "@/modules/shell/ui/components/app-shell";
 import { MarketingChrome } from "@/modules/shell/ui/components/marketing-chrome";
 import { makeQueryClient } from "@/lib/query-client";
@@ -22,9 +22,9 @@ interface Props {
  * @returns {Promise<JSX.Element>} The rendered shell for the current viewer.
  */
 const Layout = async ({ children }: Props) => {
-	const { userId } = await auth();
+	const { user } = await withAuth();
 
-	if (!userId) {
+	if (!user) {
 		return <MarketingChrome>{children}</MarketingChrome>;
 	}
 

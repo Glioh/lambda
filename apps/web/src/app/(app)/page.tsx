@@ -1,4 +1,4 @@
-import { auth } from "@clerk/nextjs/server";
+import { withAuth } from "@workos-inc/authkit-nextjs";
 import { NewChatView } from "@/modules/home/ui/views/new-chat-view";
 import { MarketingHome } from "@/modules/marketing/ui/views/marketing-home";
 
@@ -8,9 +8,9 @@ import { MarketingHome } from "@/modules/marketing/ui/views/marketing-home";
  * @returns {Promise<JSX.Element>} The rendered home screen.
  */
 const Page = async () => {
-	const { userId } = await auth();
+	const { user } = await withAuth();
 
-	return userId ? <NewChatView /> : <MarketingHome />;
+	return user ? <NewChatView /> : <MarketingHome />;
 };
 
 export default Page;

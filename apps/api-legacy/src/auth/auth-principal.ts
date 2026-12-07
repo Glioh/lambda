@@ -12,7 +12,7 @@ export type PrincipalResolver = (
 ) => AuthPrincipal | null | Promise<AuthPrincipal | null>;
 
 /**
- * Transitional Clerk-era resolver for request-scoped plan entitlement.
+ * Transitional resolver for request-scoped plan entitlement.
  * Keeps provider-specific checks out of AuthPrincipal and application services.
  * Replace with Lambda-owned entitlement resolution once canonical users and
  * subscription state belong to the application.

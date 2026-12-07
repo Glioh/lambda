@@ -1,29 +1,141 @@
 version: "2"
 
-# Dependency policy from ARCHITECTURE.md §9. Nested internal/ packages already stop other
-# packages from importing a domain's generated queries; these rules cover what Go cannot.
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
+
+# Static analysis and architectural enforcement
 linters:
+  default: standard
   enable:
     - depguard
+    - forbidigo
+    - nolintlint
+    - containedctx
+    - gochecknoinits
+    - gochecknoglobals
+    - errorlint
+    - bodyclose
+    - contextcheck
+    - rowserrcheck
+    - sqlclosecheck
+    - nilerr
+    - nilnesserr
+    - revive
+    - gocritic
+    - whitespace
+    - wsl_v5
+    - gocognit
+    - nestif
+    - nakedret
+    - gosec
+    - sloglint
+    - modernize
+    - thelper
+    - usetesting
+    - testableexamples
+
   settings:
+    sloglint:
+      no-mixed-args: true
+      kv-only: true
+      no-global: all
+      context: scope
+      static-msg: true
+      key-naming-case: snake
+    gosec:
+      severity: low
+      confidence: low
+      config:
+        global:
+          nosec: true
+    nakedret:
+      max-func-lines: 0
+    nestif:
+      min-complexity: 5
+    gocognit:
+      min-complexity: 20
+    wsl_v5:
+      default: default
+      allow-first-in-block: true
+      allow-whole-block: false
+      branch-max-lines: 2
+      case-max-lines: 0
+      cuddle-max-statements: 2
+    gocritic:
+      enabled-checks:
+        - commentedOutCode
+        - commentedOutImport
+        - docStub
+        - unnecessaryBlock
+        - emptyStringTest
+        - boolExprSimplify
+        - deferInLoop
+        - returnAfterHttpError
+        - exposedSyncMutex
+        - sloppyReassign
+        - redundantSprint
+    revive:
+      enable-all-rules: false
+      enable-default-rules: false
+      rules:
+        - name: context-as-argument
+        - name: context-keys-type
+        - name: early-return
+        - name: indent-error-flow
+        - name: superfluous-else
+        - name: var-naming
+        - name: receiver-naming
+        - name: error-naming
+        - name: error-return
+        - name: error-strings
+        - name: empty-block
+        - name: unnecessary-stmt
+        - name: unused-parameter
+        - name: unused-receiver
+        - name: redefines-builtin-id
+        - name: exported
+        - name: dot-imports
+        - name: redundant-import-alias
+    rowserrcheck:
+      packages:
+        - github.com/jackc/pgx/v5
+    nolintlint:
+      allow-unused: false
+      require-explanation: true
+      require-specific: true
+    forbidigo:
+      analyze-types: true
+      exclude-godoc-examples: true
+      forbid:
+        - pattern: "^print(ln)?$"
+          msg: Use structured logging with log/slog.
+
+        - pattern: '^fmt\.Print(f|ln)?$'
+          msg: Use structured logging instead of print statements.
+
+        - pattern: '^log\.(Print|Fatal|Panic)(f|ln)?$'
+          msg: Use structured logging with log/slog and explicit error handling.
+
+        - pattern: '^os\.(Getenv|LookupEnv|Environ|ExpandEnv)$'
+          msg: Read environment variables through internal/config.
+
+        - pattern: '^os\.Exit$'
+          msg: Process termination belongs in command entry points.
     depguard:
       rules:
+        # HTTP transport must delegate to application domains.
         http-transport:
           files:
             - "**/internal/httpapi/**"
           deny:
             - pkg: github.com/jackc/pgx
-              desc: HTTP handlers call domain services; they never query PostgreSQL.
+              desc: HTTP handlers must use domain services instead of querying PostgreSQL.
             - pkg: github.com/Glioh/lambda/apps/api/internal/database
-              desc: HTTP handlers call domain services; they never query PostgreSQL.
-            - pkg: github.com/openai/openai-go
-              desc: Provider SDKs belong in their internal/ai adapter.
-            - pkg: github.com/anthropics/anthropic-sdk-go
-              desc: Provider SDKs belong in their internal/ai adapter.
-            - pkg: github.com/aws/aws-sdk-go-v2
-              desc: Object storage SDKs belong in internal/storage adapters.
-            - pkg: github.com/workos/workos-go
-              desc: Identity provider SDKs belong in internal/auth adapters.
+              desc: HTTP handlers must use domain services instead of accessing the database directly.
+
+        # Application domains must remain independent of HTTP transport.
         domains:
           files:
             - "**/internal/attachment/**"
@@ -33,17 +145,11 @@ linters:
             - "**/internal/user/**"
           deny:
             - pkg: github.com/Glioh/lambda/apps/api/internal/httpapi
-              desc: Domains never depend on HTTP transport.
+              desc: Application domains must not depend on HTTP transport.
             - pkg: github.com/danielgtaylor/huma
-              desc: Domains never depend on HTTP transport.
-            - pkg: github.com/openai/openai-go
-              desc: Domains use internal/ai, not provider SDKs.
-            - pkg: github.com/anthropics/anthropic-sdk-go
-              desc: Domains use internal/ai, not provider SDKs.
-            - pkg: github.com/aws/aws-sdk-go-v2
-              desc: Domains use internal/storage, not storage SDKs.
-            - pkg: github.com/workos/workos-go
-              desc: Domains use internal/auth, not identity provider SDKs.
+              desc: Application domains must remain independent of HTTP frameworks.
+
+        # Infrastructure must not depend on application domains.
         infrastructure:
           files:
             - "**/internal/ai/**"
@@ -64,3 +170,101 @@ linters:
               desc: Infrastructure never imports application domains.
             - pkg: github.com/Glioh/lambda/apps/api/internal/httpapi
               desc: Infrastructure never imports HTTP transport.
+
+        # External SDKs are private to their owning adapters.
+        openai-sdk:
+          files:
+            - "$all"
+            - "!**/internal/ai/openai/**"
+          deny:
+            - pkg: github.com/openai/openai-go
+              desc: OpenAI SDK imports belong in internal/ai/openai.
+
+        anthropic-sdk:
+          files:
+            - "$all"
+            - "!**/internal/ai/anthropic/**"
+          deny:
+            - pkg: github.com/anthropics/anthropic-sdk-go
+              desc: Anthropic SDK imports belong in internal/ai/anthropic.
+
+        aws-sdk:
+          files:
+            - "$all"
+            - "!**/internal/storage/s3/**"
+          deny:
+            - pkg: github.com/aws/aws-sdk-go-v2
+              desc: AWS SDK imports belong in internal/storage/s3.
+
+        workos-sdk:
+          files:
+            - "$all"
+            - "!**/internal/auth/workos/**"
+          deny:
+            - pkg: github.com/workos/workos-go
+              desc: WorkOS SDK imports belong in internal/auth/workos.
+  exclusions:
+    generated: strict
+    rules:
+      # Test functions are exempt from cognitive complexity limits.
+      - path: '_test\.go$'
+        linters:
+          - gocognit
+
+      # Environment access is permitted in configuration,
+      # command entry points, and test infrastructure.
+      - path: "^(cmd/|internal/config/|internal/database/databasetest/)"
+        linters:
+          - forbidigo
+        text: "Read environment variables through internal/config"
+
+      - path: '_test\.go$'
+        linters:
+          - forbidigo
+        text: "Read environment variables through internal/config"
+
+      # Command entry points own process termination.
+      - path: "^cmd/"
+        linters:
+          - forbidigo
+        text: "Process termination belongs in command entry points"
+
+      # CLI commands may print directly to the terminal.
+      - path: "^cmd/"
+        linters:
+          - forbidigo
+        text: "Use structured logging instead of print statements"
+
+# Source code formatting and readability
+formatters:
+  enable:
+    - gofumpt
+    - goimports
+    - gci
+    - golines
+
+  settings:
+    gofumpt:
+      module-path: github.com/Glioh/lambda/apps/api
+      extra:
+        group-params: true
+        clothe-returns: true
+        balance-calls: true
+
+    goimports:
+      local-prefixes:
+        - github.com/Glioh/lambda/apps/api
+
+    gci:
+      sections:
+        - standard
+        - default
+        - prefix(github.com/Glioh/lambda/apps/api)
+
+    golines:
+      max-len: 120
+      shorten-comments: false
+      reformat-tags: false
+
+  exclusions:
+    generated: strict

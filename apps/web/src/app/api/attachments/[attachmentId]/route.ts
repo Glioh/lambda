@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/db";
-import { auth } from "@clerk/nextjs/server";
+import { withAuth } from "@workos-inc/authkit-nextjs";
 
 /**
  * Serves an attachment's bytes.
@@ -17,12 +17,13 @@ export async function GET(
 	_request: Request,
 	{ params }: { params: Promise<{ attachmentId: string }> },
 ) {
-	const { userId } = await auth();
+	const { user } = await withAuth();
 
-	if (!userId) {
+	if (!user) {
 		return new Response("Not authenticated", { status: 401 });
 	}
 
+	const userId = user.id;
 	const { attachmentId } = await params;
 
 	// Ownership is enforced through the relation chain, so one query answers

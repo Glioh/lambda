@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type Plan string
@@ -71,9 +72,11 @@ func AllPlanValues() []Plan {
 }
 
 type User struct {
-	ID           uuid.UUID
-	WorkosUserID string
-	Plan         Plan
-	CreatedAt    time.Time
-	UpdatedAt    time.Time
+	ID                       uuid.UUID
+	WorkosUserID             string
+	Plan                     Plan
+	CreatedAt                time.Time
+	UpdatedAt                time.Time
+	WorkosExternalIDSyncedAt pgtype.Timestamptz
+	WorkosExternalIDConflict pgtype.Text
 }

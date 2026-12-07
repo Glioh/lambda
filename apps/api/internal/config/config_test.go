@@ -6,13 +6,20 @@ import (
 )
 
 func TestLoad(t *testing.T) {
+	// required holds valid values for the variables Load requires. A case unsets one by
+	// mapping it to "".
+	required := map[string]string{
+		"DATABASE_URL":     "postgresql://localhost/lambda",
+		"WORKOS_CLIENT_ID": "client_test",
+		"WORKOS_API_KEY":   "sk_test_placeholder",
+	}
+
 	for _, tt := range []struct {
-		name       string
-		env        map[string]string
-		address    string
-		level      slog.Level
-		invalid    bool
-		noDatabase bool
+		name    string
+		env     map[string]string
+		address string
+		level   slog.Level
+		invalid bool
 	}{
 		{name: "defaults", address: "localhost:4000"},
 		{name: "fallback", env: map[string]string{"HOST": "0.0.0.0", "PORT": "4100", "LOG_LEVEL": "debug"}, address: "0.0.0.0:4100", level: slog.LevelDebug},
@@ -21,21 +28,35 @@ func TestLoad(t *testing.T) {
 		{name: "zero port", env: map[string]string{"API_PORT": "0"}, invalid: true},
 		{name: "negative port", env: map[string]string{"API_PORT": "-1"}, invalid: true},
 		{name: "large port", env: map[string]string{"API_PORT": "65536"}, invalid: true},
-		{name: "missing DATABASE_URL", noDatabase: true, invalid: true},
+		{name: "missing DATABASE_URL", env: map[string]string{"DATABASE_URL": ""}, invalid: true},
+		{name: "missing WORKOS_CLIENT_ID", env: map[string]string{"WORKOS_CLIENT_ID": ""}, invalid: true},
+		{name: "missing WORKOS_API_KEY", env: map[string]string{"WORKOS_API_KEY": ""}, invalid: true},
 		{name: "invalid log level", env: map[string]string{"LOG_LEVEL": "noisy"}, invalid: true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			cfg, err := Load(func(key string) string {
-				if key == "DATABASE_URL" && !tt.noDatabase {
-					return "postgresql://localhost/lambda"
+				if value, ok := tt.env[key]; ok {
+					return value
 				}
-				return tt.env[key]
+
+				return required[key]
 			})
 			if (err != nil) != tt.invalid {
 				t.Fatalf("Load() error = %v, want invalid %v", err, tt.invalid)
 			}
-			if !tt.invalid && (cfg.Address != tt.address || cfg.LogLevel != tt.level || cfg.DatabaseURL == "") {
+
+			if tt.invalid {
+				return
+			}
+
+			if cfg.Address != tt.address || cfg.LogLevel != tt.level {
 				t.Fatalf("Load() = %+v, want address %s and level %s", cfg, tt.address, tt.level)
+			}
+
+			if cfg.DatabaseURL != required["DATABASE_URL"] ||
+				cfg.WorkOSClientID != required["WORKOS_CLIENT_ID"] ||
+				cfg.WorkOSAPIKey != required["WORKOS_API_KEY"] {
+				t.Fatalf("Load() = %+v, want the required values", cfg)
 			}
 		})
 	}

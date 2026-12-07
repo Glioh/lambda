@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { useUser } from "@clerk/nextjs";
+import { useAuth } from "@workos-inc/authkit-nextjs/components";
 import Image from "next/image";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { ProjectForm } from "@/modules/home/ui/components/project-form";
@@ -42,7 +42,7 @@ const subscribeToHourChange = (onChange: () => void): (() => void) => {
  * @returns {JSX.Element} The rendered new-chat view.
  */
 export const NewChatView = () => {
-	const { user, isLoaded } = useUser();
+	const { user, loading } = useAuth();
 	// Read the hour from an external store rather than during render: the server
 	// and the viewer can be in different timezones, so a render-time getHours()
 	// is a hydration mismatch waiting to happen. The server snapshot is a neutral
@@ -65,8 +65,8 @@ export const NewChatView = () => {
 					<div className="mb-8 flex flex-col items-center gap-3">
 						<Image src="/logo.svg" alt="" width={40} height={40} />
 						<h1 className="text-center text-2xl font-semibold md:text-3xl">
-							{/* Wait for Clerk before showing a name, so it doesn't pop in. */}
-							{isLoaded && firstName ? `${greeting}, ${firstName}` : greeting}
+							{/* Wait for the session before showing a name, so it doesn't pop in. */}
+							{!loading && firstName ? `${greeting}, ${firstName}` : greeting}
 						</h1>
 					</div>
 					<ProjectForm />

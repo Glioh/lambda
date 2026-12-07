@@ -3,7 +3,6 @@ package httpapi
 import (
 	"context"
 	"errors"
-	"log/slog"
 	"net/http"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -35,17 +34,22 @@ func (s *Server) protected(api huma.API, op huma.Operation) huma.Operation {
 			_ = huma.WriteErr(api, ctx, http.StatusUnauthorized, "Not authenticated.")
 			return
 		}
+
 		var u user.User
 		if err == nil {
 			u, err = s.users.Provision(ctx.Context(), principal.WorkOSUserID)
 		}
+
 		if err != nil {
-			slog.ErrorContext(ctx.Context(), "Resolving the request User failed", "error", err)
+			s.logger.ErrorContext(ctx.Context(), "Resolving the request User failed", "error", err)
 			_ = huma.WriteErr(api, ctx, http.StatusInternalServerError, "Internal server error.")
+
 			return
 		}
+
 		next(huma.WithValue(ctx, userContextKey{}, u))
 	})
+
 	return op
 }
 
@@ -53,7 +57,11 @@ func (s *Server) protected(api huma.API, op huma.Operation) huma.Operation {
 func requestUser(ctx context.Context) (user.User, error) {
 	u, ok := ctx.Value(userContextKey{}).(user.User)
 	if !ok {
-		return user.User{}, huma.Error500InternalServerError("Internal server error.", errors.New("operation is not protected"))
+		return user.User{}, huma.Error500InternalServerError(
+			"Internal server error.",
+			errors.New("operation is not protected"),
+		)
 	}
+
 	return u, nil
 }

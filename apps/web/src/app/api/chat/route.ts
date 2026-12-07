@@ -1,5 +1,4 @@
 import type { ChatCompletionEvent, ChatCompletionResult, CompleteChatInput, } from "@/modules/chats/server/completion";
-import { auth } from "@clerk/nextjs/server";
 import z from "zod";
 
 export const runtime = "nodejs";
@@ -29,22 +28,23 @@ const encodeStatus = (status: string) =>
 data: ${JSON.stringify({ status })}\n\n`);
 
 export interface ChatRouteDependencies {
-	auth: typeof auth;
+	/** Resolves the signed-in WorkOS user; only user.id is read. */
+	auth: () => Promise<{ user: { id: string } | null }>;
 	completeChat: (input: CompleteChatInput) => Promise<ChatCompletionResult>;
 }
 
 export function createChatPostHandler(overrides: Partial<ChatRouteDependencies> = {}) {
 	const dependencies: ChatRouteDependencies = {
-		auth,
+		auth: async () => (await import("@workos-inc/authkit-nextjs")).withAuth(),
 		completeChat: async (input: CompleteChatInput) =>
 			(await import("@/modules/chats/server/completion")).completeChat(input),
 		...overrides,
 	};
 
 	return async function POST(request: Request) {
-		const { userId } = await dependencies.auth();
+		const { user } = await dependencies.auth();
 
-		if (!userId) {
+		if (!user) {
 			return Response.json({ error: "Not authenticated" }, { status: 401 });
 		}
 
@@ -68,7 +68,7 @@ export function createChatPostHandler(overrides: Partial<ChatRouteDependencies> 
 
 		const { projectId, messageId } = parsedInput.data;
 		const result = await dependencies.completeChat({
-			userId,
+			userId: user.id,
 			projectId,
 			messageId,
 			signal: request.signal,

@@ -7,10 +7,12 @@ package userdb
 
 import (
 	"context"
+
+	"github.com/google/uuid"
 )
 
 const getUserByWorkOSID = `-- name: GetUserByWorkOSID :one
-SELECT id, workos_user_id, plan, created_at, updated_at FROM users
+SELECT id, workos_user_id, plan, created_at, updated_at, workos_external_id_synced_at, workos_external_id_conflict FROM users
 WHERE workos_user_id = $1
 `
 
@@ -23,6 +25,8 @@ func (q *Queries) GetUserByWorkOSID(ctx context.Context, workosUserID string) (U
 		&i.Plan,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.WorkosExternalIDSyncedAt,
+		&i.WorkosExternalIDConflict,
 	)
 	return i, err
 }
@@ -31,7 +35,7 @@ const insertUser = `-- name: InsertUser :one
 INSERT INTO users (workos_user_id)
 VALUES ($1)
 ON CONFLICT (workos_user_id) DO NOTHING
-RETURNING id, workos_user_id, plan, created_at, updated_at
+RETURNING id, workos_user_id, plan, created_at, updated_at, workos_external_id_synced_at, workos_external_id_conflict
 `
 
 // Returns no row when another request created the User first.
@@ -44,6 +48,42 @@ func (q *Queries) InsertUser(ctx context.Context, workosUserID string) (User, er
 		&i.Plan,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.WorkosExternalIDSyncedAt,
+		&i.WorkosExternalIDConflict,
 	)
 	return i, err
+}
+
+const markWorkOSExternalIDSynced = `-- name: MarkWorkOSExternalIDSynced :exec
+UPDATE users
+SET workos_external_id_synced_at = now(), updated_at = now()
+WHERE id = $1
+  AND workos_external_id_synced_at IS NULL
+  AND workos_external_id_conflict IS NULL
+`
+
+// Records that WorkOS confirmed the User's UUID as its external_id. A User already
+// synced or in conflict is left unchanged, so concurrent syncs are harmless.
+func (q *Queries) MarkWorkOSExternalIDSynced(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, markWorkOSExternalIDSynced, id)
+	return err
+}
+
+const recordWorkOSExternalIDConflict = `-- name: RecordWorkOSExternalIDConflict :exec
+UPDATE users
+SET workos_external_id_conflict = $1::text, updated_at = now()
+WHERE id = $2
+  AND workos_external_id_synced_at IS NULL
+  AND workos_external_id_conflict IS NULL
+`
+
+type RecordWorkOSExternalIDConflictParams struct {
+	ExternalID string
+	ID         uuid.UUID
+}
+
+// Records the conflicting external_id WorkOS reported, which stops further syncs.
+func (q *Queries) RecordWorkOSExternalIDConflict(ctx context.Context, arg RecordWorkOSExternalIDConflictParams) error {
+	_, err := q.db.Exec(ctx, recordWorkOSExternalIDConflict, arg.ExternalID, arg.ID)
+	return err
 }

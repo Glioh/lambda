@@ -1,5 +1,4 @@
 import { Button } from "@/components/ui/button";
-import { useAuth } from "@clerk/nextjs";
 import { formatDuration, intervalToDuration } from "date-fns";
 import { CrownIcon } from "lucide-react";
 import Link from "next/link";
@@ -12,10 +11,9 @@ interface Props {
 
 /** Displays remaining generation credits and reset timing. */
 export const Usage = ({ points, msBeforeNext }: Props) => {
-	const { has } = useAuth();
-	const hasProAccess = has?.({ plan: "pro" });
 	const creditLabel = points === 1 ? "message" : "messages";
-	const tierLabel = hasProAccess ? "" : "free ";
+	// Everyone is on the Free plan until the web reads the Plan from /api/usage.
+	const tierLabel = "free ";
 	const [remainingMs, setRemainingMs] = useState(0);
 
 	useEffect(() => {
@@ -59,13 +57,11 @@ export const Usage = ({ points, msBeforeNext }: Props) => {
 					</p>
 					<p className="text-xs text-muted-foreground">Resets in {resetTime}</p>
 				</div>
-				{!hasProAccess && (
-					<Button asChild size="sm" variant="tertiary" className="ml-auto">
-						<Link href="/pricing">
-							<CrownIcon /> Upgrade
-						</Link>
-					</Button>
-				)}
+				<Button asChild size="sm" variant="tertiary" className="ml-auto">
+					<Link href="/pricing">
+						<CrownIcon /> Upgrade
+					</Link>
+				</Button>
 			</div>
 		</div>
 	);
