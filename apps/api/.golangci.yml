@@ -1,1 +1,66 @@
 version: "2"
+
+# Dependency policy from ARCHITECTURE.md §9. Nested internal/ packages already stop other
+# packages from importing a domain's generated queries; these rules cover what Go cannot.
+linters:
+  enable:
+    - depguard
+  settings:
+    depguard:
+      rules:
+        http-transport:
+          files:
+            - "**/internal/httpapi/**"
+          deny:
+            - pkg: github.com/jackc/pgx
+              desc: HTTP handlers call domain services; they never query PostgreSQL.
+            - pkg: github.com/Glioh/lambda/apps/api/internal/database
+              desc: HTTP handlers call domain services; they never query PostgreSQL.
+            - pkg: github.com/openai/openai-go
+              desc: Provider SDKs belong in their internal/ai adapter.
+            - pkg: github.com/anthropics/anthropic-sdk-go
+              desc: Provider SDKs belong in their internal/ai adapter.
+            - pkg: github.com/aws/aws-sdk-go-v2
+              desc: Object storage SDKs belong in internal/storage adapters.
+            - pkg: github.com/workos/workos-go
+              desc: Identity provider SDKs belong in internal/auth adapters.
+        domains:
+          files:
+            - "**/internal/attachment/**"
+            - "**/internal/chat/**"
+            - "**/internal/project/**"
+            - "**/internal/usage/**"
+            - "**/internal/user/**"
+          deny:
+            - pkg: github.com/Glioh/lambda/apps/api/internal/httpapi
+              desc: Domains never depend on HTTP transport.
+            - pkg: github.com/danielgtaylor/huma
+              desc: Domains never depend on HTTP transport.
+            - pkg: github.com/openai/openai-go
+              desc: Domains use internal/ai, not provider SDKs.
+            - pkg: github.com/anthropics/anthropic-sdk-go
+              desc: Domains use internal/ai, not provider SDKs.
+            - pkg: github.com/aws/aws-sdk-go-v2
+              desc: Domains use internal/storage, not storage SDKs.
+            - pkg: github.com/workos/workos-go
+              desc: Domains use internal/auth, not identity provider SDKs.
+        infrastructure:
+          files:
+            - "**/internal/ai/**"
+            - "**/internal/auth/**"
+            - "**/internal/config/**"
+            - "**/internal/database/**"
+            - "**/internal/storage/**"
+          deny:
+            - pkg: github.com/Glioh/lambda/apps/api/internal/attachment
+              desc: Infrastructure never imports application domains.
+            - pkg: github.com/Glioh/lambda/apps/api/internal/chat
+              desc: Infrastructure never imports application domains.
+            - pkg: github.com/Glioh/lambda/apps/api/internal/project
+              desc: Infrastructure never imports application domains.
+            - pkg: github.com/Glioh/lambda/apps/api/internal/usage
+              desc: Infrastructure never imports application domains.
+            - pkg: github.com/Glioh/lambda/apps/api/internal/user
+              desc: Infrastructure never imports application domains.
+            - pkg: github.com/Glioh/lambda/apps/api/internal/httpapi
+              desc: Infrastructure never imports HTTP transport.

@@ -24,6 +24,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check:api-generated
+      - run: npm run check:db --workspace @lambda/api
       - name: Verify generated API output is committed
         run: |
           changes="$(git status --porcelain -- \

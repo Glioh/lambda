@@ -8,9 +8,8 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/Glioh/lambda/apps/api/internal/api"
 	"github.com/Glioh/lambda/apps/api/internal/config"
-	"github.com/Glioh/lambda/apps/api/internal/server"
+	"github.com/Glioh/lambda/apps/api/internal/httpapi"
 )
 
 func main() {
@@ -26,8 +25,8 @@ func main() {
 	defer stop()
 	listener, err := net.Listen("tcp", cfg.Address)
 	if err == nil {
-		handler, _ := api.New()
-		err = server.Serve(ctx, listener, handler, logger)
+		handler, _ := httpapi.NewServer().Routes()
+		err = httpapi.Serve(ctx, listener, handler, logger)
 	}
 	if err != nil {
 		logger.Error("API server failed", "error", err)

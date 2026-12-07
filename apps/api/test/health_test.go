@@ -6,11 +6,11 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/Glioh/lambda/apps/api/internal/api"
+	"github.com/Glioh/lambda/apps/api/internal/httpapi"
 )
 
 func TestHealthAndOpenAPI(t *testing.T) {
-	handler, _ := api.New()
+	handler, _ := httpapi.NewServer().Routes()
 	srv := httptest.NewServer(handler)
 	defer srv.Close()
 	response, err := http.Get(srv.URL + "/api/health")

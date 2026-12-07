@@ -34,24 +34,70 @@ for live reload and loads the root `.env`. `npm run start --workspace @lambda/ap
 runs Go without reload using the process environment. `API_HOST` / `API_PORT` override
 `HOST` / `PORT` (defaults: `localhost:4000`); `LOG_LEVEL` defaults to `info`.
 
+`apps/api/ARCHITECTURE.md` is the canonical guide to package ownership, dependency
+direction, and where new backend code goes. In short:
+
 | Location in `apps/api` | Responsibility |
 | --- | --- |
-| `cmd/api/` | Environment, structured slog logging, signals, and startup |
+| `cmd/api/` | Composition root: configuration, logging, signals, wiring, startup and shutdown |
 | `cmd/openapi/` | Export the registered Huma API without starting a server |
-| `internal/api/` | net/http router, Huma operations, and contracts |
+| `cmd/migrate/` | Apply the goose migrations to `DATABASE_URL` |
+| `internal/httpapi/` | HTTP transport: routes, Huma operations, errors, SSE, graceful shutdown |
+| `internal/<domain>/` | Product behaviour per domain (`user`, `project`, `chat`, `attachment`, `usage`) |
+| `internal/<domain>/internal/<domain>db/` | sqlc-generated queries, private to the domain (do not edit) |
+| `internal/database/` | Pool setup, migration runner, handwritten SQL in `queries/<domain>/` |
 | `internal/config/` | Environment configuration and validation |
-| `internal/server/` | HTTP timeouts and graceful shutdown |
+| `migrations/` | The single goose migration history |
 | `test/` | Black-box HTTP tests |
 
-Go unit tests sit beside their code as `*_test.go`. TypeScript tests stay in each
-workspace's `test/`. Services, repositories, and integrations will be added as their
-migration steps need them. See `CONTEXT.md` and `docs/adr/` for domain and architecture.
+Go tests sit beside their code as `*_test.go`. TypeScript tests stay in each
+workspace's `test/`. See `CONTEXT.md` and `docs/adr/` for domain and decisions.
+
+### Database
+
+Development uses a local PostgreSQL 17 in Docker; there is no hosted database.
+`npm run db:up --workspace @lambda/api` starts it on port 55433 with a persistent volume.
+
+The schema is one set of goose migrations in `apps/api/migrations`. After changing a
+migration or a query, run `npm run generate:db --workspace @lambda/api` to regenerate the
+domain query packages; CI runs `check:db` to reject drift.
+
+Until GO-10 the legacy Fastify API and the web app still use Prisma, whose `db push`
+would drop tables it doesn't know. So the legacy schema lives in a separate database on
+the same server:
+
+| Database | Used by | Configured in |
+| --- | --- | --- |
+| `lambda` | Go API | root `.env` |
+| `lambda_legacy` | Legacy API, Prisma CLI | root `.env.legacy` (overrides `.env`) |
+| `lambda_legacy` | Web app's Prisma (chat route) | `apps/web/.env` |
+
+```sh
+npm run db:up --workspace @lambda/api
+docker exec lambda-api-postgres-1 psql -U lambda -c "CREATE DATABASE lambda_legacy"
+# root .env:        DATABASE_URL="postgresql://lambda:lambda@localhost:55433/lambda"
+# root .env.legacy: DATABASE_URL="postgresql://lambda:lambda@localhost:55433/lambda_legacy"
+# apps/web/.env:    DATABASE_URL="postgresql://lambda:lambda@localhost:55433/lambda_legacy"
+DATABASE_URL=postgresql://lambda:lambda@localhost:55433/lambda npm run db:migrate --workspace @lambda/api
+npx prisma db push --skip-generate   # legacy schema; reads .env.legacy
+```
+
+Database tests create and drop their own database on the server in `TEST_DATABASE_URL`;
+they skip when it is unset locally and fail when it is unset in CI:
+
+```sh
+TEST_DATABASE_URL=postgresql://lambda:lambda@localhost:55433/lambda npm test --workspace @lambda/api
+```
+
+### Generated API client
 
 `npm run generate:api` exports Go's code-first Huma OpenAPI, validates it with Redocly,
 and generates Kubb output in `packages/api-client/src/generated-go`. It also maintains
 the legacy OpenAPI and client in `src/generated`, which the web app continues to use
 until GO-10. `npm run check:api-generated` checks generation and client compatibility;
 CI rejects uncommitted generated output for both APIs.
+
+### Checks
 
 Run `npm run format`, `npm run format:check`, `npm run lint`, `npm run typecheck`, and
 `npm test` from the root. These cover TypeScript and Go: Prettier/gofmt,

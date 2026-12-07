@@ -12,8 +12,9 @@ Chats contain Messages and may branch into other Chats.
 A user-owned workspace containing Chats and project-level artifacts.
 
 Use: `Project Workspace`
-Avoid using `Project` when referring to the product/domain concept unless referring
-to the current legacy database/code identifier.
+Avoid using `Project` when referring to the product/domain concept in prose. In code,
+`project` is the accepted short name: the Go package `project`, `/api/projects` routes,
+and generated identifiers. The database table is `project_workspaces`.
 
 ### Chat
 
@@ -110,7 +111,9 @@ isolation, and deletion rules live in ADR 0001.
 
 ## Architecture
 
-`apps/web` (Next.js) calls `apps/api` (Go) over HTTP/SSE. Inside the API, services own
-behavior, repositories own persistence, and integrations own external providers. The
+`apps/web` (Next.js) calls `apps/api` (Go) over HTTP/SSE. The API is a domain-oriented
+modular monolith: `httpapi` owns transport; domain packages (`user`, `project`, `chat`,
+`attachment`, `usage`) own behavior and their private sqlc queries; `ai`, `storage`, and
+`auth` own external providers. `apps/api/ARCHITECTURE.md` is the placement guide. The
 backend is mid-rewrite from Fastify to Go; see the ADRs in `docs/adr/`, which win over
 this file and over legacy file placement.

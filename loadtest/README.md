@@ -27,7 +27,7 @@ From the repo root, with Docker running:
 
 ```bash
 npm run db:up --workspace @lambda/loadtest     # Postgres container
-npm run db:setup --workspace @lambda/loadtest  # migrations + pg_stat_statements
+npm run db:setup --workspace @lambda/loadtest  # legacy schema + pg_stat_statements
 npm run seed --workspace @lambda/loadtest      # 500 Users by default (SEED_USERS=...)
 npm run servers --workspace @lambda/loadtest   # mock LLM :4200, API :4000, chat :4100 (Ctrl+C stops all)
 ```

@@ -38,6 +38,27 @@ Before reporting completion of an implementation task, run:
 
 If formatting fails, run `npm run format` and re-run the checks.
 
+## Go backend architecture
+
+Read `apps/api/ARCHITECTURE.md` before modifying the Go backend. It is the canonical package
+ownership and feature placement guide.
+
+- HTTP handlers: `apps/api/internal/httpapi/<domain>.go` or `<domain>_<capability>.go`.
+- Product behavior: the owning domain package; chat owns Messages, completion policy and
+  title generation; project stores the name. Attachment is a separate domain.
+- Handwritten SQL: `internal/database/queries/<domain>/`; generated sqlc:
+  `internal/<domain>/internal/<domain>db/`. Never edit generated code or bypass another
+  domain's persistence invariants. Regenerate with `npm run generate:db --workspace @lambda/api`.
+- Wire external adapters and services in `cmd/api`. Use explicit dependencies and keep
+  request state local.
+- Share a transaction across participating domains when atomicity is necessary. No
+  long-lived transactions across inference or streams.
+- Extend existing files by default. Justify new packages, avoid speculative abstractions,
+  and update the architecture ownership map when a convention changes.
+- Colocate tests. Database tests need `TEST_DATABASE_URL` (start one with
+  `npm run db:up --workspace @lambda/api`); CI also runs `go test -race`. Report actual
+  results, blockers and deviations.
+
 ## Agent skills
 
 ### Issue tracker

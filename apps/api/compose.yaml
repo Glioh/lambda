@@ -1,0 +1,22 @@
+name: lambda-api
+
+# Local PostgreSQL for the Go API's development database and database tests.
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: lambda
+      POSTGRES_PASSWORD: lambda
+      POSTGRES_DB: lambda
+    ports:
+      - "55433:5432"
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lambda -d lambda"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  postgres:

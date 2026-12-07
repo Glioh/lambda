@@ -10,6 +10,12 @@
 		"format:check": "node ../../scripts/check-gofmt.mjs",
 		"lint": "go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0 run ./...",
 		"typecheck": "go vet ./... && go build ./...",
-		"test": "go test ./..."
+		"test": "go test ./...",
+		"test:race": "go test -race ./...",
+		"generate:db": "go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1 generate",
+		"check:db": "go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1 diff",
+		"db:up": "docker compose -f compose.yaml up -d --wait",
+		"db:down": "docker compose -f compose.yaml down",
+		"db:migrate": "go run ./cmd/migrate"
 	}
 }
