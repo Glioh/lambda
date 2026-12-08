@@ -34,3 +34,13 @@ to the model as base64. Accepted types narrow to WebP, PNG, and JPEG.
 - Orphaned objects (failed deletes, never-sent pending uploads) are removed by the
   temporary sweep recorded in ADR 0004 until a job queue exists.
 - The Go S3 client must use region `auto` and `WhenRequired` checksum settings for R2.
+
+### Finalization safety
+
+A presigned PUT can be reused until it expires. Keeping that key after validation would
+allow replacement with unvalidated bytes. Pending keys therefore retain the required
+`u/{userId}/{attachmentId}` shape, while finalization publishes the exact validated bytes
+to a fresh `u/{userId}/{attachmentId}/ready/{attemptId}` key. Each concurrent attempt has
+its own key and only one conditional database update wins. Losing copies and staging
+objects are deleted best-effort and covered by the orphan sweep. Upload bytes still travel
+directly from the browser to R2; the API reads them only for validation and inference.

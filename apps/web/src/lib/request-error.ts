@@ -13,12 +13,16 @@ export function getRequestErrorDetails(error: unknown): RequestErrorDetails {
 	};
 	const data =
 		responseError.data && typeof responseError.data === "object"
-			? (responseError.data as { code?: unknown; message?: unknown })
+			? (responseError.data as { code?: unknown; message?: unknown; detail?: unknown })
 			: undefined;
 
 	return {
 		message:
-			typeof data?.message === "string" ? data.message : error.message || "API request failed.",
+			typeof data?.detail === "string"
+				? data.detail
+				: typeof data?.message === "string"
+					? data.message
+					: error.message || "API request failed.",
 		status: typeof responseError.status === "number" ? responseError.status : undefined,
 		code: typeof data?.code === "string" ? data.code : undefined,
 	};

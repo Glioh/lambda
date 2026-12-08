@@ -166,6 +166,22 @@ func (q *Queries) ListProjectWorkspaces(ctx context.Context, arg ListProjectWork
 	return items, nil
 }
 
+const lockProjectForDeletion = `-- name: LockProjectForDeletion :one
+SELECT id FROM project_workspaces WHERE id=$1 AND user_id=$2 FOR UPDATE
+`
+
+type LockProjectForDeletionParams struct {
+	ID     uuid.UUID
+	UserID uuid.UUID
+}
+
+func (q *Queries) LockProjectForDeletion(ctx context.Context, arg LockProjectForDeletionParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, lockProjectForDeletion, arg.ID, arg.UserID)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const renameProjectWorkspace = `-- name: RenameProjectWorkspace :execrows
 UPDATE project_workspaces
 SET name = $1, name_source = 'user', updated_at = greatest(updated_at, clock_timestamp())

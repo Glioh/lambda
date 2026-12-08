@@ -11,7 +11,7 @@ import { SidebarTrigger } from "@/components/ui/sidebar";
 import { UserControl } from "@/components/user-control";
 import { DeleteChatDialog } from "@/modules/shell/ui/components/delete-chat-dialog";
 import { RenameChatDialog } from "@/modules/shell/ui/components/rename-chat-dialog";
-import { getProjectQueryOptions } from "@lambda/api-client/query";
+import { getProjectQueryOptions } from "@lambda/api-client/go/query";
 
 interface Props {
 	projectId: string;
@@ -53,7 +53,6 @@ export const ChatHeader = ({ projectId }: Props) => {
 				</DropdownMenuTrigger>
 				<DropdownMenuContent side="bottom" align="start" className="w-44">
 					<DropdownMenuItem
-						disabled={!project.titleFinalized}
 						onSelect={event => {
 							event.preventDefault();
 							setRenameOpen(true);

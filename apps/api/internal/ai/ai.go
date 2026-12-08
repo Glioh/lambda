@@ -22,6 +22,8 @@ const (
 type Message struct {
 	Role    Role
 	Content string
+	// Images contains model-only data URLs, never public read capabilities.
+	Images []string
 }
 
 // Request is the input for one response.

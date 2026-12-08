@@ -729,7 +729,7 @@ func TestOnlyCommitChangeSpendsCreditsAndWritesHistory(t *testing.T) {
 	allowed := map[string][]string{
 		"ChargeTx":             {"Service.commitChange"},
 		"StartGeneration":      {"Service.commitChange"},
-		"AppendMessage":        {"appendPrompt.apply"},
+		"AppendMessage":        {"appendPrompt.apply", "Completion.save"},
 		"UpdateMessageContent": {"editPrompt.apply"},
 		"TruncateMessages":     {"editPrompt.apply", "answerAgain.apply"},
 		"HoldTx":               {"Service.changeHistory"},

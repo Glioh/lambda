@@ -1,6 +1,6 @@
 root = "."
 tmp_dir = ".tmp"
-env_files = ["../../.env"]
+env_files = ["../../.env", ".env"]
 
 [build]
 cmd = "go build -o ./.tmp/api.exe ./cmd/api"

@@ -34,8 +34,8 @@ any new operation touching these rows must keep it. `chat.changeHistory` owns st
 and 6: an operation passes it a plan that validates under the Chat lock with read-only
 access and returns one change. `chat.commitChange` then spends exactly one Credit, applies
 the change and starts the generation (steps 4 and 5); `Start` calls it on its uncommitted
-Chat. A test in `internal/chat` fails if anything else charges, writes Messages, holds or
-touches the Workspace.
+Chat. A test in `internal/chat` fails if anything else charges, writes prompt Messages, holds or
+touches the Workspace. `Completion.save` alone writes terminal answers and checkpoints.
 
 | #   | Lock                                           | Taken by                            | Waits only for                                       |
 | --- | ---------------------------------------------- | ----------------------------------- | ---------------------------------------------------- |
@@ -224,3 +224,72 @@ implementations or shims. Reject by default, unless evidence shows real benefit:
 repositories, one interface per struct, speculative packages, DI frameworks or service
 locators, provider registries before a second provider, CQRS or event sourcing, internal gRPC
 or network services between domains, speculative queues, and premature Rust extraction.
+
+## Completion delivery
+
+Start/send/edit/retry pay for a generation. `POST /api/chats/{chatId}/completions`
+claims it before SSE headers; duplicates receive 409. Claiming is durable across replicas.
+A process crash after claiming requires the User to use retry, which spends a new Credit.
+There are no provider retries and no refunds for provider failures, timeouts or cancellation.
+A provider failure or timeout saves the partial answer, or an ERROR Message if no text arrived.
+A disconnect saves only a nonempty partial. Message completion_status persists complete,
+cancelled, timeout, provider_error, context_error or attachment_error independently of its
+result/error type. Persistence has a separate five-second deadline, retries complete
+transactions only for transient failures, and uses capped exponential backoff with jitter.
+A unique Message generation_id reconciles lost COMMIT acknowledgements without repeating
+inference, checkpoints or Credit charges. Every save attempt reauthorizes under the Chat
+lock; deleted or superseded generations are discarded. A failed save retains the consumed
+claim; explicit paid retry remains available. No execution lock spans inference.
+The stream emits structured persistence_unconfirmed errors before [DONE]; clients preserve
+the delivered answer for copying until persistence can be established. [DONE] terminates
+transport and does not imply a successful save. There is no restart recovery before a durable
+result store exists.
+
+Title inference runs concurrently with generation, uses its existing ten-second deadline
+and conditional default-name update, and is joined before [DONE]. Request cancellation
+cancels both tasks. Title failure is nonfatal and never overwrites a manual rename.
+
+Image retrieval (ten seconds), compaction (fifteen seconds), and provider inference share
+the configured generation deadline; provider silence is bounded to twenty seconds between
+text tokens, including the first. Failed compaction retains the previous checkpoint and
+all unsummarized history; context exceeding the 3200-token input estimate fails explicitly.
+Retrieval failures never silently remove requested images. Persistence uses its own context.
+A superseded or deleted Chat discards its old answer and checkpoint atomically.
+
+Checkpoints are SUMMARY Messages appended with the terminal answer and record the last
+summarized Message position, so ordering never depends on timestamps. Edit/retry truncation
+invalidates checkpoints whose coverage includes changed or removed Messages, in the same transaction. Unaffected checkpoints remain reusable even when appended after the truncation boundary. Context uses the latest checkpoint and later RESULT Messages.
+
+The web streams from Go through authenticated resource rewrites. Start/send/edit/retry use
+the generated Go client with idempotency keys; completion 409 means already claimed and never
+causes an automatic paid mutation. GO-09 delivers ready inline image payloads from R2.
+Inference, context construction and persistence remain separate functions in chat, with no
+queue or speculative workflow interface. These execution invariants are the behavioral
+contract for the future custom Rust workflow runtime, not an implementation of it.
+
+## Attachment lifecycle
+
+`attachment.Service` owns upload issuance, decoding, ownership, association and cleanup.
+`storage/s3` owns R2 protocol and signing; only that adapter imports the AWS SDK.
+Pending uploads use `u/{userId}/{attachmentId}` and a five-minute PUT capability with
+signed Content-Type, Content-Length and `Cache-Control: private, immutable` headers.
+Finalization fully decodes PNG/JPEG/WebP, rejects trailing payloads and excessive dimensions,
+and writes the validated bytes to `u/{userId}/{attachmentId}/ready/{attemptId}`.
+Each attempt has a unique key so neither a reused PUT URL nor a racing finalization can
+replace a ready image. No image bytes enter PostgreSQL or an API upload request.
+
+Issuance is serialized by a database counter: at most 30 URLs per clock hour and 20 pending
+Attachments per User. A Message may link at most four ready, owned, unused Attachments,
+with a combined size of 3 MiB. Linking runs inside the paid history transaction; failure
+rolls back the Message, associations and Credit. Attachment row locks are taken in UUID
+order after the Credit lock. Edit preserves the prompt's Attachments and truncates later
+ones; retry and Workspace deletion collect keys before deletion and clean up after commit.
+
+The temporary hourly sweep expires unattached metadata after 24 hours and removes only
+Lambda-shaped orphan keys older than 24 hours. Recent objects are never swept, protecting
+in-flight promotion and upload capabilities. Its goroutine is cancelled and joined before
+the database pool closes. Replace this sweep with retryable jobs when a queue is introduced.
+Model image reads are authorized, bounded and parallel (at most four images), with omitted
+images represented as text markers. Provider requests contain base64 data URLs, never R2
+read capabilities. Owner read URLs are stable per UTC hour and expire two hours after the
+hour starts. Responses containing those capabilities are private and not API-cacheable.

@@ -125,5 +125,31 @@ func (s *Server) Routes() (http.Handler, huma.API) {
 		Errors:      []int{http.StatusBadRequest, http.StatusNotFound, http.StatusConflict, http.StatusTooManyRequests},
 	}), s.retryMessage)
 
+	huma.Register(
+		api,
+		s.protected(
+			api,
+			huma.Operation{
+				OperationID: "completeChat",
+				Responses: map[string]*huma.Response{
+					"200": {
+						Description: "SSE: status (thinking/compacting), token, error and [DONE] frames",
+						Content: map[string]*huma.MediaType{
+							"text/event-stream": {Schema: &huma.Schema{Type: "string"}},
+						},
+					},
+				},
+				Method:  http.MethodPost,
+				Path:    "/api/chats/{chatId}/completions",
+				Summary: "Stream the Chat's paid generation",
+				Tags:    []string{"messages"},
+				Errors:  []int{404, 409, 503},
+			},
+		),
+		s.completeChat,
+	)
+
+	s.attachmentRoutes(api)
+
 	return mux, api
 }

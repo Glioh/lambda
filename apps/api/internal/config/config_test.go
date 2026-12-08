@@ -62,3 +62,15 @@ func TestLoad(t *testing.T) {
 		})
 	}
 }
+
+func TestDuration(t *testing.T) {
+	for _, value := range []string{"1", "600000", "0", "-1", "600001", "garbage"} {
+		t.Run(value, func(t *testing.T) {
+			_, err := duration(func(string) string { return value }, "CHAT_TIMEOUT_MS", 45000)
+			valid := value == "1" || value == "600000"
+			if (err == nil) != valid {
+				t.Fatalf("duration(%q): %v", value, err)
+			}
+		})
+	}
+}

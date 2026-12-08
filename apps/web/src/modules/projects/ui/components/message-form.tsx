@@ -3,7 +3,7 @@
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import z from "zod";
-import { streamChatCompletion } from "@/lib/chat-stream";
+import { uploadImages } from "@/modules/attachments/lib/upload-images";
 import { cn } from "@/lib/utils";
 import React from "react";
 import { Form, FormField } from "@/components/ui/form";
@@ -11,7 +11,7 @@ import TextareaAutosize from "react-textarea-autosize";
 import { ArrowUpIcon, Loader2Icon, SquareIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createMessageMutationOptions, getUsageQueryKey, getUsageQueryOptions, listMessagesQueryKey, listProjectsQueryKey, } from "@lambda/api-client/query";
+import { sendMessageMutationOptions, getUsageQueryKey, getUsageQueryOptions, listProjectsQueryKey, } from "@lambda/api-client/go/query";
 import { getRequestErrorDetails } from "@/lib/request-error";
 import { toast } from "sonner";
 import { Usage } from "./usage";
@@ -21,22 +21,10 @@ import { AttachmentButton } from "@/modules/attachments/ui/components/attachment
 import { AttachmentStrip } from "@/modules/attachments/ui/components/attachment-strip";
 
 interface Props {
-	projectId: string;
-	/** True while a response is streaming; swaps submit for a stop button. */
+	chatId: string;
 	isStreaming?: boolean;
-	onChatStreamStart?: () => void;
-	onChatStreamStatus?: (status: string) => void;
-	onChatStreamToken?: (token: string) => void;
-	onChatStreamEnd?: () => void;
-	onChatStreamError?: (message: string) => void;
-	/** Called when the user stops generation, with whatever streamed so far. */
-	onChatStreamStopped?: () => void;
-	/**
-	 * Also invoked on stop. The container owns a second stream (the one started
-	 * automatically when you arrive with an unanswered message), and the stop
-	 * button has to reach that one too. Whichever isn't running no-ops.
-	 */
-	onStopRequested?: () => void;
+	onStopRequested: () => void;
+	onMessageSent: () => void;
 }
 
 const formSchema = z.object({
@@ -51,20 +39,10 @@ const formSchema = z.object({
  * @param {Props} props - The message form props.
  * @returns {JSX.Element} The rendered message composer.
  */
-export const MessageForm = ({
-	projectId,
-	isStreaming,
-	onChatStreamStart,
-	onChatStreamStatus,
-	onChatStreamToken,
-	onChatStreamEnd,
-	onChatStreamError,
-	onChatStreamStopped,
-	onStopRequested,
-}: Props) => {
+export const MessageForm = ({ chatId, isStreaming, onStopRequested, onMessageSent }: Props) => {
 	const queryClient = useQueryClient();
 	const router = useRouter();
-	const abortControllerRef = React.useRef<AbortController | null>(null);
+
 	const {
 		attachments,
 		isPreparing,
@@ -74,12 +52,7 @@ export const MessageForm = ({
 		toInput: attachmentsToInput,
 	} = useAttachments();
 
-	/** Aborts the in-flight response; the server keeps whatever already streamed. */
-	const stopStreaming = React.useCallback(() => {
-		abortControllerRef.current?.abort();
-		abortControllerRef.current = null;
-		onStopRequested?.();
-	}, [onStopRequested]);
+	const stopStreaming = onStopRequested;
 
 	const { data: usageResponse } = useQuery(getUsageQueryOptions());
 	const usage = usageResponse;
@@ -91,124 +64,41 @@ export const MessageForm = ({
 		},
 	});
 
-	// Callbacks are supplied per-call in `onSubmit` rather than here: this options
-	// object is built during render, and a callback closing over the abort ref
-	// would count as reading a ref during render.
 	// useWatch rather than form.watch(): a real hook subscription, which keeps
 	// the component memoizable instead of opting it out of the compiler.
 	const watchedValue = useWatch({ control: form.control, name: "value" });
 
-	const createMessage = useMutation(createMessageMutationOptions());
+	const createMessage = useMutation(sendMessageMutationOptions());
 
-	/**
-	 * Starts the chat stream and forwards incoming tokens to the parent.
-	 * @param {string} messageId - Exact persisted user Message to complete.
-	 * @returns {Promise<void>} A promise that resolves when streaming ends.
-	 */
-	const streamChatResponse = async (messageId: string) => {
-		onChatStreamStart?.();
-
-		const controller = new AbortController();
-		abortControllerRef.current = controller;
-
+	const [isUploading, setIsUploading] = React.useState(false);
+	const onSubmit = async (values: z.infer<typeof formSchema>) => {
+		setIsUploading(true);
 		try {
-			const { stopped } = await streamChatCompletion(
-				{ projectId, messageId },
-				{
-					onStatus: status => onChatStreamStatus?.(status),
-					onToken: token => onChatStreamToken?.(token),
-					onError: message =>
-						onChatStreamError?.(message || "Something went wrong. Please try again."),
-				},
-				{ signal: controller.signal },
-			);
-
-			// Report the stop BEFORE refetching. The refetch re-renders the chat
-			// still ending on the user's message, which the container reads as
-			// "unanswered" — it has to know a stop happened first, or it re-streams
-			// the prompt the user just interrupted.
-			if (stopped) {
-				onChatStreamStopped?.();
-				await queryClient.invalidateQueries({
-					queryKey: listMessagesQueryKey({ path: { projectId } }),
-				});
-				return;
-			}
-
-			await queryClient.invalidateQueries({
-				queryKey: listMessagesQueryKey({ path: { projectId } }),
+			const attachmentIds = await uploadImages(attachmentsToInput());
+			await createMessage.mutateAsync({
+				path: { chatId },
+				headers: { "Idempotency-Key": crypto.randomUUID() },
+				body: { content: values.value, attachmentIds },
 			});
-
-			onChatStreamEnd?.();
+			form.reset();
+			clearAttachments();
+			void queryClient.invalidateQueries({ queryKey: getUsageQueryKey() });
+			void queryClient.invalidateQueries({ queryKey: listProjectsQueryKey() });
+			onMessageSent();
+		} catch (error) {
+			const details = getRequestErrorDetails(error);
+			toast.error(details.message);
+			if (details.status === 429) router.push("/pricing");
 		} finally {
-			// Only clear our own controller. A newer send may already have replaced
-			// it, and blanking that one would leave its stop button inert.
-			if (abortControllerRef.current === controller) {
-				abortControllerRef.current = null;
-			}
+			setIsUploading(false);
 		}
-	};
-
-	/**
-	 * Submits the current form value to the server.
-	 * @param {z.infer<typeof formSchema>} values - The validated form values.
-	 * @returns {void} This handler submits the message mutation.
-	 */
-	const onSubmit = (values: z.infer<typeof formSchema>) => {
-		const pendingAttachments = attachmentsToInput();
-
-		createMessage.mutate(
-			{
-				path: { projectId },
-				body: {
-					value: values.value,
-					...(pendingAttachments.length > 0 ? { attachments: pendingAttachments } : {}),
-				},
-			},
-			{
-				onSuccess: async message => {
-					form.reset();
-					clearAttachments();
-					// Fire-and-forget for usage — not on critical path
-					void queryClient.invalidateQueries({ queryKey: getUsageQueryKey() });
-
-					// Don't block stream on message list refresh
-					// The poll interval will pick up the new message
-					void queryClient.invalidateQueries({
-						queryKey: listMessagesQueryKey({ path: { projectId } }),
-					});
-
-					// Activity bumps Project.updatedAt server-side, so refresh the
-					// sidebar to float this chat back to the top of the list.
-					void queryClient.invalidateQueries({ queryKey: listProjectsQueryKey() });
-
-					try {
-						await streamChatResponse(message.id);
-					} catch (error) {
-						const errorMessage =
-							error instanceof Error ? error.message : "Something went wrong. Please try again.";
-
-						onChatStreamError?.(errorMessage);
-						toast.error(errorMessage);
-					}
-				},
-				onError: error => {
-					const details = getRequestErrorDetails(error);
-					toast.error(details.message);
-
-					if (details.status === 429) {
-						router.push("/pricing");
-					}
-				},
-			},
-		);
 	};
 
 	const LOW_CREDITS_THRESHOLD = 4;
 
 	const [isFocused, setIsFocused] = React.useState(false);
-	const showUsage = !!usage && usage.remainingPoints <= LOW_CREDITS_THRESHOLD;
-	const isPending = createMessage.isPending;
+	const showUsage = !!usage && usage.creditsRemaining <= LOW_CREDITS_THRESHOLD;
+	const isPending = createMessage.isPending || isUploading;
 	const hasText = (watchedValue ?? "").trim().length > 0;
 	// Text or images is enough — an uncaptioned screenshot is a real message.
 	const isButtonDisabled =
@@ -216,7 +106,7 @@ export const MessageForm = ({
 
 	return (
 		<Form {...form}>
-			{showUsage && <Usage points={usage.remainingPoints} msBeforeNext={usage.msBeforeNext} />}
+			{showUsage && <Usage points={usage.creditsRemaining} windowEndsAt={usage.windowEndsAt} />}
 			<form
 				// Built inside the handler, not during render: handleSubmit(onSubmit)
 				// at render time would invoke a closure that reaches the abort ref.

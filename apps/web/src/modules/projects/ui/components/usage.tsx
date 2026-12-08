@@ -6,18 +6,17 @@ import { useEffect, useMemo, useState } from "react";
 
 interface Props {
 	points: number;
-	msBeforeNext: number;
+	windowEndsAt: string | null;
 }
 
 /** Displays remaining generation credits and reset timing. */
-export const Usage = ({ points, msBeforeNext }: Props) => {
+export const Usage = ({ points, windowEndsAt }: Props) => {
 	const creditLabel = points === 1 ? "message" : "messages";
 	const tierLabel = "free ";
 	const [remainingMs, setRemainingMs] = useState(0);
 
 	useEffect(() => {
-		const safeMsBeforeNext = Number.isFinite(msBeforeNext) ? Math.max(0, msBeforeNext) : 0;
-		const resetAt = Date.now() + safeMsBeforeNext;
+		const resetAt = windowEndsAt ? Date.parse(windowEndsAt) : Date.now();
 
 		const updateRemaining = () => {
 			setRemainingMs(Math.max(0, resetAt - Date.now()));
@@ -27,7 +26,7 @@ export const Usage = ({ points, msBeforeNext }: Props) => {
 		const interval = setInterval(updateRemaining, 60_000);
 
 		return () => clearInterval(interval);
-	}, [msBeforeNext]);
+	}, [windowEndsAt]);
 
 	const resetTime = useMemo(() => {
 		try {

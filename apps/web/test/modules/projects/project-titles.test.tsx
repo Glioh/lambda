@@ -1,11 +1,10 @@
 import assert from "node:assert/strict";
 import { after, before, it, mock } from "node:test";
 import type { ReactNode } from "react";
-import { getProjectQueryKey, listMessagesQueryKey, listProjectsQueryKey, } from "@lambda/api-client/query";
+import { getProjectQueryKey, listMessagesQueryKey, listProjectsQueryKey, } from "@lambda/api-client/go/query";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement, Fragment } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { client } from "../../../../../packages/api-client/src/generated/.kubb/client";
 
 const passthrough = ({ children }: { children?: ReactNode }) =>
 	createElement(Fragment, null, children);
@@ -41,8 +40,8 @@ mock.module("@/modules/shell/ui/components/delete-chat-dialog", {
 });
 mock.module("@/modules/projects/ui/components/message-form", {
 	namedExports: {
-		MessageForm: ({ onChatStreamEnd }: { onChatStreamEnd: () => void }) => {
-			streamEnded = onChatStreamEnd;
+		MessageForm: ({ onMessageSent }: { onMessageSent: () => void }) => {
+			streamEnded = onMessageSent;
 			return null;
 		},
 	},
@@ -72,20 +71,21 @@ function setup(titleFinalized: boolean) {
 	const project = {
 		id: "project-1",
 		name,
-		titleFinalized,
+		nameSource: titleFinalized ? "generated" : "default",
+		chatId: "chat-1",
 		createdAt: "2026-09-18T00:00:00.000Z",
 		updatedAt: "2026-09-18T00:00:00.000Z",
 	};
 	queryClient.setQueryData(detailKey, project);
 	queryClient.setQueryData(listKey, [project]);
-	queryClient.setQueryData(listMessagesQueryKey({ path: { projectId: project.id } }), []);
+	queryClient.setQueryData(listMessagesQueryKey({ path: { chatId: project.chatId } }), []);
 	const render = (child: ReactNode) =>
 		renderToStaticMarkup(<QueryClientProvider client={queryClient}>{child}</QueryClientProvider>);
 	return { queryClient, project, render };
 }
 
 for (const titleFinalized of [false, true]) {
-	it(`header and sidebar preserve the full title and ${titleFinalized ? "enable" : "disable"} rename`, () => {
+	it(`header and sidebar preserve the full title and enable rename (generated: ${titleFinalized})`, () => {
 		const { queryClient, project, render } = setup(titleFinalized);
 		try {
 			for (const component of [
@@ -97,12 +97,7 @@ for (const titleFinalized of [false, true]) {
 				const markup = render(component);
 				assert.ok(markup.includes(`title="${name}"`));
 				assert.ok(markup.includes(`>${name}</span>`));
-				assert.match(
-					markup,
-					titleFinalized
-						? /<button><svg[^]*?Rename<\/button>/
-						: /<button disabled=""><svg[^]*?Rename<\/button>/,
-				);
+				assert.match(markup, /<button><svg[^]*?Rename<\/button>/);
 			}
 		} finally {
 			queryClient.clear();
@@ -110,46 +105,12 @@ for (const titleFinalized of [false, true]) {
 	});
 }
 
-for (const result of [null, { id: "project-1", name: "Understanding binary search trees" }]) {
-	it(`refreshes detail and sidebar after ${result ? "a generated title" : "a null title result"}, even without a mounted observer`, async () => {
-		const { queryClient, render } = setup(false);
-		const config = client.getConfig();
-		client.setConfig({ baseURL: "http://api.test" });
-		const fetchMock = mock.method(globalThis, "fetch", async () => Response.json(result));
-		try {
-			render(createElement(MessagesContainer, { projectId: "project-1" }));
-			assert.ok(streamEnded);
-			const completed = new Promise<void>((resolve, reject) => {
-				const unsubscribe = queryClient.getMutationCache().subscribe(event => {
-					if (event.mutation?.state.status === "success") {
-						unsubscribe();
-						resolve();
-					}
-					if (event.mutation?.state.status === "error") {
-						unsubscribe();
-						reject(event.mutation.state.error);
-					}
-				});
-			});
-			streamEnded();
-			await completed;
-			assert.equal(fetchMock.mock.callCount(), 1);
-			assert.equal(queryClient.getQueryState(detailKey)?.isInvalidated, true);
-			assert.equal(queryClient.getQueryState(listKey)?.isInvalidated, true);
-		} finally {
-			fetchMock.mock.restore();
-			client.setConfig(config);
-			queryClient.clear();
-		}
-	});
-}
-
-it("does not request another automatic title for a finalized project", () => {
-	const { queryClient, render } = setup(true);
+it("does not request automatic titles from the browser", () => {
+	const { queryClient, render } = setup(false);
 	try {
 		render(createElement(MessagesContainer, { projectId: "project-1" }));
-		streamEnded?.();
 		assert.equal(queryClient.getMutationCache().getAll().length, 0);
+		assert.ok(streamEnded, "composer delegates stream ownership to the container");
 	} finally {
 		queryClient.clear();
 	}

@@ -51,12 +51,14 @@ next-env.d.ts
 
 # Ignore all markdown files
 *.md
+!.agents/skills/agent-browser/SKILL.md
 # Track task/audit docs
 !tasks/*.md
 !docs/adr/*.md
 !docs/research/*.md
 !docs/agents/*.md
 !apps/api/ARCHITECTURE.md
+!apps/api/internal/chat/compaction.md
 !loadtest/README.md
 !loadtest/results/*.md
 

@@ -1,9 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createServer } from "node:http";
 import { Readable } from "node:stream";
-import type { ChatRouteDependencies } from "@/app/api/chat/route";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { createChatPostHandler } from "@/app/api/chat/route";
 import { OpenAICompletionModel } from "@/modules/chats/server/completion/adapters/openai-completion-model";
 import { PrismaChatStore } from "@/modules/chats/server/completion/adapters/prisma-chat-store";
 import { createCompleteChat } from "@/modules/chats/server/completion/complete-chat";
@@ -11,6 +9,7 @@ import { DEFAULT_CONTEXT_CONFIG } from "@/modules/context";
 import { PrismaClient } from "@prisma/client";
 import { assertBenchEnvironment } from "../../../loadtest/src/guard";
 import { createServerMetrics } from "../../../loadtest/src/server-metrics";
+import { createChatPostHandler } from "./chat-handler";
 
 assertBenchEnvironment();
 
@@ -57,9 +56,7 @@ async function handleChat(request: IncomingMessage, response: ServerResponse) {
 	});
 
 	const POST = createChatPostHandler({
-		auth: (async () => ({
-			userId: typeof userId === "string" && userId ? userId : null,
-		})) as unknown as ChatRouteDependencies["auth"],
+		auth: async () => ({ user: typeof userId === "string" && userId ? { id: userId } : null }),
 		completeChat,
 	});
 

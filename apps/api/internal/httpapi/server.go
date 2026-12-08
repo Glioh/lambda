@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/Glioh/lambda/apps/api/internal/attachment"
 	"github.com/Glioh/lambda/apps/api/internal/chat"
 	"github.com/Glioh/lambda/apps/api/internal/project"
 	"github.com/Glioh/lambda/apps/api/internal/usage"
@@ -17,32 +18,38 @@ import (
 // Dependencies are the services handlers call. Serving requests needs all of them;
 // exporting the OpenAPI document needs none.
 type Dependencies struct {
+	Attachments   *attachment.Service
 	Authenticator Authenticator
 	Users         *user.Service
 	Usage         *usage.Service
 	Projects      *project.Service
 	Chats         *chat.Service
+	Completions   *chat.Completion
 	Logger        *slog.Logger
 }
 
 // Server holds the dependencies handlers use; handlers are methods on it.
 type Server struct {
+	attachments   *attachment.Service
 	authenticator Authenticator
 	users         *user.Service
 	usage         *usage.Service
 	projects      *project.Service
 	chats         *chat.Service
+	completions   *chat.Completion
 	logger        *slog.Logger
 }
 
 // NewServer constructs the HTTP transport.
 func NewServer(deps Dependencies) *Server {
 	return &Server{
+		attachments:   deps.Attachments,
 		authenticator: deps.Authenticator,
 		users:         deps.Users,
 		usage:         deps.Usage,
 		projects:      deps.Projects,
 		chats:         deps.Chats,
+		completions:   deps.Completions,
 		logger:        deps.Logger,
 	}
 }

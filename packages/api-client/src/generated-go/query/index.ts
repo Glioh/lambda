@@ -1,3 +1,19 @@
+export {
+	completeAttachmentMutationKey,
+	completeAttachmentMutationOptions,
+} from "./attachments/useCompleteAttachment";
+export {
+	deleteAttachmentMutationKey,
+	deleteAttachmentMutationOptions,
+} from "./attachments/useDeleteAttachment";
+export {
+	getAttachmentURLQueryKey,
+	getAttachmentURLQueryOptions,
+} from "./attachments/useGetAttachmentURL";
+export {
+	requestAttachmentUploadMutationKey,
+	requestAttachmentUploadMutationOptions,
+} from "./attachments/useRequestAttachmentUpload";
 export { getHealthQueryKey, getHealthQueryOptions } from "./health/useGetHealth";
 export {
 	editAndResendMessageMutationKey,

@@ -8,6 +8,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
 
+	"github.com/Glioh/lambda/apps/api/internal/attachment"
 	"github.com/Glioh/lambda/apps/api/internal/chat"
 	"github.com/Glioh/lambda/apps/api/internal/project"
 	"github.com/Glioh/lambda/apps/api/internal/usage"
@@ -31,7 +32,11 @@ func (s *Server) failure(ctx context.Context, err error) error {
 		message string
 		typ     string
 	}{
+		{attachment.ErrNotFound, http.StatusNotFound, "Attachment not found.", ""},
+		{attachment.ErrInvalid, http.StatusBadRequest, "Invalid image or Attachment association.", ""},
+		{attachment.ErrRateLimited, http.StatusTooManyRequests, "Attachment upload limit reached.", ""},
 		{project.ErrNotFound, http.StatusNotFound, "Project Workspace not found.", ""},
+		{chat.ErrNoGeneration, http.StatusConflict, "This generation was already started or completed. Use the retry action for a new answer.", ""},
 		{chat.ErrNotFound, http.StatusNotFound, "Chat not found.", ""},
 		{usage.ErrCreditsExhausted, http.StatusTooManyRequests, "No Credits left in this Usage Window.", ProblemCreditsExhausted},
 		{chat.ErrRequestKeyReused, http.StatusUnprocessableEntity, "This Idempotency-Key was used for a different request.", ProblemIdempotencyMismatch},

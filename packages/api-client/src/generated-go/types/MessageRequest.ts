@@ -9,6 +9,7 @@ export type MessageRequest = {
 	 * @type string | undefined
 	 */
 	readonly $schema?: string;
+	attachmentIds?: string[] | null;
 	/**
 	 * @maxLength 10000
 	 * @type string

@@ -10,7 +10,9 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/Glioh/lambda/apps/api/internal/attachment"
 	"github.com/Glioh/lambda/apps/api/internal/chat/internal/chatdb"
 	"github.com/Glioh/lambda/apps/api/internal/project"
 	"github.com/Glioh/lambda/apps/api/internal/user"
@@ -38,13 +40,14 @@ const (
 
 // Message is one turn in a Chat.
 type Message struct {
-	ID          uuid.UUID
-	Role        Role
-	Type        Type
-	Content     string
-	CreatedAt   time.Time
-	UpdatedAt   time.Time
-	Attachments []Attachment
+	ID               uuid.UUID
+	Role             Role
+	Type             Type
+	Content          string
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+	CompletionStatus string
+	Attachments      []Attachment
 }
 
 // Attachment is an image sent with a Message. Only metadata is stored here (ADR 0006).
@@ -83,12 +86,13 @@ func (s *Service) Messages(ctx context.Context, u user.User, chatID uuid.UUID) (
 
 		if len(messages) == 0 || messages[len(messages)-1].ID != r.ID.UUID {
 			messages = append(messages, Message{
-				ID:        r.ID.UUID,
-				Role:      Role(r.Role.MessageRole),
-				Type:      Type(r.Type.MessageType),
-				Content:   r.Content.String,
-				CreatedAt: r.CreatedAt.Time,
-				UpdatedAt: r.UpdatedAt.Time,
+				ID:               r.ID.UUID,
+				Role:             Role(r.Role.MessageRole),
+				Type:             Type(r.Type.MessageType),
+				Content:          r.Content.String,
+				CreatedAt:        r.CreatedAt.Time,
+				UpdatedAt:        r.UpdatedAt.Time,
+				CompletionStatus: r.CompletionStatus.String,
 			})
 		}
 
@@ -114,15 +118,16 @@ func (s *Service) Send(
 	u user.User,
 	chatID uuid.UUID,
 	content, idempotencyKey string,
+	attachmentIDs ...uuid.UUID,
 ) (Message, error) {
-	r := newRequest(idempotencyKey, "send", chatID.String(), content)
+	r := newRequest(idempotencyKey, "send", attachmentRequestArgs([]string{chatID.String(), content}, attachmentIDs)...)
 
 	result, err := s.changeHistory(ctx, u, chatID, r, func(context.Context, chatView) (historyChange, error) {
-		if err := validateContent(content); err != nil {
+		if err := validatePrompt(content, attachmentIDs); err != nil {
 			return nil, err
 		}
 
-		return appendPrompt{content: content}, nil
+		return appendPrompt{content: content, attachmentIDs: attachmentIDs}, nil
 	})
 	if err != nil {
 		return Message{}, fmt.Errorf("send message: %w", err)
@@ -240,7 +245,8 @@ type historyChange interface {
 }
 
 type appendPrompt struct {
-	content string
+	attachmentIDs []uuid.UUID
+	content       string
 }
 
 type editPrompt struct {
@@ -280,7 +286,9 @@ func (s *Service) changeHistory(
 	r request,
 	plan func(context.Context, chatView) (historyChange, error),
 ) (historyResult, error) {
-	return inTx(ctx, s, u.ID, r, func(tx pgx.Tx) (historyResult, uuid.UUID, error) {
+	var deleted []string
+
+	result, err := inTx(ctx, s, u.ID, r, func(tx pgx.Tx) (historyResult, uuid.UUID, error) {
 		q := s.queries.WithTx(tx)
 
 		c, err := q.GetOwnedChat(ctx, chatdb.GetOwnedChatParams{ID: chatID, UserID: u.ID})
@@ -303,6 +311,11 @@ func (s *Service) changeHistory(
 			return historyResult{}, uuid.Nil, err
 		}
 
+		deleted, err = s.attachmentKeysBeforeChange(ctx, tx, chatID, change)
+		if err != nil {
+			return historyResult{}, uuid.Nil, err
+		}
+
 		result, err := s.commitChange(ctx, tx, u, chatID, change)
 		if err != nil {
 			return historyResult{}, uuid.Nil, err
@@ -310,6 +323,11 @@ func (s *Service) changeHistory(
 
 		return result, chatID, s.projects.TouchTx(ctx, tx, c.ProjectWorkspaceID)
 	})
+	if err == nil && s.attachments != nil {
+		s.attachments.DeleteObjects(ctx, deleted)
+	}
+
+	return result, err
 }
 
 // commitChange spends exactly one Credit, applies change and starts the generation it pays
@@ -330,6 +348,26 @@ func (s *Service) commitChange(
 	result, err := change.apply(ctx, q, chatID)
 	if err != nil {
 		return historyResult{}, err
+	}
+
+	if prompt, ok := change.(appendPrompt); ok && len(prompt.attachmentIDs) > 0 {
+		if s.attachments == nil {
+			return historyResult{}, attachment.ErrInvalid
+		}
+
+		linked, err := s.attachments.LinkTx(ctx, tx, u.ID, result.Sent.ID, prompt.attachmentIDs)
+		if err != nil {
+			return historyResult{}, err
+		}
+
+		for _, a := range linked {
+			result.Sent.Attachments = append(
+				result.Sent.Attachments,
+				Attachment{ID: a.ID, MimeType: a.MimeType, Width: int(a.Width), Height: int(a.Height)},
+			)
+		}
+
+		result.Prompt.HasAttachments = true
 	}
 
 	if err := q.StartGeneration(ctx, chatID); err != nil {
@@ -357,6 +395,16 @@ func (c appendPrompt) apply(ctx context.Context, q *chatdb.Queries, chatID uuid.
 }
 
 func (c editPrompt) apply(ctx context.Context, q *chatdb.Queries, chatID uuid.UUID) (historyResult, error) {
+	if err := q.InvalidateEditedCheckpoints(
+		ctx,
+		chatdb.InvalidateEditedCheckpointsParams{
+			ChatID:                 chatID,
+			SummaryThroughPosition: pgtype.Int4{Int32: c.position, Valid: true},
+		},
+	); err != nil {
+		return historyResult{}, err
+	}
+
 	if err := q.UpdateMessageContent(
 		ctx,
 		chatdb.UpdateMessageContentParams{ID: c.id, Content: c.prompt.Content},
@@ -404,4 +452,45 @@ func notFoundIfNoRows(err error) error {
 	}
 
 	return fmt.Errorf("get chat: %w", err)
+}
+
+func validatePrompt(content string, ids []uuid.UUID) error {
+	if len(ids) > attachment.MaxPerMessage {
+		return attachment.ErrInvalid
+	}
+
+	err := validateContent(content)
+	if errors.Is(err, ErrEmptyMessage) && len(ids) > 0 {
+		return nil
+	}
+
+	return err
+}
+
+func attachmentRequestArgs(args []string, ids []uuid.UUID) []string {
+	for _, id := range ids {
+		args = append(args, id.String())
+	}
+
+	return args
+}
+
+func (s *Service) attachmentKeysBeforeChange(
+	ctx context.Context,
+	tx pgx.Tx,
+	chatID uuid.UUID,
+	change historyChange,
+) ([]string, error) {
+	if s.attachments == nil {
+		return nil, nil
+	}
+
+	switch p := change.(type) {
+	case editPrompt:
+		return s.attachments.KeysAfterTx(ctx, tx, chatID, p.position)
+	case answerAgain:
+		return s.attachments.KeysAfterTx(ctx, tx, chatID, p.keepThrough)
+	default:
+		return nil, nil
+	}
 }

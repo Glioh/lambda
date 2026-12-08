@@ -14,7 +14,7 @@ import (
 const createChat = `-- name: CreateChat :one
 INSERT INTO chats (project_workspace_id)
 VALUES ($1)
-RETURNING id, project_workspace_id, created_at, updated_at, pending_generation_id
+RETURNING id, project_workspace_id, created_at, updated_at, pending_generation_id, claimed_generation_id
 `
 
 func (q *Queries) CreateChat(ctx context.Context, projectWorkspaceID uuid.UUID) (Chat, error) {
@@ -26,6 +26,7 @@ func (q *Queries) CreateChat(ctx context.Context, projectWorkspaceID uuid.UUID) 
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.PendingGenerationID,
+		&i.ClaimedGenerationID,
 	)
 	return i, err
 }

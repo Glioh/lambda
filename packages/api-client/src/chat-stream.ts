@@ -1,4 +1,5 @@
-"use client";
+import type { CompleteChatPath } from "./generated-go/types/CompleteChat";
+import { parseEventStream } from "./generated-go/.kubb/client";
 
 /** Callbacks receiving incremental chat stream events. */
 export interface ChatStreamHandlers {
@@ -7,7 +8,7 @@ export interface ChatStreamHandlers {
 	/** Called for each streamed content token. */
 	onToken?: (token: string) => void;
 	/** Called for `event: error` frames. */
-	onError?: (message: string) => void;
+	onError?: (message: string, code?: string) => void;
 }
 
 /** Controls cancellation and event handling for chat stream consumption. */
@@ -20,17 +21,15 @@ export interface ChatStreamOptions {
 export interface ChatStreamResult {
 	/** True when the caller aborted rather than the stream finishing on its own. */
 	stopped: boolean;
+	unconfirmed?: boolean;
+	conflict?: boolean;
 }
 
 /** Request payload accepted by chat streaming endpoint. */
-export interface ChatStreamInput {
-	projectId: string;
-	/** Exact persisted user Message whose content and attachments are loaded server-side. */
-	messageId: string;
-}
+export type ChatStreamInput = CompleteChatPath;
 
 /**
- * POSTs to /api/chat and parses the SSE response, invoking a handler per event.
+ * POSTs to the Go Chat completion endpoint and parses the SSE response, invoking a handler per event.
  * Resolves once the stream ends (a `[DONE]` frame or reader completion).
  * Throws when the request cannot be started.
  *
@@ -47,12 +46,12 @@ export async function streamChatCompletion(
 	let response: Response;
 
 	try {
-		response = await fetch("/api/chat", {
+		response = await fetch(`/api/chats/${encodeURIComponent(input.chatId)}/completions`, {
 			method: "POST",
 			headers: {
 				"Content-Type": "application/json",
 			},
-			body: JSON.stringify(input),
+			credentials: "same-origin",
 			signal: options?.signal,
 		});
 	} catch (error) {
@@ -65,62 +64,31 @@ export async function streamChatCompletion(
 		throw error;
 	}
 
+	if (response.status === 409) {
+		handlers.onError?.(
+			"This generation has already been claimed. Refresh or explicitly retry.",
+			"generation_claimed",
+		);
+		return { stopped: false, conflict: true };
+	}
 	if (!response.ok || !response.body) {
 		throw new Error("Unable to start chat response.");
 	}
 
-	const reader = response.body.getReader();
-	const decoder = new TextDecoder();
-	let buffer = "";
+	let unconfirmed = false;
 
+	type Frame = { token?: string; error?: string; status?: string; code?: string };
 	try {
-		while (true) {
-			const { value: chunk, done } = await reader.read();
-
-			if (done) {
-				break;
-			}
-
-			buffer += decoder.decode(chunk, { stream: true });
-			const events = buffer.split("\n\n");
-			buffer = events.pop() ?? "";
-
-			for (const event of events) {
-				const lines = event.split("\n");
-				const eventName =
-					lines.find(line => line.startsWith("event: "))?.slice("event: ".length) ?? "message";
-				const data = lines.find(line => line.startsWith("data: "))?.slice("data: ".length);
-
-				if (!data) {
-					continue;
-				}
-
-				if (data === "[DONE]") {
-					return { stopped: false };
-				}
-
-				const parsed = JSON.parse(data) as {
-					token?: string;
-					error?: string;
-					status?: string;
-				};
-
-				if (eventName === "error") {
-					handlers.onError?.(parsed.error ?? "Something went wrong. Please try again.");
-					continue;
-				}
-
-				if (eventName === "status") {
-					if (parsed.status) {
-						handlers.onStatus?.(parsed.status);
-					}
-					continue;
-				}
-
-				if (parsed.token) {
-					handlers.onToken?.(parsed.token);
-				}
-			}
+		for await (const event of parseEventStream<Frame | "[DONE]">(response.body)) {
+			if (event.data === "[DONE]") return { stopped: false, unconfirmed };
+			const parsed = event.data;
+			if (!parsed || typeof parsed !== "object") continue;
+			if (event.event === "error") {
+				unconfirmed ||= parsed.code === "persistence_unconfirmed";
+				handlers.onError?.(parsed.error ?? "Something went wrong. Please try again.", parsed.code);
+			} else if (event.event === "status") {
+				if (parsed.status) handlers.onStatus?.(parsed.status);
+			} else if (parsed.token) handlers.onToken?.(parsed.token);
 		}
 	} catch (error) {
 		// A user-initiated stop is a normal exit, not a failure to report.
@@ -129,11 +97,11 @@ export async function streamChatCompletion(
 		}
 
 		throw error;
-	} finally {
-		// Tearing the reader down closes the socket, which is how the server
-		// learns the client is gone and can abort its upstream request.
-		reader.cancel().catch(() => undefined);
 	}
 
-	return { stopped: false };
+	handlers.onError?.(
+		"The connection ended before saving was confirmed. Copy your answer before leaving.",
+		"persistence_unconfirmed",
+	);
+	return { stopped: false, unconfirmed: true };
 }

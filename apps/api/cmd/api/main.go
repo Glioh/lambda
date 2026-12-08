@@ -5,16 +5,21 @@ import (
 	"fmt"
 	"log/slog"
 	"net"
+	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
+	"github.com/Glioh/lambda/apps/api/internal/ai/openai"
+	"github.com/Glioh/lambda/apps/api/internal/attachment"
 	"github.com/Glioh/lambda/apps/api/internal/auth/workos"
 	"github.com/Glioh/lambda/apps/api/internal/chat"
 	"github.com/Glioh/lambda/apps/api/internal/config"
 	"github.com/Glioh/lambda/apps/api/internal/database"
 	"github.com/Glioh/lambda/apps/api/internal/httpapi"
 	"github.com/Glioh/lambda/apps/api/internal/project"
+	"github.com/Glioh/lambda/apps/api/internal/storage/s3"
 	"github.com/Glioh/lambda/apps/api/internal/usage"
 	"github.com/Glioh/lambda/apps/api/internal/user"
 )
@@ -55,19 +60,52 @@ func run(logger *slog.Logger, level *slog.LevelVar) error {
 
 	directory := workos.NewDirectory(cfg.WorkOSAPIKey, workos.BaseURL)
 	credits := usage.NewService(pool)
-	projects := project.NewService(pool)
+
+	var attachments *attachment.Service
+
+	if cfg.R2.AccountID != "" {
+		objects := s3.New(
+			&http.Client{Timeout: 30 * time.Second},
+			"https://"+cfg.R2.AccountID+".r2.cloudflarestorage.com",
+			cfg.R2.Bucket,
+			cfg.R2.AccessKey,
+			cfg.R2.SecretKey,
+		)
+		attachments = attachment.NewService(pool, objects, logger)
+	}
+
+	projects := project.NewService(pool, attachments)
+	chats := chat.NewService(pool, projects, credits, attachments)
+	model := openai.NewModel(http.DefaultClient, cfg.OpenAIKey, cfg.OpenAIBaseURL, cfg.ChatModel)
 	server := httpapi.NewServer(httpapi.Dependencies{
+		Attachments:   attachments,
 		Authenticator: verifier,
 		Users:         user.NewService(pool, directory, logger),
 		Usage:         credits,
 		Projects:      projects,
-		Chats:         chat.NewService(pool, projects, credits),
-		Logger:        logger,
+		Chats:         chats,
+		Completions: chat.NewCompletion(
+			chats,
+			model,
+			openai.NewModel(http.DefaultClient, cfg.OpenAIKey, cfg.OpenAIBaseURL, cfg.TitleModel),
+			cfg.ChatTimeout,
+			cfg.VisionTimeout,
+		),
+		Logger: logger,
 	})
 
 	listener, err := net.Listen("tcp", cfg.Address)
 	if err != nil {
 		return err
+	}
+
+	if attachments != nil {
+		sweepCtx, stopSweep := context.WithCancel(ctx)
+
+		sweepDone := make(chan struct{})
+		go func() { defer close(sweepDone); attachments.RunSweep(sweepCtx) }()
+
+		defer func() { stopSweep(); <-sweepDone }()
 	}
 
 	handler, _ := server.Routes()

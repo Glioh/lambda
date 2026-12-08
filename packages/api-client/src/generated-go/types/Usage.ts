@@ -22,14 +22,14 @@ export type Usage = {
 	 * Format: `int64`
 	 * @type integer
 	 */
-	creditAllowance: bigint;
+	creditAllowance: number;
 	/**
 	 * @description Credits left in the current Usage Window
 	 *
 	 * Format: `int64`
 	 * @type integer
 	 */
-	creditsRemaining: bigint;
+	creditsRemaining: number;
 	plan: UsagePlanEnumKey;
 	/**
 	 * @description When the current Usage Window ends; null when none is active (the next Credit spent starts one)

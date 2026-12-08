@@ -1,9 +1,6 @@
 import type { ChatCompletionEvent, ChatCompletionResult, CompleteChatInput, } from "@/modules/chats/server/completion";
 import z from "zod";
 
-export const runtime = "nodejs";
-export const maxDuration = 120;
-
 const inputSchema = z.object({
 	projectId: z.string().trim().min(1, { message: "Project ID is required." }),
 	messageId: z.string().trim().min(1, { message: "Message ID is required." }),
@@ -32,14 +29,8 @@ export interface ChatRouteDependencies {
 	completeChat: (input: CompleteChatInput) => Promise<ChatCompletionResult>;
 }
 
-export function createChatPostHandler(overrides: Partial<ChatRouteDependencies> = {}) {
-	const dependencies: ChatRouteDependencies = {
-		auth: async () => (await import("@workos-inc/authkit-nextjs")).withAuth(),
-		completeChat: async (input: CompleteChatInput) =>
-			(await import("@/modules/chats/server/completion")).completeChat(input),
-		...overrides,
-	};
-
+// Retained only for the legacy benchmark comparison; production streams from Go.
+export function createChatPostHandler(dependencies: ChatRouteDependencies) {
 	return async function POST(request: Request) {
 		const { user } = await dependencies.auth();
 
@@ -161,5 +152,3 @@ export function createChatPostHandler(overrides: Partial<ChatRouteDependencies> 
 		});
 	};
 }
-
-export const POST = createChatPostHandler();

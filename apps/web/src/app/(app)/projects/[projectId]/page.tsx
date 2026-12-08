@@ -2,8 +2,8 @@ import { notFound } from "next/navigation";
 import { ProjectView } from "@/modules/projects/ui/views/project-view";
 import { makeQueryClient } from "@/lib/query-client";
 import { getRequestErrorDetails } from "@/lib/request-error";
-import { listMessagesQueryOptions } from "@lambda/api-client/query";
-import { getProjectQueryOptions } from "@lambda/api-client/query";
+import { listMessagesQueryOptions } from "@lambda/api-client/go/query";
+import { getProjectQueryOptions } from "@lambda/api-client/go/query";
 import { createServerApiClient } from "@/lib/api/server-client";
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import { ErrorBoundary } from "react-error-boundary";
@@ -24,10 +24,12 @@ const Page = async ({ params }: Props) => {
 	// dehydrates the query, so a chat that doesn't exist (or isn't yours) shipped
 	// a promise that rejected on the client — leaving the page stuck on its
 	// Suspense fallback forever. Failing here turns that into a real 404 instead.
+	let chatId: string;
 	try {
-		await queryClient.fetchQuery(
+		const workspace = await queryClient.fetchQuery(
 			getProjectQueryOptions({ path: { projectId } }, { client: apiClient }),
 		);
+		chatId = workspace.chatId;
 	} catch (error) {
 		if (getRequestErrorDetails(error).status === 404) notFound();
 		throw error;
@@ -37,7 +39,7 @@ const Page = async ({ params }: Props) => {
 	// transient fault worth letting the client retry rather than a 404.
 	try {
 		await queryClient.prefetchQuery(
-			listMessagesQueryOptions({ path: { projectId } }, { client: apiClient }),
+			listMessagesQueryOptions({ path: { chatId } }, { client: apiClient }),
 		);
 	} catch {}
 

@@ -7,7 +7,12 @@
 		".": "./src/generated/client/index.ts",
 		"./client": "./src/client.ts",
 		"./query": "./src/generated/query/index.ts",
-		"./types": "./src/generated/types/index.ts"
+		"./types": "./src/generated/types/index.ts",
+		"./go": "./src/generated-go/client/index.ts",
+		"./go/query": "./src/generated-go/query/index.ts",
+		"./go/types": "./src/generated-go/types/index.ts",
+		"./go/client": "./src/go-client.ts",
+		"./go/stream": "./src/chat-stream.ts"
 	},
 	"scripts": {
 		"generate": "kubb generate --config ./kubb.config.ts && npx --no-install prettier --config ../../.prettierrc src/generated src/generated-go --write",

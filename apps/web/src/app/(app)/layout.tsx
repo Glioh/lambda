@@ -4,7 +4,7 @@ import { withAuth } from "@workos-inc/authkit-nextjs";
 import { AppShell } from "@/modules/shell/ui/components/app-shell";
 import { MarketingChrome } from "@/modules/shell/ui/components/marketing-chrome";
 import { makeQueryClient } from "@/lib/query-client";
-import { listProjectsQueryOptions } from "@lambda/api-client/query";
+import { allProjectsQueryOptions } from "@/lib/api/project-list";
 import { createServerApiClient } from "@/lib/api/server-client";
 
 /** The cookie SidebarProvider persists its open/closed state to. */
@@ -35,7 +35,7 @@ const Layout = async ({ children }: Props) => {
 	const apiClient = await createServerApiClient();
 
 	try {
-		await queryClient.prefetchQuery(listProjectsQueryOptions({ client: apiClient }));
+		await queryClient.prefetchQuery(allProjectsQueryOptions({ client: apiClient }));
 	} catch {}
 
 	return (

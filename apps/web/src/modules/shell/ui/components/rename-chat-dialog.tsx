@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import type { Project } from "@lambda/api-client/types";
+import type { ProjectWorkspace } from "@lambda/api-client/go/types";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { getProjectQueryKey, listProjectsQueryKey, renameProjectMutationOptions, } from "@lambda/api-client/query";
+import { getProjectQueryKey, listProjectsQueryKey, renameProjectMutationOptions, } from "@lambda/api-client/go/query";
 import { getRequestErrorDetails } from "@/lib/request-error";
 
 const MAX_NAME_LENGTH = 100;
@@ -54,7 +54,7 @@ const RenameForm = ({ chatId, currentName, onDone }: FormProps) => {
 	const rename = useMutation({
 		...renameProjectMutationOptions(),
 		onSuccess: ({ id, name: newName }) => {
-			queryClient.setQueryData<Project>(
+			queryClient.setQueryData<ProjectWorkspace>(
 				getProjectQueryKey({ path: { projectId: id } }),
 				previous => (previous ? { ...previous, name: newName } : previous),
 			);

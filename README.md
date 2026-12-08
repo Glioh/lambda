@@ -5,7 +5,7 @@ Lambda uses npm workspaces for its independently runnable web and API applicatio
 ## Getting Started
 
 Use Node.js 24 LTS and Go 1.27.4, install dependencies, then start the web app with
-the legacy Fastify API:
+the Go API:
 
 ```bash
 npm install
@@ -16,21 +16,18 @@ Web runs at [http://localhost:3000](http://localhost:3000). API runs at
 [http://localhost:4000](http://localhost:4000), with health available at
 `GET /api/health`.
 
-Run either application independently with `npm run dev:web` or `npm run dev:api-legacy`.
-`npm run dev:api` starts the Go API, which the web app does not use until the GO-10 cutover.
+Run either application independently with `npm run dev:web` or `npm run dev:api`.
+The legacy API remains independently runnable with `npm run dev:api-legacy`.
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
 ## API structure
 
-The backend is being rewritten in Go in `apps/api`; Fastify remains runnable in
-`apps/api-legacy` until the GO-10 cutover. The Go API currently serves
-`GET /api/health`, `GET /api/usage`, `/openapi.json`, and Huma's `/docs`. Protected routes
-accept a WorkOS AuthKit access token as `Authorization: Bearer <token>`, verified locally
-against the WorkOS JWKS. A User's first request creates the Lambda User and writes its UUID
-to the WorkOS user's `external_id`. Application routes still use
-Fastify, so `npm run dev` pairs the web app with `apps/api-legacy`. Stop it before
-running `npm run dev:api` because both APIs default to port 4000.
+The web uses the Go API in `apps/api` for Project Workspaces, Chats, completion streams,
+Credits and attachment capabilities. The Next.js proxy forwards authenticated resource
+requests using a server-held WorkOS access token. Chat history and completions use canonical
+Chat UUIDs; Project Workspace IDs remain navigation and naming identifiers.
+Fastify remains independently runnable in `apps/api-legacy`; both APIs default to port 4000.
 
 Install Go 1.27.4 alongside Node.js 24. `npm run dev:api` uses the pinned Air version
 for live reload and loads the root `.env`. `npm run start --workspace @lambda/api`
@@ -129,3 +126,45 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+### Go completion configuration
+
+`OPENAI_API_KEY`, `OPENAI_BASE_URL` (default `https://api.openai.com/v1`),
+`CHAT_MODEL` (default `gpt-4o-mini`) and `TITLE_MODEL` configure inference.
+`CHAT_TIMEOUT_MS` defaults to 45000 and `CHAT_VISION_TIMEOUT_MS` to 90000;
+each accepts 1–600000 milliseconds. Apply migration 00009 before serving completions.
+The Go completion endpoint requires a paid pending generation from start/send/edit/retry.
+The web remains on the legacy completion path while its Chat-ID cutover is pending.
+
+### R2 Attachments (Go API)
+
+Put `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_BUCKET_NAME`
+in `apps/api/.env`. The Go start command and dev watcher load it alongside the root
+`.env`. Apply migration 00010 before serving Attachments. Partial settings fail startup;
+without R2 settings, Attachment routes return 503. Keep the bucket private.
+
+`R2_ALLOWED_ORIGINS` is a comma-separated list of exact frontend origins, defaulting to
+`http://localhost:3000`. Wildcards and URL paths are rejected. Apply the matching bucket
+CORS policy in Cloudflare: methods PUT, GET and HEAD; allowed headers Content-Type,
+Content-Length and Cache-Control; expose ETag. `npm run storage:cors --workspace @lambda/api`
+can apply it when credentials permit bucket settings. Changing the environment variable
+does not change the bucket policy automatically.
+
+Upload flow: POST `/api/attachments` with `{mimeType, byteSize}`, PUT image bytes to
+the returned R2 URL, then POST `/api/attachments/{id}/complete`. Send the signed headers;
+browsers supply Host and Content-Length automatically. Start/send requests accept ready
+`attachmentIds`, including with empty text. GET `/api/attachments/{id}` returns an
+owner-only signed read URL; DELETE discards an unused Attachment.
+
+Limits: PNG/JPEG/WebP, 4 MiB per upload, four images and 3 MiB combined per Message,
+8192 pixels per edge and 16 million decoded pixels. Issuance allows 30 URLs per hour
+and 20 pending Attachments per User. Model requests inline at most four recent images;
+older images become text markers. The legacy web upload UI switches during the Go cutover.
+
+The hourly sweep expires unattached metadata and orphan objects after a 24-hour grace
+period. Database deletions commit before best-effort object cleanup. Failed object deletes
+are retried by the sweep; replace it with retryable jobs when a queue is introduced.
+
+For live storage verification, set `RUN_R2_TESTS=1` and run
+`npm run test:r2 --workspace @lambda/api` (PowerShell: `$env:RUN_R2_TESTS='1'`).
+Ordinary tests use an in-memory object store and need no R2 credentials.

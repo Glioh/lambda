@@ -11,7 +11,7 @@ RETURNING *;
 -- no Message: an empty Chat. Attachments are linked only once ready, so width and height
 -- are always set.
 -- name: ListOwnedChatHistory :many
-SELECT m.id, m.role, m.type, m.content, m.created_at, m.updated_at,
+SELECT m.id, m.role, m.type, m.content, m.created_at, m.updated_at, m.completion_status,
 	a.id AS attachment_id, a.mime_type, a.width, a.height
 FROM chats c
 JOIN project_workspaces p ON p.id = c.project_workspace_id
@@ -41,4 +41,11 @@ WHERE id = $1;
 
 -- name: TruncateMessages :exec
 DELETE FROM messages
-WHERE chat_id = sqlc.arg(chat_id) AND position > sqlc.arg(after_position);
+WHERE chat_id = sqlc.arg(chat_id) AND (
+ (type <> 'summary' AND position > sqlc.arg(after_position))
+ OR (type = 'summary' AND (summary_through_position IS NULL OR summary_through_position > sqlc.arg(after_position)))
+);
+
+-- name: InvalidateEditedCheckpoints :exec
+DELETE FROM messages
+WHERE chat_id = $1 AND type = 'summary' AND summary_through_position >= $2;

@@ -16,7 +16,7 @@ export type MessageAttachment = {
 	 * @minLength 1
 	 * @type integer
 	 */
-	height: bigint;
+	height: number;
 	/**
 	 * @description
 	 * Format: `uuid`
@@ -30,5 +30,5 @@ export type MessageAttachment = {
 	 * @minLength 1
 	 * @type integer
 	 */
-	width: bigint;
+	width: number;
 };

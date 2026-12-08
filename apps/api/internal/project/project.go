@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/Glioh/lambda/apps/api/internal/attachment"
 	"github.com/Glioh/lambda/apps/api/internal/project/internal/projectdb"
 )
 
@@ -73,12 +74,19 @@ type Page struct {
 
 // Service reads and changes Users' Project Workspaces. It is safe for concurrent use.
 type Service struct {
-	queries *projectdb.Queries
+	pool        *pgxpool.Pool
+	attachments *attachment.Service
+	queries     *projectdb.Queries
 }
 
 // NewService returns a Service that queries pool.
-func NewService(pool *pgxpool.Pool) *Service {
-	return &Service{queries: projectdb.New(pool)}
+func NewService(pool *pgxpool.Pool, attachments ...*attachment.Service) *Service {
+	s := &Service{pool: pool, queries: projectdb.New(pool)}
+	if len(attachments) > 0 {
+		s.attachments = attachments[0]
+	}
+
+	return s
 }
 
 // DefaultName names a new Project Workspace after the first words of its first Message,
@@ -208,13 +216,46 @@ func (s *Service) SetGeneratedName(ctx context.Context, userID, id uuid.UUID, ti
 // Delete deletes one of the User's Project Workspaces with everything it owns, or returns
 // ErrNotFound.
 func (s *Service) Delete(ctx context.Context, userID, id uuid.UUID) error {
-	n, err := s.queries.DeleteProjectWorkspace(ctx, projectdb.DeleteProjectWorkspaceParams{ID: id, UserID: userID})
+	tx, err := s.pool.Begin(ctx)
 	if err != nil {
-		return fmt.Errorf("delete project workspace: %w", err)
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	q := s.queries.WithTx(tx)
+	if _, err := q.LockProjectForDeletion(
+		ctx,
+		projectdb.LockProjectForDeletionParams{ID: id, UserID: userID},
+	); errors.Is(
+		err,
+		pgx.ErrNoRows,
+	) {
+		return ErrNotFound
+	} else if err != nil {
+		return err
 	}
 
-	if n == 0 {
-		return ErrNotFound
+	var keys []string
+	if s.attachments != nil {
+		keys, err = s.attachments.ProjectKeysTx(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+	}
+
+	if _, err := q.DeleteProjectWorkspace(
+		ctx,
+		projectdb.DeleteProjectWorkspaceParams{ID: id, UserID: userID},
+	); err != nil {
+		return err
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return err
+	}
+
+	if s.attachments != nil {
+		s.attachments.DeleteObjects(ctx, keys)
 	}
 
 	return nil

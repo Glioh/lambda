@@ -4,7 +4,7 @@
 	"private": true,
 	"scripts": {
 		"dev": "go run github.com/air-verse/air@v1.67.4 -c .air.toml",
-		"start": "go run ./cmd/api",
+		"start": "node --env-file-if-exists=../../.env --env-file-if-exists=.env -e \"process.exit(require('node:child_process').spawnSync('go',['run','./cmd/api'], {stdio:'inherit'}).status ?? 1)\"",
 		"generate": "go run ./cmd/openapi",
 		"format": "go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0 fmt",
 		"format:check": "go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0 fmt --diff",
@@ -17,6 +17,9 @@
 		"check:db": "go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1 diff",
 		"db:up": "docker compose -f compose.yaml up -d --wait",
 		"db:down": "docker compose -f compose.yaml down",
-		"db:migrate": "go run ./cmd/migrate"
+		"db:migrate": "go run ./cmd/migrate",
+		"storage:cors": "node --env-file-if-exists=../../.env --env-file-if-exists=.env -e \"process.exit(require('node:child_process').spawnSync('go',['run','./cmd/r2cors'], {stdio:'inherit'}).status ?? 1)\"",
+		"test:r2": "node --env-file-if-exists=../../.env --env-file-if-exists=.env -e \"process.exit(require('node:child_process').spawnSync('go',['test','./internal/storage/s3','-run','TestR2Live','-count=1','-v'], {stdio:'inherit'}).status ?? 1)\"",
+		"test:r2:cors": "node --env-file-if-exists=../../.env --env-file-if-exists=.env -e \"process.exit(require('node:child_process').spawnSync('go',['test','./internal/storage/s3','-run','TestR2CORS','-count=1','-v'], {stdio:'inherit'}).status ?? 1)\""
 	}
 }

@@ -1,3 +1,30 @@
+export type { AttachmentReadOutputBody } from "./AttachmentReadOutputBody";
+export type {
+	CompleteAttachmentOptions,
+	CompleteAttachmentPath,
+	CompleteAttachmentResponse,
+	CompleteAttachmentResponses,
+	CompleteAttachmentStatus200,
+	CompleteAttachmentStatus400,
+	CompleteAttachmentStatus401,
+	CompleteAttachmentStatus404,
+	CompleteAttachmentStatus422,
+	CompleteAttachmentStatus500,
+	CompleteAttachmentStatus503,
+} from "./CompleteAttachment";
+export type {
+	CompleteChatOptions,
+	CompleteChatPath,
+	CompleteChatResponse,
+	CompleteChatResponses,
+	CompleteChatStatus200,
+	CompleteChatStatus401,
+	CompleteChatStatus404,
+	CompleteChatStatus409,
+	CompleteChatStatus422,
+	CompleteChatStatus500,
+	CompleteChatStatus503,
+} from "./CompleteChat";
 export type {
 	CreateProjectBody,
 	CreateProjectHeaders,
@@ -13,6 +40,18 @@ export type {
 	CreateProjectStatus500,
 } from "./CreateProject";
 export type { CreateProjectRequest } from "./CreateProjectRequest";
+export type {
+	DeleteAttachmentOptions,
+	DeleteAttachmentPath,
+	DeleteAttachmentResponse,
+	DeleteAttachmentResponses,
+	DeleteAttachmentStatus204,
+	DeleteAttachmentStatus401,
+	DeleteAttachmentStatus404,
+	DeleteAttachmentStatus422,
+	DeleteAttachmentStatus500,
+	DeleteAttachmentStatus503,
+} from "./DeleteAttachment";
 export type {
 	DeleteProjectOptions,
 	DeleteProjectPath,
@@ -40,8 +79,21 @@ export type {
 	EditAndResendMessageStatus429,
 	EditAndResendMessageStatus500,
 } from "./EditAndResendMessage";
+export type { EditMessageInputBody } from "./EditMessageInputBody";
 export type { ErrorDetail } from "./ErrorDetail";
 export type { ErrorModel } from "./ErrorModel";
+export type {
+	GetAttachmentURLOptions,
+	GetAttachmentURLPath,
+	GetAttachmentURLResponse,
+	GetAttachmentURLResponses,
+	GetAttachmentURLStatus200,
+	GetAttachmentURLStatus401,
+	GetAttachmentURLStatus404,
+	GetAttachmentURLStatus422,
+	GetAttachmentURLStatus500,
+	GetAttachmentURLStatus503,
+} from "./GetAttachmentURL";
 export type {
 	GetHealthOptions,
 	GetHealthResponse,
@@ -90,9 +142,15 @@ export type {
 	ListProjectsStatus422,
 	ListProjectsStatus500,
 } from "./ListProjects";
-export type { Message, MessageRoleEnumKey, MessageTypeEnumKey } from "./Message";
+export type {
+	Message,
+	MessageCompletionStatusEnumKey,
+	MessageRoleEnumKey,
+	MessageTypeEnumKey,
+} from "./Message";
 export type { MessageAttachment, MessageAttachmentMimeTypeEnumKey } from "./MessageAttachment";
 export type { MessageRequest } from "./MessageRequest";
+export type { Metadata } from "./Metadata";
 export type { ProjectWorkspace, ProjectWorkspaceNameSourceEnumKey } from "./ProjectWorkspace";
 export type { ProjectWorkspacePage } from "./ProjectWorkspacePage";
 export type { Prompt } from "./Prompt";
@@ -111,6 +169,23 @@ export type {
 } from "./RenameProject";
 export type { RenameProjectRequest } from "./RenameProjectRequest";
 export type { RenamedProjectWorkspace } from "./RenamedProjectWorkspace";
+export type {
+	RequestAttachmentInputBody,
+	RequestAttachmentInputBodyMimeTypeEnumKey,
+} from "./RequestAttachmentInputBody";
+export type {
+	RequestAttachmentUploadBody,
+	RequestAttachmentUploadOptions,
+	RequestAttachmentUploadResponse,
+	RequestAttachmentUploadResponses,
+	RequestAttachmentUploadStatus201,
+	RequestAttachmentUploadStatus400,
+	RequestAttachmentUploadStatus401,
+	RequestAttachmentUploadStatus422,
+	RequestAttachmentUploadStatus429,
+	RequestAttachmentUploadStatus500,
+	RequestAttachmentUploadStatus503,
+} from "./RequestAttachmentUpload";
 export type {
 	RetryMessageHeaders,
 	RetryMessageOptions,
@@ -142,8 +217,10 @@ export type {
 	SendMessageStatus429,
 	SendMessageStatus500,
 } from "./SendMessage";
+export type { Upload } from "./Upload";
 export type { Usage, UsagePlanEnumKey } from "./Usage";
-export { messageRoleEnum, messageTypeEnum } from "./Message";
+export { messageCompletionStatusEnum, messageRoleEnum, messageTypeEnum } from "./Message";
 export { messageAttachmentMimeTypeEnum } from "./MessageAttachment";
 export { projectWorkspaceNameSourceEnum } from "./ProjectWorkspace";
+export { requestAttachmentInputBodyMimeTypeEnum } from "./RequestAttachmentInputBody";
 export { usagePlanEnum } from "./Usage";

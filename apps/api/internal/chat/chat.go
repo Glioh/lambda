@@ -16,12 +16,17 @@ import (
 // Credit cannot be spent, and no Credit is spent when creation fails. The Chat starts
 // waiting for its first answer's generation. A repeat with the same idempotencyKey returns
 // the first result instead of starting another Chat.
-func (s *Service) Start(ctx context.Context, u user.User, content, idempotencyKey string) (project.Workspace, error) {
-	if err := validateContent(content); err != nil {
+func (s *Service) Start(
+	ctx context.Context,
+	u user.User,
+	content, idempotencyKey string,
+	attachmentIDs ...uuid.UUID,
+) (project.Workspace, error) {
+	if err := validatePrompt(content, attachmentIDs); err != nil {
 		return project.Workspace{}, err
 	}
 
-	r := newRequest(idempotencyKey, "start", content)
+	r := newRequest(idempotencyKey, "start", attachmentRequestArgs([]string{content}, attachmentIDs)...)
 
 	w, err := inTx(ctx, s, u.ID, r, func(tx pgx.Tx) (project.Workspace, uuid.UUID, error) {
 		w, err := s.projects.CreateTx(ctx, tx, u.ID, project.DefaultName(content))
@@ -34,7 +39,13 @@ func (s *Service) Start(ctx context.Context, u user.User, content, idempotencyKe
 			return project.Workspace{}, uuid.Nil, fmt.Errorf("create chat: %w", err)
 		}
 
-		if _, err := s.commitChange(ctx, tx, u, c.ID, appendPrompt{content: content}); err != nil {
+		if _, err := s.commitChange(
+			ctx,
+			tx,
+			u,
+			c.ID,
+			appendPrompt{content: content, attachmentIDs: attachmentIDs},
+		); err != nil {
 			return project.Workspace{}, uuid.Nil, err
 		}
 

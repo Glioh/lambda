@@ -1,5 +1,5 @@
 import { Card } from "@/components/ui/card";
-import type { Message } from "@lambda/api-client/types";
+import type { Message } from "@lambda/api-client/go/types";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { ChevronRightIcon, SparklesIcon } from "lucide-react";
@@ -110,6 +110,7 @@ interface AssistantMessageProps {
 	type: MessageType;
 	isStreaming?: boolean;
 	statusLabel?: string;
+	completionStatus?: string;
 	isLast?: boolean;
 	onRetry?: () => void;
 	canRetry?: boolean;
@@ -126,6 +127,7 @@ const AssistantMessage = ({
 	type,
 	isStreaming,
 	statusLabel,
+	completionStatus,
 	isLast,
 	onRetry,
 	canRetry,
@@ -134,7 +136,7 @@ const AssistantMessage = ({
 		<div
 			className={cn(
 				"flex flex-col group px-2 pb-4",
-				type === "ERROR" && "text-red-700 dark:text-red-500",
+				type === "error" && "text-red-700 dark:text-red-500",
 			)}
 		>
 			<div className="flex items-center gap-2 pl-2 mb-2">
@@ -146,7 +148,7 @@ const AssistantMessage = ({
 			</div>
 			<div className="pl-8.5 flex flex-col gap-y-4">
 				<div>
-					{type === "ERROR" ? (
+					{type === "error" ? (
 						<span className="whitespace-pre-wrap">{content}</span>
 					) : (
 						<Markdown content={content} />
@@ -162,6 +164,11 @@ const AssistantMessage = ({
 						</span>
 					)}
 				</div>
+				{completionStatus && completionStatus !== "complete" && (
+					<p role="status" className="text-xs text-muted-foreground">
+						Incomplete: {completionStatus.replaceAll("_", " ")}
+					</p>
+				)}
 				{/* Actions would be meaningless mid-stream: there's nothing final to
 				    copy and retrying would race the response being written. Retry is
 				    offered on every answer, including errors — those are otherwise
@@ -186,6 +193,7 @@ interface MessageCardProps {
 	type: MessageType;
 	isStreaming?: boolean;
 	statusLabel?: string;
+	completionStatus?: string;
 	/** The newest message in the chat: pins its action row open. */
 	isLast?: boolean;
 	/** Rolls the chat back to this answer and re-runs the prompt behind it. */
@@ -211,6 +219,7 @@ export const MessageCard = ({
 	type,
 	isStreaming,
 	statusLabel,
+	completionStatus,
 	isLast,
 	onRetry,
 	canRetry,
@@ -221,11 +230,11 @@ export const MessageCard = ({
 	onCancelEdit,
 	onSubmitEdit,
 }: MessageCardProps) => {
-	if (type === "SUMMARY") {
+	if (type === "summary") {
 		return <SummaryDivider content={content} />;
 	}
 
-	if (role === "ASSISTANT") {
+	if (role === "assistant") {
 		return (
 			<AssistantMessage
 				content={content}
@@ -233,6 +242,7 @@ export const MessageCard = ({
 				type={type}
 				isStreaming={isStreaming}
 				statusLabel={statusLabel}
+				completionStatus={completionStatus}
 				isLast={isLast}
 				onRetry={onRetry}
 				canRetry={canRetry}

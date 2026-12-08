@@ -37,7 +37,7 @@ export type ErrorModel = {
 	 * @example 400
 	 * @type integer | undefined
 	 */
-	status?: bigint;
+	status?: number;
 	/**
 	 * @description A short, human-readable summary of the problem type. This value should not change between occurrences of the error.
 	 * @example Bad Request

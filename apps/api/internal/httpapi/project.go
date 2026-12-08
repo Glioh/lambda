@@ -57,7 +57,8 @@ type projectPath struct {
 
 // CreateProjectRequest starts a Chat in a new Project Workspace.
 type CreateProjectRequest struct {
-	Content string `json:"content" maxLength:"10000" doc:"The first Message of the new Chat"`
+	AttachmentIDs []uuid.UUID `json:"attachmentIds,omitempty" maxItems:"4"`
+	Content       string      `json:"content" maxLength:"10000" doc:"The first Message of the new Chat"`
 }
 
 type createProjectInput struct {
@@ -149,7 +150,7 @@ func (s *Server) createProject(ctx context.Context, in *createProjectInput) (*Pr
 		return nil, err
 	}
 
-	w, err := s.chats.Start(ctx, u, in.Body.Content, in.IdempotencyKey)
+	w, err := s.chats.Start(ctx, u, in.Body.Content, in.IdempotencyKey, in.Body.AttachmentIDs...)
 	if err != nil {
 		return nil, s.failure(ctx, err)
 	}

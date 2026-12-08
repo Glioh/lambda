@@ -17,7 +17,7 @@ export type ListProjectsQuery = {
 	 * @default 50
 	 * @type integer | undefined
 	 */
-	limit?: bigint;
+	limit?: number;
 };
 
 export type ListProjectsStatus200 = ProjectWorkspacePage;

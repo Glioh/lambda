@@ -2,6 +2,18 @@
 
 import type { MessageAttachment } from "./MessageAttachment";
 
+export const messageCompletionStatusEnum = {
+	complete: "complete",
+	cancelled: "cancelled",
+	timeout: "timeout",
+	provider_error: "provider_error",
+	context_error: "context_error",
+	attachment_error: "attachment_error",
+} as const;
+
+export type MessageCompletionStatusEnumKey =
+	(typeof messageCompletionStatusEnum)[keyof typeof messageCompletionStatusEnum];
+
 export const messageRoleEnum = {
 	user: "user",
 	assistant: "assistant",
@@ -27,6 +39,7 @@ export type Message = {
 	 */
 	readonly $schema?: string;
 	attachments: MessageAttachment[] | null;
+	completionStatus: MessageCompletionStatusEnumKey;
 	content: string;
 	/**
 	 * @description

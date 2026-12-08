@@ -11,7 +11,7 @@
 		"loadtest"
 	],
 	"scripts": {
-		"dev": "concurrently --kill-others-on-fail --names web,api --prefix-colors blue,green \"npm:dev:web\" \"npm:dev:api-legacy\"",
+		"dev": "concurrently --kill-others-on-fail --names web,api --prefix-colors blue,green \"npm:dev:web\" \"npm:dev:api\"",
 		"dev:web": "npm run dev --workspace @lambda/web",
 		"dev:api": "npm run dev --workspace @lambda/api",
 		"build": "npm run build --workspace @lambda/web",

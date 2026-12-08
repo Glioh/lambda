@@ -98,7 +98,25 @@ func (m *Model) params(request ai.Request) (openaisdk.ChatCompletionNewParams, e
 		case ai.RoleSystem:
 			messages = append(messages, openaisdk.SystemMessage(message.Content))
 		case ai.RoleUser:
-			messages = append(messages, openaisdk.UserMessage(message.Content))
+			if len(message.Images) == 0 {
+				messages = append(messages, openaisdk.UserMessage(message.Content))
+			} else {
+				parts := []openaisdk.ChatCompletionContentPartUnionParam{}
+				if message.Content != "" {
+					parts = append(parts, openaisdk.TextContentPart(message.Content))
+				}
+
+				for _, url := range message.Images {
+					parts = append(
+						parts,
+						openaisdk.ImageContentPart(
+							openaisdk.ChatCompletionContentPartImageImageURLParam{URL: url, Detail: "high"},
+						),
+					)
+				}
+
+				messages = append(messages, openaisdk.UserMessage(parts))
+			}
 		case ai.RoleAssistant:
 			messages = append(messages, openaisdk.AssistantMessage(message.Content))
 		default:

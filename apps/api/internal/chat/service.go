@@ -6,6 +6,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/Glioh/lambda/apps/api/internal/attachment"
 	"github.com/Glioh/lambda/apps/api/internal/chat/internal/chatdb"
 	"github.com/Glioh/lambda/apps/api/internal/project"
 	"github.com/Glioh/lambda/apps/api/internal/usage"
@@ -37,14 +38,25 @@ var (
 
 // Service runs Chat operations. It is safe for concurrent use.
 type Service struct {
-	pool     *pgxpool.Pool
-	queries  *chatdb.Queries
-	projects *project.Service
-	credits  *usage.Service
+	attachments *attachment.Service
+	pool        *pgxpool.Pool
+	queries     *chatdb.Queries
+	projects    *project.Service
+	credits     *usage.Service
 }
 
 // NewService returns a Service that stores Chats in pool, creates and touches their
 // Project Workspaces through projects, and charges Credits through credits.
-func NewService(pool *pgxpool.Pool, projects *project.Service, credits *usage.Service) *Service {
-	return &Service{pool: pool, queries: chatdb.New(pool), projects: projects, credits: credits}
+func NewService(
+	pool *pgxpool.Pool,
+	projects *project.Service,
+	credits *usage.Service,
+	attachments ...*attachment.Service,
+) *Service {
+	s := &Service{pool: pool, queries: chatdb.New(pool), projects: projects, credits: credits}
+	if len(attachments) > 0 {
+		s.attachments = attachments[0]
+	}
+
+	return s
 }

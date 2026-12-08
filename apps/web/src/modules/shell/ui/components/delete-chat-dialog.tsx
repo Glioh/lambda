@@ -4,8 +4,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, } from "@/components/ui/alert-dialog";
-import { deleteProjectMutationOptions, getProjectQueryKey, listProjectsQueryKey, } from "@lambda/api-client/query";
-import { listMessagesQueryKey } from "@lambda/api-client/query";
+import { deleteProjectMutationOptions, getProjectQueryKey, listProjectsQueryKey, } from "@lambda/api-client/go/query";
+
 import { getRequestErrorDetails } from "@/lib/request-error";
 
 interface Props {
@@ -29,11 +29,12 @@ export const DeleteChatDialog = ({ open, onOpenChange, chatId, chatName, isActiv
 
 	const remove = useMutation({
 		...deleteProjectMutationOptions(),
-		onSuccess: ({ id }) => {
+		onSuccess: () => {
+			const id = chatId;
 			// Drop the chat's cache outright — nothing can render it now, and
 			// leaving it would resurrect the chat in the list on a refocus refetch.
 			queryClient.removeQueries({
-				queryKey: listMessagesQueryKey({ path: { projectId: id } }),
+				queryKey: [{ url: "/api/chats/:chatId/messages" }],
 			});
 			queryClient.removeQueries({
 				queryKey: getProjectQueryKey({ path: { projectId: id } }),

@@ -50,7 +50,6 @@ export const ChatListItem = ({ chat }: Props) => {
 				</DropdownMenuTrigger>
 				<DropdownMenuContent side="right" align="start" className="w-44">
 					<DropdownMenuItem
-						disabled={!chat.titleFinalized}
 						// preventDefault so the menu's close animation doesn't race the
 						// dialog mount — without it the dialog opens and immediately
 						// loses focus to the unmounting menu.

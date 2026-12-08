@@ -50,3 +50,5 @@ SELECT 1 FROM project_workspaces WHERE id = $1 FOR KEY SHARE;
 UPDATE project_workspaces
 SET updated_at = greatest(updated_at, clock_timestamp())
 WHERE id = $1;
+-- name: LockProjectForDeletion :one
+SELECT id FROM project_workspaces WHERE id=$1 AND user_id=$2 FOR UPDATE;

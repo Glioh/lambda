@@ -17,7 +17,7 @@ INSERT INTO messages (chat_id, position, role, type, content)
 SELECT $1, coalesce(max(position), 0) + 1, $2, $3, $4
 FROM messages
 WHERE chat_id = $1
-RETURNING id, chat_id, role, type, content, created_at, updated_at, position
+RETURNING id, chat_id, role, type, content, created_at, updated_at, position, summary_through_position, generation_id, completion_status
 `
 
 type AppendMessageParams struct {
@@ -44,6 +44,9 @@ func (q *Queries) AppendMessage(ctx context.Context, arg AppendMessageParams) (M
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Position,
+		&i.SummaryThroughPosition,
+		&i.GenerationID,
+		&i.CompletionStatus,
 	)
 	return i, err
 }
@@ -110,8 +113,23 @@ func (q *Queries) GetPromptBefore(ctx context.Context, arg GetPromptBeforeParams
 	return i, err
 }
 
+const invalidateEditedCheckpoints = `-- name: InvalidateEditedCheckpoints :exec
+DELETE FROM messages
+WHERE chat_id = $1 AND type = 'summary' AND summary_through_position >= $2
+`
+
+type InvalidateEditedCheckpointsParams struct {
+	ChatID                 uuid.UUID
+	SummaryThroughPosition pgtype.Int4
+}
+
+func (q *Queries) InvalidateEditedCheckpoints(ctx context.Context, arg InvalidateEditedCheckpointsParams) error {
+	_, err := q.db.Exec(ctx, invalidateEditedCheckpoints, arg.ChatID, arg.SummaryThroughPosition)
+	return err
+}
+
 const listOwnedChatHistory = `-- name: ListOwnedChatHistory :many
-SELECT m.id, m.role, m.type, m.content, m.created_at, m.updated_at,
+SELECT m.id, m.role, m.type, m.content, m.created_at, m.updated_at, m.completion_status,
 	a.id AS attachment_id, a.mime_type, a.width, a.height
 FROM chats c
 JOIN project_workspaces p ON p.id = c.project_workspace_id
@@ -127,16 +145,17 @@ type ListOwnedChatHistoryParams struct {
 }
 
 type ListOwnedChatHistoryRow struct {
-	ID           uuid.NullUUID
-	Role         NullMessageRole
-	Type         NullMessageType
-	Content      pgtype.Text
-	CreatedAt    pgtype.Timestamptz
-	UpdatedAt    pgtype.Timestamptz
-	AttachmentID uuid.NullUUID
-	MimeType     pgtype.Text
-	Width        pgtype.Int4
-	Height       pgtype.Int4
+	ID               uuid.NullUUID
+	Role             NullMessageRole
+	Type             NullMessageType
+	Content          pgtype.Text
+	CreatedAt        pgtype.Timestamptz
+	UpdatedAt        pgtype.Timestamptz
+	CompletionStatus pgtype.Text
+	AttachmentID     uuid.NullUUID
+	MimeType         pgtype.Text
+	Width            pgtype.Int4
+	Height           pgtype.Int4
 }
 
 // The User's Chat, oldest Message first, one row per Message and Attachment, read in one
@@ -160,6 +179,7 @@ func (q *Queries) ListOwnedChatHistory(ctx context.Context, arg ListOwnedChatHis
 			&i.Content,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.CompletionStatus,
 			&i.AttachmentID,
 			&i.MimeType,
 			&i.Width,
@@ -177,7 +197,10 @@ func (q *Queries) ListOwnedChatHistory(ctx context.Context, arg ListOwnedChatHis
 
 const truncateMessages = `-- name: TruncateMessages :exec
 DELETE FROM messages
-WHERE chat_id = $1 AND position > $2
+WHERE chat_id = $1 AND (
+ (type <> 'summary' AND position > $2)
+ OR (type = 'summary' AND (summary_through_position IS NULL OR summary_through_position > $2))
+)
 `
 
 type TruncateMessagesParams struct {

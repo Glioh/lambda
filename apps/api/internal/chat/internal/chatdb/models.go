@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type MessageRole string
@@ -137,15 +138,19 @@ type Chat struct {
 	CreatedAt           time.Time
 	UpdatedAt           time.Time
 	PendingGenerationID uuid.NullUUID
+	ClaimedGenerationID uuid.NullUUID
 }
 
 type Message struct {
-	ID        uuid.UUID
-	ChatID    uuid.UUID
-	Role      MessageRole
-	Type      MessageType
-	Content   string
-	CreatedAt time.Time
-	UpdatedAt time.Time
-	Position  int32
+	ID                     uuid.UUID
+	ChatID                 uuid.UUID
+	Role                   MessageRole
+	Type                   MessageType
+	Content                string
+	CreatedAt              time.Time
+	UpdatedAt              time.Time
+	Position               int32
+	SummaryThroughPosition pgtype.Int4
+	GenerationID           uuid.NullUUID
+	CompletionStatus       string
 }

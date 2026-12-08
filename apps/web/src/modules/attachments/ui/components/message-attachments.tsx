@@ -1,3 +1,6 @@
+"use client";
+import { useQuery } from "@tanstack/react-query";
+import { getAttachmentURLQueryOptions } from "@lambda/api-client/go/query";
 import Image from "next/image";
 
 /** Persisted image metadata needed to render message attachment. */
@@ -40,40 +43,38 @@ const fitWithin = (width: number, height: number) => {
  * @param {Props} props - The attachment list props.
  * @returns {JSX.Element | null} The rendered images, or null when there are none.
  */
-export const MessageAttachments = ({ attachments }: Props) => {
-	if (attachments.length === 0) {
-		return null;
-	}
 
-	return (
+export const MessageAttachments = ({ attachments }: Props) =>
+	attachments.length === 0 ? null : (
 		<div className="flex flex-wrap justify-end gap-2 pb-2">
-			{attachments.map(attachment => {
-				const size = fitWithin(attachment.width, attachment.height);
-
-				return (
-					<a
-						key={attachment.id}
-						href={`/api/attachments/${attachment.id}`}
-						target="_blank"
-						rel="noreferrer"
-						title="Open full size"
-						className="block overflow-hidden rounded-lg border transition-opacity hover:opacity-90"
-					>
-						<Image
-							src={`/api/attachments/${attachment.id}`}
-							alt="Attached image"
-							width={size.width}
-							height={size.height}
-							unoptimized
-							// Explicit dimensions rather than `w-auto`: the stored file is
-							// full size, so letting the intrinsic width win would render a
-							// thumbnail at the width of the whole column.
-							style={{ width: size.width, height: size.height }}
-							className="max-w-full object-contain"
-						/>
-					</a>
-				);
-			})}
+			{attachments.map(attachment => (
+				<AttachmentImage key={attachment.id} attachment={attachment} />
+			))}
 		</div>
 	);
-};
+function AttachmentImage({ attachment }: { attachment: MessageAttachment }) {
+	const { data } = useQuery(
+		getAttachmentURLQueryOptions({ path: { attachmentId: attachment.id } }),
+	);
+	const size = fitWithin(attachment.width, attachment.height);
+	if (!data) return <span className="text-xs text-muted-foreground">Loading image...</span>;
+	return (
+		<a
+			href={data.url}
+			target="_blank"
+			rel="noreferrer"
+			title="Open full size"
+			className="block overflow-hidden rounded-lg border"
+		>
+			<Image
+				src={data.url}
+				alt="Attached image"
+				width={size.width}
+				height={size.height}
+				unoptimized
+				style={size}
+				className="max-w-full object-contain"
+			/>
+		</a>
+	);
+}

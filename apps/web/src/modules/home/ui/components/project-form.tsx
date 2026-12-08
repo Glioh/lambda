@@ -3,6 +3,7 @@
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import z from "zod";
+import { uploadImages } from "@/modules/attachments/lib/upload-images";
 import { cn } from "@/lib/utils";
 import React from "react";
 import { Form, FormField } from "@/components/ui/form";
@@ -10,7 +11,7 @@ import TextareaAutosize from "react-textarea-autosize";
 import { ArrowUpIcon, Loader2Icon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { createProjectMutationOptions, getUsageQueryKey, listProjectsQueryKey, } from "@lambda/api-client/query";
+import { createProjectMutationOptions, getUsageQueryKey, listProjectsQueryKey, } from "@lambda/api-client/go/query";
 import { getRequestErrorDetails } from "@/lib/request-error";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
@@ -63,19 +64,24 @@ export const ProjectForm = () => {
 		},
 	});
 
-	const onSubmit = (values: z.infer<typeof formSchema>) => {
-		const pendingAttachments = attachmentsToInput();
-
-		createProject.mutate({
-			body: {
-				value: values.value,
-				...(pendingAttachments.length > 0 ? { attachments: pendingAttachments } : {}),
-			},
-		});
+	const [isUploading, setIsUploading] = React.useState(false);
+	const onSubmit = async (values: z.infer<typeof formSchema>) => {
+		setIsUploading(true);
+		try {
+			const attachmentIds = await uploadImages(attachmentsToInput());
+			await createProject.mutateAsync({
+				headers: { "Idempotency-Key": crypto.randomUUID() },
+				body: { content: values.value, attachmentIds },
+			});
+		} catch (error) {
+			toast.error(getRequestErrorDetails(error).message);
+		} finally {
+			setIsUploading(false);
+		}
 	};
 
 	const [isFocused, setIsFocused] = React.useState(false);
-	const isPending = createProject.isPending;
+	const isPending = createProject.isPending || isUploading;
 	const hasText = (watchedValue ?? "").trim().length > 0;
 	const isButtonDisabled =
 		isPending || isPreparing || !form.formState.isValid || (!hasText && attachments.length === 0);

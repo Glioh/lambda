@@ -9,6 +9,7 @@ export type CreateProjectRequest = {
 	 * @type string | undefined
 	 */
 	readonly $schema?: string;
+	attachmentIds?: string[] | null;
 	/**
 	 * @description The first Message of the new Chat
 	 * @maxLength 10000

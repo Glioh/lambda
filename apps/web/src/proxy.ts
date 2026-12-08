@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 
 const PUBLIC_PATHS = ["/", "/pricing", "/sign-in", "/sign-up", "/callback", "/api"];
 
-const API_REWRITE_PATHS = ["/api/projects", "/api/usage"];
+const API_REWRITE_PATHS = ["/api/projects", "/api/chats", "/api/attachments", "/api/usage"];
 
 const PKCE_COOKIE_PREFIX = "wos-auth-verifier";
 

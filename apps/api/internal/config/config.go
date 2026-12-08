@@ -7,10 +7,18 @@ import (
 	"net"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // Config is the API process's runtime configuration. Build it with Load.
 type Config struct {
+	R2             R2
+	TitleModel     string
+	ChatTimeout    time.Duration
+	VisionTimeout  time.Duration
+	OpenAIKey      string
+	OpenAIBaseURL  string
+	ChatModel      string
 	Address        string
 	LogLevel       slog.Level
 	DatabaseURL    string
@@ -74,11 +82,58 @@ func Load(getenv func(string) string) (Config, error) {
 		}
 	}
 
+	baseURL := getenv("OPENAI_BASE_URL")
+	if baseURL == "" {
+		baseURL = "https://api.openai.com/v1"
+	}
+
+	model := getenv("CHAT_MODEL")
+	if model == "" {
+		model = "gpt-4o-mini"
+	}
+
+	timeout, err := duration(getenv, "CHAT_TIMEOUT_MS", 45000)
+	if err != nil {
+		return Config{}, err
+	}
+
+	visionTimeout, err := duration(getenv, "CHAT_VISION_TIMEOUT_MS", 90000)
+	if err != nil {
+		return Config{}, err
+	}
+
+	titleModel := getenv("TITLE_MODEL")
+	if titleModel == "" {
+		titleModel = model
+	}
+
+	r2, err := LoadR2(getenv)
+	if err != nil {
+		return Config{}, err
+	}
+
 	return Config{
+		R2:         r2,
+		TitleModel: titleModel, ChatTimeout: timeout, VisionTimeout: visionTimeout,
+		OpenAIKey: getenv("OPENAI_API_KEY"), OpenAIBaseURL: baseURL, ChatModel: model,
 		Address:        net.JoinHostPort(host, port),
 		LogLevel:       level,
 		DatabaseURL:    databaseURL,
 		WorkOSClientID: workosClientID,
 		WorkOSAPIKey:   workosAPIKey,
 	}, nil
+}
+
+func duration(getenv func(string) string, name string, fallback int) (time.Duration, error) {
+	value := getenv(name)
+	if value == "" {
+		return time.Duration(fallback) * time.Millisecond, nil
+	}
+
+	n, err := strconv.Atoi(value)
+	if err != nil || n <= 0 || n > 600000 {
+		return 0, fmt.Errorf("%s must be between 1 and 600000 milliseconds", name)
+	}
+
+	return time.Duration(n) * time.Millisecond, nil
 }

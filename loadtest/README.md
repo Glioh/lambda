@@ -11,7 +11,7 @@ the Go backend after the rewrite (#78, #76).
 | `compose.yaml`                    | Postgres 17 on port 55432 with `pg_stat_statements`                                |
 | `apps/api/cmd/mockllm`            | OpenAI-compatible streaming mock with configurable latency and errors (Go)         |
 | `apps/api-legacy/bench/server.ts` | The real Fastify app, authenticated by `x-bench-user` / `x-bench-plan` headers     |
-| `apps/web/bench/chat-server.ts`   | The real Next.js chat route and completion pipeline, outside Next.js               |
+| `apps/web/bench/chat-server.ts`   | Legacy completion benchmark adapter; production chat now runs in Go                |
 | `src/seed.ts`                     | Resets the database and seeds Users with Project Workspaces and history            |
 | `src/route-bench.ts`              | autocannon throughput/latency per API route, with server CPU and event-loop use    |
 | `src/stream-probe.ts`             | Chat streaming TTFT, gaps between tokens, failures, and persistence by concurrency |

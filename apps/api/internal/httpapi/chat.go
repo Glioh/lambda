@@ -13,13 +13,14 @@ import (
 // Message is a Message in API responses. Huma names its OpenAPI schema after this type,
 // so renaming it changes the public contract and the generated client.
 type Message struct {
-	ID          string              `json:"id" format:"uuid"`
-	Role        string              `json:"role" enum:"user,assistant"`
-	Type        string              `json:"type" enum:"result,error,summary"`
-	Content     string              `json:"content"`
-	CreatedAt   time.Time           `json:"createdAt"`
-	UpdatedAt   time.Time           `json:"updatedAt"`
-	Attachments []MessageAttachment `json:"attachments"`
+	ID               string              `json:"id" format:"uuid"`
+	Role             string              `json:"role" enum:"user,assistant"`
+	Type             string              `json:"type" enum:"result,error,summary"`
+	Content          string              `json:"content"`
+	CreatedAt        time.Time           `json:"createdAt"`
+	UpdatedAt        time.Time           `json:"updatedAt"`
+	CompletionStatus string              `json:"completionStatus" enum:"complete,cancelled,timeout,provider_error,context_error,attachment_error"`
+	Attachments      []MessageAttachment `json:"attachments"`
 }
 
 // MessageAttachment is an image's metadata in a Message response; its bytes are fetched
@@ -33,9 +34,19 @@ type MessageAttachment struct {
 
 func message(m chat.Message) Message {
 	out := Message{
-		ID: m.ID.String(), Role: string(m.Role), Type: string(m.Type), Content: m.Content,
-		CreatedAt: m.CreatedAt, UpdatedAt: m.UpdatedAt, Attachments: make([]MessageAttachment, len(m.Attachments)),
+		ID:               m.ID.String(),
+		Role:             string(m.Role),
+		Type:             string(m.Type),
+		Content:          m.Content,
+		CompletionStatus: m.CompletionStatus,
+		CreatedAt:        m.CreatedAt,
+		UpdatedAt:        m.UpdatedAt,
+		Attachments:      make([]MessageAttachment, len(m.Attachments)),
 	}
+	if out.CompletionStatus == "" {
+		out.CompletionStatus = "complete"
+	}
+
 	for i, a := range m.Attachments {
 		out.Attachments[i] = MessageAttachment{
 			ID:       a.ID.String(),
@@ -80,7 +91,8 @@ type chatMessagePath struct {
 
 // MessageRequest is a Message's content as the User sends or edits it.
 type MessageRequest struct {
-	Content string `json:"content" maxLength:"10000"`
+	AttachmentIDs []uuid.UUID `json:"attachmentIds,omitempty" maxItems:"4"`
+	Content       string      `json:"content" maxLength:"10000"`
 }
 
 type sendMessageInput struct {
@@ -93,7 +105,9 @@ type editMessageInput struct {
 	ChatID         string `path:"chatId" format:"uuid"`
 	MessageID      string `path:"messageId" format:"uuid"`
 	IdempotencyKey string `header:"Idempotency-Key" maxLength:"255" pattern:"^[!-~]+$" doc:"Repeat a lost request without spending another Credit"`
-	Body           MessageRequest
+	Body           struct {
+		Content string `json:"content" maxLength:"10000"`
+	}
 }
 
 type retryMessageInput struct {
@@ -137,7 +151,7 @@ func (s *Server) sendMessage(ctx context.Context, in *sendMessageInput) (*Messag
 		return nil, err
 	}
 
-	m, err := s.chats.Send(ctx, u, chatID, in.Body.Content, in.IdempotencyKey)
+	m, err := s.chats.Send(ctx, u, chatID, in.Body.Content, in.IdempotencyKey, in.Body.AttachmentIDs...)
 	if err != nil {
 		return nil, s.failure(ctx, err)
 	}
