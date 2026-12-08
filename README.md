@@ -48,10 +48,12 @@ direction, and where new backend code goes. In short:
 | `cmd/api/` | Composition root: configuration, logging, signals, wiring, startup and shutdown |
 | `cmd/openapi/` | Export the registered Huma API without starting a server |
 | `cmd/migrate/` | Apply the goose migrations to `DATABASE_URL` |
+| `cmd/mockllm/` | OpenAI-compatible mock LLM for benchmarks (`MOCK_*` settings) |
 | `internal/httpapi/` | HTTP transport: routes, Huma operations, errors, SSE, graceful shutdown |
 | `internal/<domain>/` | Product behaviour per domain (`user`, `project`, `chat`, `attachment`, `usage`) |
 | `internal/<domain>/internal/<domain>db/` | sqlc-generated queries, private to the domain (do not edit) |
 | `internal/auth/` | Authenticated principal; `auth/workos/` verifies AuthKit tokens and calls WorkOS |
+| `internal/ai/` | Streaming model interface; `ai/openai/` adapter, `ai/mockllm/` mock for tests and benchmarks |
 | `internal/database/` | Pool setup, migration runner, handwritten SQL in `queries/<domain>/` |
 | `internal/config/` | Environment configuration and validation |
 | `migrations/` | The single goose migration history |

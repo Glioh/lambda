@@ -1,0 +1,115 @@
+// Package openai implements ai.Model on OpenAI's Chat Completions API, or any
+// OpenAI-compatible server such as the mock LLM.
+package openai
+
+import (
+	"context"
+	"fmt"
+	"iter"
+	"net/http"
+
+	openaisdk "github.com/openai/openai-go/v3"
+	"github.com/openai/openai-go/v3/option"
+
+	"github.com/Glioh/lambda/apps/api/internal/ai"
+)
+
+// BaseURL is OpenAI's production API.
+const BaseURL = "https://api.openai.com/v1"
+
+// Model streams responses from one OpenAI model.
+type Model struct {
+	completions openaisdk.ChatCompletionService
+	name        string
+}
+
+var _ ai.Model = (*Model)(nil)
+
+// NewModel builds a Model for the model called name, served at baseURL (BaseURL in
+// production) through client. client should have no Timeout: a stream lasts as long as
+// the response, and the caller's context bounds it. NewModel ignores the SDK's OPENAI_*
+// environment variables, so configuration comes only from its arguments. SDK retries are
+// disabled, so the caller's deadline holds and the caller decides whether a failed
+// response is retried.
+func NewModel(client *http.Client, apiKey, baseURL, name string) *Model {
+	return &Model{
+		completions: openaisdk.NewChatCompletionService(
+			option.WithAPIKey(apiKey),
+			option.WithBaseURL(baseURL),
+			option.WithMaxRetries(0),
+			option.WithHTTPClient(client),
+		),
+		name: name,
+	}
+}
+
+// Stream implements ai.Model. A stream that ends without a finish reason, which OpenAI
+// sends in its last chunk, ends with ai.ErrIncomplete.
+func (m *Model) Stream(ctx context.Context, request ai.Request) iter.Seq2[string, error] {
+	return func(yield func(string, error) bool) {
+		params, err := m.params(request)
+		if err != nil {
+			yield("", err)
+			return
+		}
+
+		// Cancel the request before closing the body when iteration stops: closing first
+		// makes net/http drain the body for up to 50 ms to reuse the connection, while
+		// cancelling closes the connection, so the provider stops generating at once.
+		requestCtx, cancel := context.WithCancel(ctx)
+		stream := m.completions.NewStreaming(requestCtx, params)
+
+		defer func() {
+			cancel()
+
+			_ = stream.Close()
+		}()
+
+		finished := false
+
+		for stream.Next() {
+			for _, choice := range stream.Current().Choices {
+				if choice.FinishReason != "" {
+					finished = true
+				}
+
+				if choice.Delta.Content != "" && !yield(choice.Delta.Content, nil) {
+					return
+				}
+			}
+		}
+
+		switch err := stream.Err(); {
+		case ctx.Err() != nil:
+			yield("", fmt.Errorf("OpenAI stream: %w", ctx.Err()))
+		case err != nil:
+			yield("", fmt.Errorf("OpenAI stream: %w", err))
+		case !finished:
+			yield("", ai.ErrIncomplete)
+		}
+	}
+}
+
+func (m *Model) params(request ai.Request) (openaisdk.ChatCompletionNewParams, error) {
+	messages := make([]openaisdk.ChatCompletionMessageParamUnion, 0, len(request.Messages))
+
+	for _, message := range request.Messages {
+		switch message.Role {
+		case ai.RoleSystem:
+			messages = append(messages, openaisdk.SystemMessage(message.Content))
+		case ai.RoleUser:
+			messages = append(messages, openaisdk.UserMessage(message.Content))
+		case ai.RoleAssistant:
+			messages = append(messages, openaisdk.AssistantMessage(message.Content))
+		default:
+			return openaisdk.ChatCompletionNewParams{}, fmt.Errorf("unknown message role %q", message.Role)
+		}
+	}
+
+	params := openaisdk.ChatCompletionNewParams{Model: m.name, Messages: messages}
+	if request.MaxTokens > 0 {
+		params.MaxCompletionTokens = openaisdk.Int(int64(request.MaxTokens))
+	}
+
+	return params, nil
+}

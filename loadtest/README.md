@@ -9,7 +9,7 @@ the Go backend after the rewrite (#78, #76).
 | Piece                             | Purpose                                                                            |
 | --------------------------------- | ---------------------------------------------------------------------------------- |
 | `compose.yaml`                    | Postgres 17 on port 55432 with `pg_stat_statements`                                |
-| `src/mock-llm.ts`                 | OpenAI-compatible streaming mock with configurable latency and errors              |
+| `apps/api/cmd/mockllm`            | OpenAI-compatible streaming mock with configurable latency and errors (Go)         |
 | `apps/api-legacy/bench/server.ts` | The real Fastify app, authenticated by `x-bench-user` / `x-bench-plan` headers     |
 | `apps/web/bench/chat-server.ts`   | The real Next.js chat route and completion pipeline, outside Next.js               |
 | `src/seed.ts`                     | Resets the database and seeds Users with Project Workspaces and history            |
@@ -53,9 +53,12 @@ Raw outputs go to `results/raw/`; write the summary for a run in `results/`.
 
 - Start the servers with `MOCK_TTFT_JITTER_MS=0 MOCK_ITL_JITTER_MS=0` for route and stream
   benchmarks, so TTFT overhead is measured against a fixed mock TTFT.
-- On Windows, timers tick at ~15.6 ms: the mock's 20 ms token gap shows up as ~31 ms, and
-  event-loop delay never drops below ~15 ms. Compare gaps against the 1-stream result and
-  use event-loop utilization (ELU) rather than delay.
+- On Windows, Node timers tick at ~15.6 ms, so event-loop delay never drops below ~15 ms;
+  use event-loop utilization (ELU) rather than delay. Compare token gaps against the
+  1-stream result.
+- The 2026-12-05 TypeScript baseline ran against the former Node mock, whose 20 ms token
+  gap showed up as ~31 ms on Windows. The Go mock keeps 20 ms, so re-run the TypeScript
+  baseline with it before comparing token gaps with the Go API.
 - The local database has near-zero network latency. A hosted database (Neon) adds a round
   trip per query, so per-request latency in production is higher than measured here.
 - To benchmark the Go API later, point the runners at it with `BENCH_API_URL` /

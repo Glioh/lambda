@@ -8,11 +8,18 @@ assertBenchEnvironment();
 
 const path = (relative: string) => fileURLToPath(new URL(relative, import.meta.url));
 
-const services = [
+const services: Array<{
+	name: string;
+	command?: string;
+	cwd: string;
+	args: string[];
+	ready: string;
+}> = [
 	{
 		name: "mock-llm",
-		cwd: path("../"),
-		args: ["--import", "tsx", "src/mock-llm.ts"],
+		command: "go",
+		cwd: path("../../apps/api"),
+		args: ["run", "./cmd/mockllm"],
 		ready: `${mockLlmUrl()}/__mock/stats`,
 	},
 	{
@@ -40,7 +47,7 @@ function stopAll(code: number) {
 }
 
 for (const service of services) {
-	const child = spawn(process.execPath, service.args, {
+	const child = spawn(service.command ?? process.execPath, service.args, {
 		cwd: service.cwd,
 		env: process.env,
 		stdio: ["ignore", "pipe", "pipe"],
