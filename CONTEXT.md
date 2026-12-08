@@ -115,5 +115,6 @@ isolation, and deletion rules live in ADR 0001.
 modular monolith: `httpapi` owns transport; domain packages (`user`, `project`, `chat`,
 `attachment`, `usage`) own behavior and their private sqlc queries; `ai`, `storage`, and
 `auth` own external providers. `apps/api/ARCHITECTURE.md` is the placement guide. The
-backend is mid-rewrite from Fastify to Go; see the ADRs in `docs/adr/`, which win over
-this file and over legacy file placement.
+backend runs entirely in Go. Web and API build and deploy independently. The web has
+no direct database access; the Go API owns PostgreSQL migrations and provider credentials.
+See the ADRs in `docs/adr/`, which win over this file.

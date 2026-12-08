@@ -27,40 +27,9 @@ jobs:
       - run: npm run check:db --workspace @lambda/api
       - name: Verify generated API output is committed
         run: |
-          changes="$(git status --porcelain -- \
-            apps/api/openapi.json \
-            apps/api-legacy/openapi.json \
-            apps/api-legacy/src/contracts/index.ts \
-            apps/api-legacy/src/database/repositories/repositories.generated.ts \
-            packages/api-client/src/generated \
-            packages/api-client/src/generated-go)"
-
+          changes="$(git status --porcelain -- apps/api/openapi.json packages/api-client/src/generated)"
           if [ -n "$changes" ]; then
-            echo "Generated API output is not clean:"
             echo "$changes"
-
-            echo
-            echo "Generated diff:"
-            git diff -- \
-              apps/api/openapi.json \
-              apps/api-legacy/openapi.json \
-              apps/api-legacy/src/contracts/index.ts \
-              apps/api-legacy/src/database/repositories/repositories.generated.ts \
-              packages/api-client/src/generated \
-              packages/api-client/src/generated-go
-
-            untracked="$(git ls-files --others --exclude-standard -- \
-              apps/api/openapi.json \
-              apps/api-legacy/openapi.json \
-              apps/api-legacy/src/contracts/index.ts \
-              apps/api-legacy/src/database/repositories/repositories.generated.ts \
-              packages/api-client/src/generated \
-              packages/api-client/src/generated-go)"
-            if [ -n "$untracked" ]; then
-              echo
-              echo "Untracked generated files:"
-              echo "$untracked"
-            fi
-
+            git diff -- apps/api/openapi.json packages/api-client/src/generated
             exit 1
           fi

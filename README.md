@@ -17,7 +17,7 @@ Web runs at [http://localhost:3000](http://localhost:3000). API runs at
 `GET /api/health`.
 
 Run either application independently with `npm run dev:web` or `npm run dev:api`.
-The legacy API remains independently runnable with `npm run dev:api-legacy`.
+
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
@@ -27,7 +27,7 @@ The web uses the Go API in `apps/api` for Project Workspaces, Chats, completion 
 Credits and attachment capabilities. The Next.js proxy forwards authenticated resource
 requests using a server-held WorkOS access token. Chat history and completions use canonical
 Chat UUIDs; Project Workspace IDs remain navigation and naming identifiers.
-Fastify remains independently runnable in `apps/api-legacy`; both APIs default to port 4000.
+
 
 Install Go 1.27.4 alongside Node.js 24. `npm run dev:api` uses the pinned Air version
 for live reload and loads the root `.env`. `npm run start --workspace @lambda/api`
@@ -68,40 +68,17 @@ The schema is one set of goose migrations in `apps/api/migrations`. After changi
 migration or a query, run `npm run generate:db --workspace @lambda/api` to regenerate the
 domain query packages; CI runs `check:db` to reject drift.
 
-Until GO-10 the legacy Fastify API and the web app still use Prisma, whose `db push`
-would drop tables it doesn't know. So the legacy schema lives in a separate database on
-the same server:
-
-| Database | Used by | Configured in |
-| --- | --- | --- |
-| `lambda` | Go API | root `.env` |
-| `lambda_legacy` | Legacy API, Prisma CLI | root `.env.legacy` (overrides `.env`) |
-| `lambda_legacy` | Web app's Prisma (chat route) | `apps/web/.env` |
-
-```sh
-npm run db:up --workspace @lambda/api
-docker exec lambda-api-postgres-1 psql -U lambda -c "CREATE DATABASE lambda_legacy"
-# root .env:        DATABASE_URL="postgresql://lambda:lambda@localhost:55433/lambda"
-# root .env.legacy: DATABASE_URL="postgresql://lambda:lambda@localhost:55433/lambda_legacy"
-# apps/web/.env:    DATABASE_URL="postgresql://lambda:lambda@localhost:55433/lambda_legacy"
-DATABASE_URL=postgresql://lambda:lambda@localhost:55433/lambda npm run db:migrate --workspace @lambda/api
-npx prisma db push --skip-generate   # legacy schema; reads .env.legacy
-```
-
-Database tests create and drop their own database on the server in `TEST_DATABASE_URL`;
-they skip when it is unset locally and fail when it is unset in CI:
-
-```sh
-TEST_DATABASE_URL=postgresql://lambda:lambda@localhost:55433/lambda npm test --workspace @lambda/api
-```
+Only the Go API accesses PostgreSQL. The web has no database client or database credentials.
+Use goose migrations; apply them with `npm run db:migrate --workspace @lambda/api`.
+Legacy databases are no longer used and are not deleted by this cutover.
 
 ### Generated API client
 
 `npm run generate:api` exports Go's code-first Huma OpenAPI, validates it with Redocly,
-and generates Kubb output in `packages/api-client/src/generated-go`. It also maintains
-the legacy OpenAPI and client in `src/generated`, which the web app continues to use
-until GO-10. `npm run check:api-generated` checks generation and client compatibility;
-CI rejects uncommitted generated output for both APIs.
+and generates Kubb output in `packages/api-client/src/generated`. The package exports
+Go resource calls, query options, types, a generic client and the completion stream reader.
+`npm run check:api-generated` checks generation and client compatibility;
+CI rejects uncommitted generated output.
 
 ### Checks
 
@@ -109,8 +86,7 @@ Run `npm run format`, `npm run format:check`, `npm run lint`, `npm run typecheck
 `npm test` from the root. These cover TypeScript and Go: Prettier/gofmt,
 ESLint/golangci-lint, TypeScript/go vet/go build, and both test suites. Air and
 golangci-lint run via pinned `go run` commands; no global installation is needed.
-CI installs Go and provides PostgreSQL for backend tests. The benchmark launcher still
-uses the legacy Fastify server; the Go benchmark mode comes with the later migration.
+CI installs Go and provides PostgreSQL for backend tests. See `loadtest/README.md` for disposable-database HTTP benchmarks.
 
 ## Learn More
 
@@ -134,7 +110,7 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 `CHAT_TIMEOUT_MS` defaults to 45000 and `CHAT_VISION_TIMEOUT_MS` to 90000;
 each accepts 1–600000 milliseconds. Apply migration 00009 before serving completions.
 The Go completion endpoint requires a paid pending generation from start/send/edit/retry.
-The web remains on the legacy completion path while its Chat-ID cutover is pending.
+The web streams from this Chat-scoped Go endpoint.
 
 ### R2 Attachments (Go API)
 
@@ -159,7 +135,7 @@ owner-only signed read URL; DELETE discards an unused Attachment.
 Limits: PNG/JPEG/WebP, 4 MiB per upload, four images and 3 MiB combined per Message,
 8192 pixels per edge and 16 million decoded pixels. Issuance allows 30 URLs per hour
 and 20 pending Attachments per User. Model requests inline at most four recent images;
-older images become text markers. The legacy web upload UI switches during the Go cutover.
+older images become text markers. The web uploads directly to R2 and finalizes through Go.
 
 The hourly sweep expires unattached metadata and orphan objects after a 24-hour grace
 period. Database deletions commit before best-effort object cleanup. Failed object deletes
@@ -168,3 +144,23 @@ are retried by the sweep; replace it with retryable jobs when a queue is introdu
 For live storage verification, set `RUN_R2_TESTS=1` and run
 `npm run test:r2 --workspace @lambda/api` (PowerShell: `$env:RUN_R2_TESTS='1'`).
 Ordinary tests use an in-memory object store and need no R2 credentials.
+
+## Independent deployment
+
+Build the web with `npm run build --workspace @lambda/web` and run it with
+`npm run start --workspace @lambda/web`. Set `API_URL` to the Go service origin at
+build and runtime so Next.js rewrites and server reads use the same API. Set the
+WorkOS AuthKit client, API key, cookie password and callback URL in the web environment.
+The callback is `/callback`; allow the deployed callback in WorkOS.
+
+Build Go from `apps/api` with `go build -o api ./cmd/api` and run that binary with
+its own database, WorkOS, OpenAI and R2 environment variables. Apply migrations before
+starting it. Put an HTTP reverse proxy in front that flushes SSE, disables buffering
+for completion responses and permits the configured generation deadlines plus persistence.
+Go drains requests on SIGTERM with a ten-second shutdown deadline. The web proxy supplies
+Bearer tokens; the API independently verifies every protected request.
+
+API JSON logs use snake_case keys: `request_id`, `user_id`, `project_id`, `chat_id`,
+`model`, `provider_request_id` and `latency_ms`, where applicable. Request IDs are generated
+server-side and returned in `X-Request-ID`. Provider IDs come from OpenAI response headers.
+Logs exclude prompts, generated text, images and signed attachment URLs.

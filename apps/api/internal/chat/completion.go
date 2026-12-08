@@ -10,6 +10,7 @@ import (
 
 	"github.com/Glioh/lambda/apps/api/internal/ai"
 	"github.com/Glioh/lambda/apps/api/internal/chat/internal/chatdb"
+	"github.com/Glioh/lambda/apps/api/internal/telemetry"
 	"github.com/Glioh/lambda/apps/api/internal/user"
 )
 
@@ -78,6 +79,11 @@ func (c *Completion) Prepare(
 	}
 
 	return func(ctx context.Context, emit func(Event) bool) error {
+		ctx = telemetry.WithLogger(
+			ctx,
+			telemetry.Logger(ctx).With("user_id", u.ID, "project_id", workspace.ProjectWorkspaceID, "chat_id", id),
+		)
+
 		workCtx, cancel := context.WithCancel(ctx)
 		defer cancel()
 

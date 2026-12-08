@@ -7,11 +7,9 @@
 		"build": "next build",
 		"start": "next start",
 		"lint": "eslint .",
-		"test": "npm run test:default && npm run test:react-server",
+		"test": "npm run test:default",
 		"test:default": "node --experimental-test-module-mocks --import tsx --test \"test/api/**/*.test.ts\" \"test/lib/**/*.test.ts\" \"test/modules/**/*.test.{ts,tsx}\"",
-		"test:context": "node --import tsx --test \"test/modules/context/**/*.test.ts\"",
-		"test:chat": "node --experimental-test-module-mocks --import tsx --test \"test/modules/messages/**/*.test.ts\" \"test/modules/chats/server/completion/*.test.ts\" && npm run test:react-server",
-		"test:react-server": "node --conditions react-server --import tsx --test \"test/react-server/**/*.test.ts\"",
+		"test:chat": "node --experimental-test-module-mocks --import tsx --test \"test/modules/projects/**/*.test.tsx\"",
 		"test:attachments": "node --import tsx --test \"test/modules/attachments/**/*.test.ts\"",
 		"test:shell": "node --import tsx --test \"test/modules/shell/**/*.test.ts\"",
 		"typecheck": "tsc --noEmit"
@@ -19,7 +17,6 @@
 	"dependencies": {
 		"@hookform/resolvers": "^5.2.2",
 		"@lambda/api-client": "0.1.0",
-		"@prisma/client": "^6.10.1",
 		"@radix-ui/react-alert-dialog": "^1.1.15",
 		"@radix-ui/react-avatar": "^1.1.11",
 		"@radix-ui/react-dialog": "^1.1.15",

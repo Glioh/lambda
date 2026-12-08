@@ -1,6 +1,6 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
-import { getAttachmentURLQueryOptions } from "@lambda/api-client/go/query";
+import { getAttachmentURLQueryOptions } from "@lambda/api-client/query";
 import Image from "next/image";
 
 /** Persisted image metadata needed to render message attachment. */

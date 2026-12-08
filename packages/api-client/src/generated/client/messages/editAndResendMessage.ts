@@ -5,7 +5,8 @@ import type { EditAndResendMessageOptions, EditAndResendMessageResponses, } from
 import { client } from "../../.kubb/client";
 
 /**
- * {@link /api/projects/:projectId/messages/:messageId/edit-and-resend}
+ * @summary Edit a Message and delete everything after it, spending one Credit for the new answer
+ * {@link /api/chats/:chatId/messages/:messageId/edit-and-resend}
  */
 export function editAndResendMessage<ThrowOnError extends boolean = true>(
 	options: Options<EditAndResendMessageOptions, ThrowOnError>,
@@ -14,7 +15,8 @@ export function editAndResendMessage<ThrowOnError extends boolean = true>(
 
 	return request({
 		method: "POST",
-		url: "/api/projects/{projectId}/messages/{messageId}/edit-and-resend",
+		url: "/api/chats/{chatId}/messages/{messageId}/edit-and-resend",
+		security: [{ type: "http", scheme: "bearer" }],
 		...config,
 	}) as Promise<RequestResult<EditAndResendMessageResponses, ThrowOnError>>;
 }

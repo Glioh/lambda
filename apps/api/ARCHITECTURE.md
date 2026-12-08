@@ -293,3 +293,12 @@ Model image reads are authorized, bounded and parallel (at most four images), wi
 images represented as text markers. Provider requests contain base64 data URLs, never R2
 read capabilities. Owner read URLs are stable per UTC hour and expire two hours after the
 hour starts. Responses containing those capabilities are private and not API-cacheable.
+
+## Request logging
+
+`telemetry` carries an immutable scoped slog logger in context; it owns no product state.
+HTTP creates `request_id` and returns it as `X-Request-ID`. Authentication adds the canonical
+`user_id`; completion preparation adds owned `project_id` and `chat_id`. The OpenAI adapter
+adds its configured `model`, captures `provider_request_id` from the response header and
+records full-stream `latency_ms`. Context deadlines and cancellation stay with the caller.
+Never put prompts, response text, image contents or signed capability URLs in log fields.

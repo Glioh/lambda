@@ -7,11 +7,13 @@ import (
 	"fmt"
 	"iter"
 	"net/http"
+	"time"
 
 	openaisdk "github.com/openai/openai-go/v3"
 	"github.com/openai/openai-go/v3/option"
 
 	"github.com/Glioh/lambda/apps/api/internal/ai"
+	"github.com/Glioh/lambda/apps/api/internal/telemetry"
 )
 
 // BaseURL is OpenAI's production API.
@@ -57,7 +59,26 @@ func (m *Model) Stream(ctx context.Context, request ai.Request) iter.Seq2[string
 		// makes net/http drain the body for up to 50 ms to reuse the connection, while
 		// cancelling closes the connection, so the provider stops generating at once.
 		requestCtx, cancel := context.WithCancel(ctx)
-		stream := m.completions.NewStreaming(requestCtx, params)
+		start := time.Now()
+
+		providerRequestID := ""
+		logger := telemetry.Logger(ctx).With("model", m.name, "provider", "openai")
+		defer func() {
+			logger.InfoContext(
+				ctx,
+				"Provider stream finished",
+				"provider_request_id",
+				providerRequestID,
+				"latency_ms",
+				time.Since(start).Milliseconds(),
+			)
+		}()
+
+		stream := m.completions.NewStreaming(
+			requestCtx,
+			params,
+			option.WithMiddleware(captureRequestID(&providerRequestID)),
+		)
 
 		defer func() {
 			cancel()
@@ -130,4 +151,15 @@ func (m *Model) params(request ai.Request) (openaisdk.ChatCompletionNewParams, e
 	}
 
 	return params, nil
+}
+
+func captureRequestID(id *string) option.Middleware {
+	return func(req *http.Request, next option.MiddlewareNext) (*http.Response, error) {
+		response, err := next(req)
+		if response != nil {
+			*id = response.Header.Get("X-Request-ID")
+		}
+
+		return response, err
+	}
 }

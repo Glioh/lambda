@@ -5,6 +5,8 @@ import type { RenameProjectOptions, RenameProjectResponses } from "../../types/R
 import { client } from "../../.kubb/client";
 
 /**
+ * @description Allowed at any time; no automatic title replaces a name the User chose.
+ * @summary Rename a Project Workspace
  * {@link /api/projects/:projectId}
  */
 export function renameProject<ThrowOnError extends boolean = true>(
@@ -12,7 +14,10 @@ export function renameProject<ThrowOnError extends boolean = true>(
 ): Promise<RequestResult<RenameProjectResponses, ThrowOnError>> {
 	const { client: request = client, ...config } = options;
 
-	return request({ method: "PATCH", url: "/api/projects/{projectId}", ...config }) as Promise<
-		RequestResult<RenameProjectResponses, ThrowOnError>
-	>;
+	return request({
+		method: "PATCH",
+		url: "/api/projects/{projectId}",
+		security: [{ type: "http", scheme: "bearer" }],
+		...config,
+	}) as Promise<RequestResult<RenameProjectResponses, ThrowOnError>>;
 }

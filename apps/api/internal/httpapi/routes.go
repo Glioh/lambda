@@ -16,6 +16,7 @@ func (s *Server) Routes() (http.Handler, huma.API) {
 		bearerScheme: {Type: "http", Scheme: "bearer", BearerFormat: "JWT"},
 	}
 	api := humago.New(mux, config)
+	api.UseMiddleware(s.logRequest)
 
 	huma.Register(api, huma.Operation{
 		OperationID: "getHealth",

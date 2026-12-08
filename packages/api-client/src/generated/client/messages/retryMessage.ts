@@ -5,7 +5,8 @@ import type { RetryMessageOptions, RetryMessageResponses } from "../../types/Ret
 import { client } from "../../.kubb/client";
 
 /**
- * {@link /api/projects/:projectId/messages/:messageId/retry}
+ * @summary Ask again: delete a Message's answer and what follows, spending one Credit
+ * {@link /api/chats/:chatId/messages/:messageId/retry}
  */
 export function retryMessage<ThrowOnError extends boolean = true>(
 	options: Options<RetryMessageOptions, ThrowOnError>,
@@ -14,7 +15,8 @@ export function retryMessage<ThrowOnError extends boolean = true>(
 
 	return request({
 		method: "POST",
-		url: "/api/projects/{projectId}/messages/{messageId}/retry",
+		url: "/api/chats/{chatId}/messages/{messageId}/retry",
+		security: [{ type: "http", scheme: "bearer" }],
 		...config,
 	}) as Promise<RequestResult<RetryMessageResponses, ThrowOnError>>;
 }

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { it, mock } from "node:test";
 import { uploadImages } from "@/modules/attachments/lib/upload-images";
-import { client } from "../../../../../packages/api-client/src/generated-go/.kubb/client";
+import { client } from "../../../../../packages/api-client/src/generated/.kubb/client";
 
 const image = { mimeType: "image/png" as const, data: "YWJj", width: 1, height: 1 };
 for (const failUpload of [false, true]) {

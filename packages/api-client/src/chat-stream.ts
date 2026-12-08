@@ -1,5 +1,5 @@
-import type { CompleteChatPath } from "./generated-go/types/CompleteChat";
-import { parseEventStream } from "./generated-go/.kubb/client";
+import type { CompleteChatPath } from "./generated/types/CompleteChat";
+import { parseEventStream } from "./generated/.kubb/client";
 
 /** Callbacks receiving incremental chat stream events. */
 export interface ChatStreamHandlers {

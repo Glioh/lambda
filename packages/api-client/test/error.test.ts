@@ -3,15 +3,15 @@ import { describe, it } from "node:test";
 import { getProject } from "../src/generated/client/projects/getProject";
 
 describe("Kubb Fetch errors", () => {
-	it("preserves Fastify ErrorResponse on normal non-2xx calls", async () => {
+	it("preserves Go problem details on normal non-2xx calls", async () => {
 		const originalFetch = globalThis.fetch;
 		globalThis.fetch = async () =>
 			new Response(
 				JSON.stringify({
-					statusCode: 404,
+					status: 404,
 					code: "PROJECT_NOT_FOUND",
-					error: "Not Found",
-					message: "Project missing",
+					title: "Not Found",
+					detail: "Project missing",
 				}),
 				{
 					status: 404,
@@ -25,10 +25,10 @@ describe("Kubb Fetch errors", () => {
 					const responseError = error as { status?: number; data?: unknown };
 					assert.equal(responseError.status, 404);
 					assert.deepEqual(responseError.data, {
-						statusCode: 404,
+						status: 404,
 						code: "PROJECT_NOT_FOUND",
-						error: "Not Found",
-						message: "Project missing",
+						title: "Not Found",
+						detail: "Project missing",
 					});
 					return true;
 				},

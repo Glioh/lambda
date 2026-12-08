@@ -5,6 +5,7 @@ import type { CreateProjectOptions, CreateProjectResponses } from "../../types/C
 import { client } from "../../.kubb/client";
 
 /**
+ * @summary Start a Chat in a new Project Workspace, spending one Credit
  * {@link /api/projects}
  */
 export function createProject<ThrowOnError extends boolean = true>(
@@ -12,7 +13,10 @@ export function createProject<ThrowOnError extends boolean = true>(
 ): Promise<RequestResult<CreateProjectResponses, ThrowOnError>> {
 	const { client: request = client, ...config } = options;
 
-	return request({ method: "POST", url: "/api/projects", ...config }) as Promise<
-		RequestResult<CreateProjectResponses, ThrowOnError>
-	>;
+	return request({
+		method: "POST",
+		url: "/api/projects",
+		security: [{ type: "http", scheme: "bearer" }],
+		...config,
+	}) as Promise<RequestResult<CreateProjectResponses, ThrowOnError>>;
 }

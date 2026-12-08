@@ -5,6 +5,7 @@ import type { DeleteProjectOptions, DeleteProjectResponses } from "../../types/D
 import { client } from "../../.kubb/client";
 
 /**
+ * @summary Delete a Project Workspace and everything in it
  * {@link /api/projects/:projectId}
  */
 export function deleteProject<ThrowOnError extends boolean = true>(
@@ -12,7 +13,10 @@ export function deleteProject<ThrowOnError extends boolean = true>(
 ): Promise<RequestResult<DeleteProjectResponses, ThrowOnError>> {
 	const { client: request = client, ...config } = options;
 
-	return request({ method: "DELETE", url: "/api/projects/{projectId}", ...config }) as Promise<
-		RequestResult<DeleteProjectResponses, ThrowOnError>
-	>;
+	return request({
+		method: "DELETE",
+		url: "/api/projects/{projectId}",
+		security: [{ type: "http", scheme: "bearer" }],
+		...config,
+	}) as Promise<RequestResult<DeleteProjectResponses, ThrowOnError>>;
 }

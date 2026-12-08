@@ -11,7 +11,7 @@ import { SidebarTrigger } from "@/components/ui/sidebar";
 import { UserControl } from "@/components/user-control";
 import { DeleteChatDialog } from "@/modules/shell/ui/components/delete-chat-dialog";
 import { RenameChatDialog } from "@/modules/shell/ui/components/rename-chat-dialog";
-import { getProjectQueryOptions } from "@lambda/api-client/go/query";
+import { getProjectQueryOptions } from "@lambda/api-client/query";
 
 interface Props {
 	projectId: string;

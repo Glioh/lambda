@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
 import { allProjectsQueryOptions } from "@/lib/api/project-list";
-import { createApiClient } from "@lambda/api-client/go/client";
+import { createApiClient } from "@lambda/api-client/client";
 
 it("loads every sidebar page from Go using the server's cursor and credentials", async () => {
 	const urls: string[] = [];

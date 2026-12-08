@@ -1,5 +1,5 @@
 import type { AttachmentInput } from "../constants";
-import { completeAttachment, requestAttachmentUpload } from "@lambda/api-client/go";
+import { completeAttachment, requestAttachmentUpload } from "@lambda/api-client";
 
 /** Upload validated image candidates before the paid history mutation. */
 export async function uploadImages(images: AttachmentInput[]): Promise<string[]> {

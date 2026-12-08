@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { editAndResendMessageMutationOptions, getProjectQueryKey, getProjectQueryOptions, getUsageQueryKey, listMessagesQueryKey, listMessagesQueryOptions, listProjectsQueryKey, retryMessageMutationOptions, } from "@lambda/api-client/go/query";
-import { streamChatCompletion } from "@lambda/api-client/go/stream";
+import { editAndResendMessageMutationOptions, getProjectQueryKey, getProjectQueryOptions, getUsageQueryKey, listMessagesQueryKey, listMessagesQueryOptions, listProjectsQueryKey, retryMessageMutationOptions, } from "@lambda/api-client/query";
+import { streamChatCompletion } from "@lambda/api-client/stream";
 import { getRequestErrorDetails } from "@/lib/request-error";
 import { useStickToBottom } from "@/hooks/use-stick-to-bottom";
 import { scheduleAutoStartResponse } from "@/modules/projects/lib/auto-start";

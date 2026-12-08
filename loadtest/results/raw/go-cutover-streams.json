@@ -1,0 +1,38 @@
+[
+	{
+		"failures": 0,
+		"streams": 1,
+		"ttftP50Ms": 304.836,
+		"ttftP99Ms": 304.836
+	},
+	{
+		"failures": 0,
+		"streams": 10,
+		"ttftP50Ms": 307.73,
+		"ttftP99Ms": 313.726
+	},
+	{
+		"failures": 0,
+		"streams": 50,
+		"ttftP50Ms": 312.489,
+		"ttftP99Ms": 340.247
+	},
+	{
+		"failures": 0,
+		"streams": 100,
+		"ttftP50Ms": 317.004,
+		"ttftP99Ms": 2307.121
+	},
+	{
+		"failures": 0,
+		"streams": 200,
+		"ttftP50Ms": 311.29,
+		"ttftP99Ms": 323.161
+	},
+	{
+		"failures": 0,
+		"streams": 400,
+		"ttftP50Ms": 312.752,
+		"ttftP99Ms": 337.137
+	}
+]

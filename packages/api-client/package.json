@@ -8,21 +8,15 @@
 		"./client": "./src/client.ts",
 		"./query": "./src/generated/query/index.ts",
 		"./types": "./src/generated/types/index.ts",
-		"./go": "./src/generated-go/client/index.ts",
-		"./go/query": "./src/generated-go/query/index.ts",
-		"./go/types": "./src/generated-go/types/index.ts",
-		"./go/client": "./src/go-client.ts",
-		"./go/stream": "./src/chat-stream.ts"
+		"./stream": "./src/chat-stream.ts"
 	},
 	"scripts": {
-		"generate": "kubb generate --config ./kubb.config.ts && npx --no-install prettier --config ../../.prettierrc src/generated src/generated-go --write",
+		"generate": "kubb generate --config ./kubb.config.ts && npx --no-install prettier --config ../../.prettierrc src/generated --write",
 		"test": "node --experimental-test-module-mocks --import tsx --test \"test/**/*.test.ts\"",
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
 		"@tanstack/react-query": "5.101.4"
 	},
-	"devDependencies": {
-		"fastify": "5.12.0"
-	}
+	"devDependencies": {}
 }

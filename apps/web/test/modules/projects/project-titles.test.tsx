@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, it, mock } from "node:test";
 import type { ReactNode } from "react";
-import { getProjectQueryKey, listMessagesQueryKey, listProjectsQueryKey, } from "@lambda/api-client/go/query";
+import { getProjectQueryKey, listMessagesQueryKey, listProjectsQueryKey, } from "@lambda/api-client/query";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement, Fragment } from "react";
 import { renderToStaticMarkup } from "react-dom/server";

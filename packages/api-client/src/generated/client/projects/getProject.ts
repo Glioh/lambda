@@ -5,6 +5,7 @@ import type { GetProjectOptions, GetProjectResponses } from "../../types/GetProj
 import { client } from "../../.kubb/client";
 
 /**
+ * @summary Get a Project Workspace
  * {@link /api/projects/:projectId}
  */
 export function getProject<ThrowOnError extends boolean = true>(
@@ -12,7 +13,10 @@ export function getProject<ThrowOnError extends boolean = true>(
 ): Promise<RequestResult<GetProjectResponses, ThrowOnError>> {
 	const { client: request = client, ...config } = options;
 
-	return request({ method: "GET", url: "/api/projects/{projectId}", ...config }) as Promise<
-		RequestResult<GetProjectResponses, ThrowOnError>
-	>;
+	return request({
+		method: "GET",
+		url: "/api/projects/{projectId}",
+		security: [{ type: "http", scheme: "bearer" }],
+		...config,
+	}) as Promise<RequestResult<GetProjectResponses, ThrowOnError>>;
 }

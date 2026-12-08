@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it, mock } from "node:test";
-import { getProject } from "@lambda/api-client/go";
+import { getProject } from "@lambda/api-client";
 
 describe("createServerApiClient request isolation", () => {
 	it("sends the request-scoped access token as a Bearer header, never cookies", async () => {

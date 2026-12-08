@@ -1,10 +1,15 @@
-export { createMessage } from "./messages/createMessage";
+export { completeAttachment } from "./attachments/completeAttachment";
+export { deleteAttachment } from "./attachments/deleteAttachment";
+export { getAttachmentURL } from "./attachments/getAttachmentURL";
+export { requestAttachmentUpload } from "./attachments/requestAttachmentUpload";
+export { getHealth } from "./health/getHealth";
+export { completeChat } from "./messages/completeChat";
 export { editAndResendMessage } from "./messages/editAndResendMessage";
 export { listMessages } from "./messages/listMessages";
 export { retryMessage } from "./messages/retryMessage";
+export { sendMessage } from "./messages/sendMessage";
 export { createProject } from "./projects/createProject";
 export { deleteProject } from "./projects/deleteProject";
-export { generateProjectTitle } from "./projects/generateProjectTitle";
 export { getProject } from "./projects/getProject";
 export { listProjects } from "./projects/listProjects";
 export { renameProject } from "./projects/renameProject";

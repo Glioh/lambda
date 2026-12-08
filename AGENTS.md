@@ -9,3 +9,8 @@ Read `apps/api/ARCHITECTURE.md` before changing the Go backend.
 ## Agent skills
 
 Issue tracker, triage labels and domain-doc layout: `docs/agents/`.
+
+Production backend code belongs in `apps/api`; the web calls the generated HTTP/SSE client
+and never accesses PostgreSQL directly. After changing HTTP contracts, run
+`npm run check:api-generated`; after changing SQL queries, run
+`npm run check:db --workspace @lambda/api`.

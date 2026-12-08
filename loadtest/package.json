@@ -4,23 +4,12 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
-		"db:up": "docker compose -f compose.yaml up -d --wait",
-		"db:down": "docker compose -f compose.yaml down -v",
-		"db:setup": "node --env-file=bench.env --import tsx src/db-setup.ts",
-		"seed": "node --env-file=bench.env --import tsx src/seed.ts",
-		"servers": "node --env-file=bench.env --import tsx src/servers.ts",
-		"bench:routes": "node --env-file=bench.env --import tsx src/route-bench.ts",
-		"bench:streams": "node --env-file=bench.env --import tsx src/stream-probe.ts",
-		"db:report": "node --env-file=bench.env --import tsx src/db-report.ts",
-		"k6": "node --import tsx src/k6.ts",
 		"test": "node --import tsx --test \"test/**/*.test.ts\"",
-		"typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p k6/tsconfig.json"
+		"typecheck": "tsc --noEmit -p tsconfig.json",
+		"bench": "go test ../apps/api/test -run TestCutoverBenchmark -count=1 -v -timeout 15m"
 	},
 	"devDependencies": {
-		"@types/autocannon": "^7.12.7",
-		"@types/k6": "^2.4.1",
 		"@types/node": "^24.0.0",
-		"autocannon": "^8.0.0",
 		"tsx": "^4.20.6",
 		"typescript": "^5.9.0"
 	}

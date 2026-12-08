@@ -1,8 +1,6 @@
 apis:
   lambda:
     root: apps/api/openapi.json
-  lambda-legacy:
-    root: apps/api-legacy/openapi.json
 
 extends:
   - spec

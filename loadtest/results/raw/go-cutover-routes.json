@@ -1,0 +1,74 @@
+[
+	{
+		"p50Ms": 0,
+		"p99Ms": 2.697,
+		"requestsPerSec": 115495.0773308965,
+		"route": "health",
+		"statuses": {
+			"200": 2314775
+		}
+	},
+	{
+		"p50Ms": 4.892,
+		"p99Ms": 11.384,
+		"requestsPerSec": 9303.22235884184,
+		"route": "list",
+		"statuses": {
+			"200": 186183
+		}
+	},
+	{
+		"p50Ms": 4.5,
+		"p99Ms": 8.623,
+		"requestsPerSec": 10580.55489786285,
+		"route": "project",
+		"statuses": {
+			"200": 211777
+		}
+	},
+	{
+		"p50Ms": 9.603,
+		"p99Ms": 22.437,
+		"requestsPerSec": 4878.232282310065,
+		"route": "messages",
+		"statuses": {
+			"200": 97635
+		}
+	},
+	{
+		"p50Ms": 5.282,
+		"p99Ms": 12.362,
+		"requestsPerSec": 8840.077537559226,
+		"route": "usage",
+		"statuses": {
+			"200": 176938
+		}
+	},
+	{
+		"p50Ms": 6.349,
+		"p99Ms": 10.321,
+		"requestsPerSec": 7647.380262959251,
+		"route": "rename",
+		"statuses": {
+			"200": 153045
+		}
+	},
+	{
+		"p50Ms": 20.547,
+		"p99Ms": 28.814,
+		"requestsPerSec": 2386.1201104183597,
+		"route": "send",
+		"statuses": {
+			"201": 47778
+		}
+	},
+	{
+		"p50Ms": 19.225,
+		"p99Ms": 68.234,
+		"requestsPerSec": 2340.69602753236,
+		"route": "start",
+		"statuses": {
+			"201": 46855
+		}
+	}
+]

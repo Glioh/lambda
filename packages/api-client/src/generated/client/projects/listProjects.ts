@@ -5,6 +5,8 @@ import type { ListProjectsOptions, ListProjectsResponses } from "../../types/Lis
 import { client } from "../../.kubb/client";
 
 /**
+ * @description Pages newest first by last activity. A Project Workspace that becomes active while you page moves ahead of the cursor: later pages can miss it but never repeat it, so reload from the first page after a change.
+ * @summary List the caller's most recently active Project Workspaces
  * {@link /api/projects}
  */
 export function listProjects<ThrowOnError extends boolean = true>(
@@ -12,7 +14,11 @@ export function listProjects<ThrowOnError extends boolean = true>(
 ): Promise<RequestResult<ListProjectsResponses, ThrowOnError>> {
 	const { client: request = client, ...config } = options;
 
-	return request({ method: "GET", url: "/api/projects", ...config }) as Promise<
-		RequestResult<ListProjectsResponses, ThrowOnError>
-	>;
+	return request({
+		method: "GET",
+		url: "/api/projects",
+		security: [{ type: "http", scheme: "bearer" }],
+		styles: { query: { cursor: { explode: false }, limit: { explode: false } } },
+		...config,
+	}) as Promise<RequestResult<ListProjectsResponses, ThrowOnError>>;
 }

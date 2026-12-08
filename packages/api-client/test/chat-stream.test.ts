@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { it, mock } from "node:test";
-import { streamChatCompletion } from "@lambda/api-client/go/stream";
+import { streamChatCompletion } from "@lambda/api-client/stream";
 
 it("streams the canonical Chat through the authenticated Go proxy and closes at DONE", async t => {
 	let cancelled = false;

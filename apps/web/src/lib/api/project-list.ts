@@ -1,6 +1,6 @@
-import type { ProjectWorkspace } from "@lambda/api-client/go/types";
-import { listProjects } from "@lambda/api-client/go";
-import { listProjectsQueryOptions as pageOptions } from "@lambda/api-client/go/query";
+import type { ProjectWorkspace } from "@lambda/api-client/types";
+import { listProjects } from "@lambda/api-client";
+import { listProjectsQueryOptions as pageOptions } from "@lambda/api-client/query";
 
 /** Preserve the existing full sidebar while Go serves cursor-based pages. */
 export function allProjectsQueryOptions(config: Parameters<typeof pageOptions>[1] = {}) {

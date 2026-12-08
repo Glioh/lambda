@@ -1,6 +1,6 @@
 import "server-only";
 
-import { createApiClient } from "@lambda/api-client/go/client";
+import { createApiClient } from "@lambda/api-client/client";
 
 const apiUrl = () =>
 	(process.env.API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000").replace(

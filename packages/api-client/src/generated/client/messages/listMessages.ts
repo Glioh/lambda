@@ -5,7 +5,8 @@ import type { ListMessagesOptions, ListMessagesResponses } from "../../types/Lis
 import { client } from "../../.kubb/client";
 
 /**
- * {@link /api/projects/:projectId/messages}
+ * @summary List a Chat's Messages, oldest first
+ * {@link /api/chats/:chatId/messages}
  */
 export function listMessages<ThrowOnError extends boolean = true>(
 	options: Options<ListMessagesOptions, ThrowOnError>,
@@ -14,7 +15,8 @@ export function listMessages<ThrowOnError extends boolean = true>(
 
 	return request({
 		method: "GET",
-		url: "/api/projects/{projectId}/messages",
+		url: "/api/chats/{chatId}/messages",
+		security: [{ type: "http", scheme: "bearer" }],
 		...config,
 	}) as Promise<RequestResult<ListMessagesResponses, ThrowOnError>>;
 }

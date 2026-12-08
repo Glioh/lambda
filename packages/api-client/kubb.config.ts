@@ -10,14 +10,9 @@ const generatedBanner = (meta: { isBarrel?: boolean; isAggregation?: boolean }) 
 export default defineConfig(
 	[
 		{
-			name: "lambda-api-client",
-			input: "../../apps/api-legacy/openapi.json",
-			output: "./src/generated",
-		},
-		{
 			name: "lambda-go-api-client",
 			input: "../../apps/api/openapi.json",
-			output: "./src/generated-go",
+			output: "./src/generated",
 		},
 	].map(({ name, input, output }) => ({
 		name,

@@ -9,6 +9,7 @@ import (
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
 
 	"github.com/Glioh/lambda/apps/api/internal/auth"
+	"github.com/Glioh/lambda/apps/api/internal/telemetry"
 	"github.com/Glioh/lambda/apps/api/internal/user"
 )
 
@@ -45,7 +46,8 @@ func (s *Server) protected(api huma.API, op huma.Operation) huma.Operation {
 			return
 		}
 
-		next(huma.WithValue(ctx, userContextKey{}, u))
+		scoped := telemetry.WithLogger(ctx.Context(), telemetry.Logger(ctx.Context()).With("user_id", u.ID))
+		next(huma.WithValue(huma.WithContext(ctx, scoped), userContextKey{}, u))
 	})
 
 	return op

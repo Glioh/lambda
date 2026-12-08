@@ -11,7 +11,7 @@ import TextareaAutosize from "react-textarea-autosize";
 import { ArrowUpIcon, Loader2Icon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { createProjectMutationOptions, getUsageQueryKey, listProjectsQueryKey, } from "@lambda/api-client/go/query";
+import { createProjectMutationOptions, getUsageQueryKey, listProjectsQueryKey, } from "@lambda/api-client/query";
 import { getRequestErrorDetails } from "@/lib/request-error";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
