@@ -95,6 +95,7 @@ type Service struct {
 	chats       *chat.Service
 	q           *agentdb.Queries
 	mockBackend func(context.Context, runScope, ai.ToolCall) (json.RawMessage, error)
+	connector   toolConnector
 	activeMu    sync.Mutex
 	activeRuns  map[uuid.UUID]*activeExecution
 }

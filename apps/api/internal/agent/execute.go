@@ -75,6 +75,10 @@ func (s *Service) Execute(
 		return Run{}, err
 	}
 
+	if run.ConfigVersion == "github-mcp-v1" {
+		runCtx = context.WithValue(runCtx, connectorBudgetKey{}, &connectorBudget{})
+	}
+
 	start, err := s.q.GetAgentStart(runCtx, agentdb.GetAgentStartParams{UserID: u.ID, RequestKey: requestKey})
 	if err != nil {
 		if runCtx.Err() != nil {
@@ -506,11 +510,7 @@ func (s *Service) dispatchCalls(
 			return nil, &run, 0, finishErr
 		}
 
-		value, err := json.Marshal(dispatched.Resource)
-		if err != nil {
-			run, finishErr := s.finish(runCtx, u, runID, "failed", "tool_error")
-			return nil, &run, 0, finishErr
-		}
+		value := dispatched.Value
 
 		if len(value) > maxToolResultBytes || eventBytes+addedBytes+len(value) > maxEventPayload {
 			run, finishErr := s.finish(runCtx, u, runID, "budget_exhausted", "tool_output")
@@ -732,24 +732,24 @@ func (s *Service) dispatchTrusted(
 	scope runScope,
 	invocationID, attemptID uuid.UUID,
 	call ai.ToolCall,
-) (MockResource, string, string, error) {
+) (json.RawMessage, string, string, error) {
 	if scope.userID == uuid.Nil || scope.workspaceID == uuid.Nil || scope.chatID == uuid.Nil ||
 		scope.runID == uuid.Nil || scope.generationID == uuid.Nil || invocationID == uuid.Nil ||
 		attemptID == uuid.Nil {
-		return MockResource{}, "", "", ErrInvalidRequest
+		return nil, "", "", ErrInvalidRequest
 	}
 
 	attempt, err := s.q.GetAgentAttempt(ctx, agentdb.GetAgentAttemptParams{RunID: scope.runID, ID: attemptID})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return MockResource{}, "", "", ErrInvalidRequest
+			return nil, "", "", ErrInvalidRequest
 		}
 
-		return MockResource{}, "", "", err
+		return nil, "", "", err
 	}
 
 	if attempt.GenerationID != scope.generationID || attempt.Outcome != "completed" {
-		return MockResource{}, "", "", ErrInvalidRequest
+		return nil, "", "", ErrInvalidRequest
 	}
 
 	step, err := s.q.GetAgentStep(ctx, agentdb.GetAgentStepParams{
@@ -757,25 +757,25 @@ func (s *Service) dispatchTrusted(
 	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return MockResource{}, "", "", ErrInvalidRequest
+			return nil, "", "", ErrInvalidRequest
 		}
 
-		return MockResource{}, "", "", err
+		return nil, "", "", err
 	}
 
 	if step.ID != attempt.StepID {
-		return MockResource{}, "", "", ErrIdentityMismatch
+		return nil, "", "", ErrIdentityMismatch
 	}
 
 	var persisted storedInvocation
 	if json.Unmarshal(attempt.Result, &persisted) != nil || persisted.InvocationID != invocationID.String() ||
 		persisted.AttemptID != attemptID.String() || persisted.Stop != ai.StopToolCalls {
-		return MockResource{}, "", "", ErrInvalidRequest
+		return nil, "", "", ErrInvalidRequest
 	}
 
 	argumentDigest, err := canonicalToolArgumentDigest(call)
 	if err != nil {
-		return MockResource{}, "", "", err
+		return nil, "", "", err
 	}
 
 	recorded := false
@@ -790,12 +790,12 @@ func (s *Service) dispatchTrusted(
 	}
 
 	if !recorded {
-		return MockResource{}, "", "", ErrIdentityMismatch
+		return nil, "", "", ErrIdentityMismatch
 	}
 
-	tool, ok := mockToolDescriptor(call.Name)
-	if !ok || !authorizedMockDescriptor(tool, len(call.Arguments)) {
-		return MockResource{}, "", "", ErrInvalidRequest
+	tool, ok := s.toolDescriptor(call.Name, scope.configVersion)
+	if !ok || !authorizedToolDescriptor(tool, len(call.Arguments)) {
+		return nil, "", "", ErrInvalidRequest
 	}
 
 	executionBytes, _ := json.Marshal(struct {
@@ -820,52 +820,76 @@ func (s *Service) dispatchTrusted(
 		digestBytes,
 	)
 	if err != nil {
-		return MockResource{}, "", "", err
+		return nil, "", "", err
 	}
 
 	if replay {
-		value, err := validateMockOutput(scope, reservation)
-		if err != nil {
-			return MockResource{}, "", "", ErrInvalidRequest
+		if validateToolOutput(tool, scope, reservation) != nil {
+			return nil, "", "", ErrInvalidRequest
 		}
 
-		return value, executionID.String(), argumentDigest, nil
+		return append(json.RawMessage(nil), reservation...), executionID.String(), argumentDigest, nil
 	}
 
-	toolCtx, cancel := context.WithTimeout(ctx, time.Duration(tool.TimeoutMillis)*time.Millisecond)
+	timeout := time.Duration(tool.TimeoutMillis) * time.Millisecond
+
+	var finishConnectorBudget func()
+	if tool.Backend == "mcp_stdio" {
+		timeout, finishConnectorBudget = beginConnectorBudget(ctx, timeout)
+		defer finishConnectorBudget()
+
+		if timeout <= 0 {
+			return nil, "", "", context.DeadlineExceeded
+		}
+	}
+
+	toolCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
-	encoded, err := s.mockBackend(toolCtx, scope, call)
+	var encoded json.RawMessage
+
+	switch tool.Backend {
+	case "native_mock":
+		encoded, err = s.mockBackend(toolCtx, scope, call)
+	case "mcp_stdio":
+		if s.connector == nil {
+			return nil, "", "", ErrInvalidRequest
+		}
+
+		encoded, err = s.connector.Call(toolCtx, tool.Name, call.Arguments)
+	default:
+		return nil, "", "", ErrInvalidRequest
+	}
+
 	if err != nil {
-		return MockResource{}, "", "", err
+		return nil, "", "", err
 	}
 
 	if err := toolCtx.Err(); err != nil {
-		return MockResource{}, "", "", err
+		return nil, "", "", err
 	}
 
 	if len(encoded) > tool.MaxOutputBytes {
-		return MockResource{}, "", "", ErrInvalidRequest
+		return nil, "", "", ErrInvalidRequest
 	}
 
-	value, err := validateMockOutput(scope, encoded)
-	if err != nil {
-		return MockResource{}, "", "", ErrInvalidRequest
+	if validateToolOutput(tool, scope, encoded) != nil {
+		return nil, "", "", ErrInvalidRequest
 	}
 
 	if err := toolCtx.Err(); err != nil {
-		return MockResource{}, "", "", err
+		return nil, "", "", err
 	}
 
 	if err := s.completeToolExecution(toolCtx, scope, invocationID, call, tool, digestBytes, encoded); err != nil {
-		return MockResource{}, "", "", err
+		return nil, "", "", err
 	}
 
 	if err := toolCtx.Err(); err != nil {
-		return MockResource{}, "", "", err
+		return nil, "", "", err
 	}
 
-	return value, executionID.String(), argumentDigest, nil
+	return append(json.RawMessage(nil), encoded...), executionID.String(), argumentDigest, nil
 }
 
 // reserveToolExecution commits admission before backend work. A committed reservation without
@@ -1024,6 +1048,7 @@ type MockResource struct {
 type ToolResult struct {
 	ExecutionID    string
 	ArgumentDigest string
+	Value          json.RawMessage
 	Resource       MockResource
 }
 
@@ -1062,15 +1087,42 @@ func (s *Service) DispatchTool(
 		return ToolResult{}, err
 	}
 
+	if err := s.checkExecutable(ctx, u.ID, scope); err != nil {
+		return ToolResult{}, err
+	}
+
 	telemetry.Logger(ctx).InfoContext(ctx, "agent tool dispatch",
 		"execution_id", executionID, "argument_digest", argumentDigest,
-		"tool", mockToolName, "tool_version", "1", "outcome", "allowed")
+		"tool", call.Name, "tool_version", "1", "outcome", "allowed")
 
-	return ToolResult{ExecutionID: executionID, ArgumentDigest: argumentDigest, Resource: value}, nil
+	result := ToolResult{ExecutionID: executionID, ArgumentDigest: argumentDigest, Value: value}
+	if call.Name == mockToolName {
+		result.Resource, _ = validateMockOutput(scope, value)
+	}
+
+	return result, nil
 }
 
 func mockToolDescriptor(name string) (toolDescriptor, bool) {
 	for _, tool := range authorizedCatalog(fixedToolCatalog(), "mock-v1") {
+		if tool.Name == name {
+			return tool, true
+		}
+	}
+
+	return toolDescriptor{}, false
+}
+
+func (s *Service) toolDescriptor(name, configVersion string) (toolDescriptor, bool) {
+	if configVersion == "mock-v1" {
+		return mockToolDescriptor(name)
+	}
+
+	if configVersion != "github-mcp-v1" || s.connector == nil {
+		return toolDescriptor{}, false
+	}
+
+	for _, tool := range authorizedCatalog(fixedToolCatalog(), configVersion) {
 		if tool.Name == name {
 			return tool, true
 		}
@@ -1088,13 +1140,32 @@ func authorizedMockDescriptor(tool toolDescriptor, inputBytes int) bool {
 		tool.MaxOutputBytes == maxToolResultBytes
 }
 
+func authorizedToolDescriptor(tool toolDescriptor, inputBytes int) bool {
+	if tool.Backend == "native_mock" {
+		return authorizedMockDescriptor(tool, inputBytes)
+	}
+
+	return tool.Backend == "mcp_stdio" && tool.Version == "1" && tool.Effect == "read" &&
+		tool.RetryClass == "no_retry" && tool.TimeoutMillis == 10_000 &&
+		tool.MaxInputBytes == 8<<10 && inputBytes <= tool.MaxInputBytes &&
+		tool.MaxOutputBytes == maxToolResultBytes &&
+		(tool.Name == "issue_read" && tool.Capability == "github.issue.read" &&
+			tool.SchemaDigest == schemaDigest(json.RawMessage(issueSchema)) ||
+			tool.Name == "get_file_contents" && tool.Capability == "github.contents.read" &&
+				tool.SchemaDigest == schemaDigest(json.RawMessage(fileSchema)))
+}
+
 func canonicalToolArgumentDigest(call ai.ToolCall) (string, error) {
-	if call.ID == "" || call.Name != mockToolName || len(call.Arguments) == 0 ||
+	if call.ID == "" || len(call.Arguments) == 0 ||
 		len(call.Arguments) > maxToolArgsBytes || !utf8.Valid(call.Arguments) {
 		return "", ErrInvalidRequest
 	}
 
-	if _, err := parseMockKey(call.Arguments); err != nil {
+	if call.Name == mockToolName {
+		if _, err := parseMockKey(call.Arguments); err != nil {
+			return "", err
+		}
+	} else if err := validateGitHubArguments(call.Name, call.Arguments); err != nil {
 		return "", err
 	}
 
@@ -1173,6 +1244,42 @@ func validateMockOutput(scope runScope, value []byte) (MockResource, error) {
 	}
 
 	return got, nil
+}
+
+func validateToolOutput(tool toolDescriptor, scope runScope, value []byte) error {
+	if len(value) == 0 || len(value) > tool.MaxOutputBytes || !json.Valid(value) {
+		return ErrInvalidRequest
+	}
+
+	if tool.Backend == "native_mock" {
+		_, err := validateMockOutput(scope, value)
+		return err
+	}
+
+	decoder := json.NewDecoder(bytes.NewReader(value))
+	decoder.DisallowUnknownFields()
+
+	var result struct {
+		Content []struct {
+			Type string `json:"type"`
+			Text string `json:"text"`
+		} `json:"content"`
+	}
+	if decoder.Decode(&result) != nil || len(result.Content) == 0 {
+		return ErrInvalidRequest
+	}
+
+	if decoder.Decode(new(any)) != io.EOF {
+		return ErrInvalidRequest
+	}
+
+	for _, content := range result.Content {
+		if content.Type != "text" || !utf8.ValidString(content.Text) || strings.ContainsRune(content.Text, 0) {
+			return ErrInvalidRequest
+		}
+	}
+
+	return nil
 }
 
 func mockResource(scope runScope, value string) (json.RawMessage, error) {

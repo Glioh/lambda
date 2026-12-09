@@ -11,6 +11,7 @@ import (
 	"io"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -48,11 +49,11 @@ type toolPage struct {
 
 const (
 	mockToolSchema = `{"type":"object","properties":{"key":{"type":"string","enum":["alpha","beta"]}},"required":["key"],"additionalProperties":false}`
-	issueSchema    = `{"type":"object","properties":{"issue_number":{"type":"integer","minimum":1}},"required":["issue_number"],"additionalProperties":false}`
-	fileSchema     = `{"type":"object","properties":{"path":{"type":"string"}},"required":["path"],"additionalProperties":false}`
+	issueSchema    = `{"type":"object","properties":{"issue_number":{"type":"integer","enum":[82]}},"required":["issue_number"],"additionalProperties":false}`
+	fileSchema     = `{"type":"object","properties":{"path":{"type":"string","enum":["README.md"]}},"required":["path"],"additionalProperties":false}`
 )
 
-// fixedToolCatalog is metadata only. Dispatch authority remains in the existing mock path.
+// fixedToolCatalog contains narrowed model metadata; dispatch revalidates every call.
 func fixedToolCatalog() []toolDescriptor {
 	catalog := []toolDescriptor{
 		{
@@ -65,7 +66,7 @@ func fixedToolCatalog() []toolDescriptor {
 			Name: "issue_read", Version: "1", Description: "Read one issue from the fixed Glioh/lambda repository.",
 			InputSchema: json.RawMessage(issueSchema), OutputContract: "Issue metadata and body; no comments.",
 			Backend: "mcp_stdio", Capability: "github.issue.read", Effect: "read", RetryClass: "no_retry",
-			TimeoutMillis: 10_000, MaxInputBytes: 8 << 10, MaxOutputBytes: 64 << 10,
+			TimeoutMillis: 10_000, MaxInputBytes: 8 << 10, MaxOutputBytes: maxToolResultBytes,
 		},
 		{
 			Name:           "get_file_contents",
@@ -79,7 +80,7 @@ func fixedToolCatalog() []toolDescriptor {
 			RetryClass:     "no_retry",
 			TimeoutMillis:  10_000,
 			MaxInputBytes:  8 << 10,
-			MaxOutputBytes: 64 << 10,
+			MaxOutputBytes: maxToolResultBytes,
 		},
 	}
 
@@ -310,15 +311,16 @@ func schemaDepth(value any, depth int) int {
 }
 
 func authorizedCatalog(catalog []toolDescriptor, configVersion string) []toolDescriptor {
-	if configVersion != "mock-v1" {
-		return nil
-	}
-
 	var allowed []toolDescriptor
 
 	for _, tool := range catalog {
-		if tool.Name == mockToolName && tool.Version == "1" && tool.Backend == "native_mock" &&
-			tool.Capability == "mock.read" && tool.Effect == "read" {
+		if configVersion == "mock-v1" && tool.Name == mockToolName && tool.Version == "1" &&
+			tool.Backend == "native_mock" && tool.Capability == "mock.read" && tool.Effect == "read" {
+			allowed = append(allowed, cloneTool(tool))
+		}
+
+		if configVersion == "github-mcp-v1" && (tool.Name == "issue_read" || tool.Name == "get_file_contents") &&
+			tool.Version == "1" && tool.Backend == "mcp_stdio" && tool.Effect == "read" {
 			allowed = append(allowed, cloneTool(tool))
 		}
 	}
@@ -429,12 +431,38 @@ func (s *Service) DiscoverTools(
 		return toolPage{}, ErrRunTerminal
 	}
 
-	if run.ConfigVersion != "mock-v1" {
+	if run.ConfigVersion != "mock-v1" && (run.ConfigVersion != "github-mcp-v1" || s.connector == nil) {
 		return toolPage{}, ErrInvalidRequest
 	}
 
 	if err := tx.Commit(ctx); err != nil {
 		return toolPage{}, err
+	}
+
+	if run.ConfigVersion == "github-mcp-v1" {
+		timeout, finishBudget := beginConnectorBudget(ctx, 10*time.Second)
+		defer finishBudget()
+
+		if timeout <= 0 {
+			return toolPage{}, context.DeadlineExceeded
+		}
+
+		checkCtx, cancel := context.WithTimeout(ctx, timeout)
+		err := s.connector.Validate(checkCtx)
+
+		cancel()
+
+		if err != nil {
+			return toolPage{}, ErrInvalidRequest
+		}
+
+		scope := runScope{
+			userID: run.UserID, workspaceID: run.ProjectWorkspaceID, chatID: run.ChatID,
+			runID: run.ID, generationID: run.GenerationID, configVersion: run.ConfigVersion,
+		}
+		if err := s.checkExecutable(ctx, u.ID, scope); err != nil {
+			return toolPage{}, err
+		}
 	}
 
 	return discoverPage(authorizedCatalog(catalog, run.ConfigVersion), run.ID.String(), cursor, limit)

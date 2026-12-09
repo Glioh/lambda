@@ -9,6 +9,8 @@ import (
 	"io"
 	"log/slog"
 	"net"
+	"os"
+	"os/exec"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -270,6 +272,78 @@ func TestDispatchToolLostResultCommitAcknowledgementReplaysCompletedResult(t *te
 	replay, err := f.runs.DispatchTool(t.Context(), u, run.ID, invocationID, attemptID, call)
 	if err != nil || replay.Resource.Value != "mock alpha" || backendCalls.Load() != 1 {
 		t.Fatalf("replay=%+v calls=%d err=%v", replay, backendCalls.Load(), err)
+	}
+}
+
+func TestMCPDispatchUsesTrustedAdmissionAndExactReplay(t *testing.T) {
+	f := newBoundaryFixture(t)
+	u, run, _, _, _ := f.start(t, "mcp-replay")
+	if _, err := f.pool.Exec(
+		t.Context(),
+		`UPDATE agent_runs SET config_version='github-mcp-v1' WHERE id=$1`,
+		run.ID,
+	); err != nil {
+		t.Fatal(err)
+	}
+
+	invocationID, attemptID := uuid.New(), uuid.New()
+	call := ai.ToolCall{ID: "mcp-call", Name: "issue_read", Arguments: json.RawMessage(`{"issue_number":82}`)}
+
+	request := ai.InvocationRequest{InvocationID: invocationID.String(), AttemptID: attemptID.String()}
+	result := ai.InvocationResult{
+		InvocationID: invocationID.String(), AttemptID: attemptID.String(), Stop: ai.StopToolCalls,
+		Usage: ai.Usage{Certainty: ai.UsageFinal}, ToolCalls: []ai.ToolCall{call},
+	}
+	if replay, err := f.runs.RecordAttempt(
+		t.Context(),
+		u,
+		run.ID,
+		invocationID,
+		attemptID,
+		2,
+		request,
+		result,
+		nil,
+	); err != nil ||
+		replay {
+		t.Fatalf("record attempt replay=%v err=%v", replay, err)
+	}
+
+	executable, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var serverStarts atomic.Int32
+
+	f.runs.connector = fixtureConnector(func(ctx context.Context) *exec.Cmd {
+		serverStarts.Add(1)
+
+		cmd := exec.CommandContext(ctx, executable, "-test.run=^TestMCPFixtureServer$")
+		cmd.Env = []string{"LAMBDA_MCP_FIXTURE=good"}
+
+		return cmd
+	})
+
+	page, err := f.runs.DiscoverTools(t.Context(), u, run.ID, "", 10)
+	if err != nil || len(page.Tools) != 2 || serverStarts.Load() != 1 {
+		t.Fatalf("discovery tools=%d starts=%d err=%v", len(page.Tools), serverStarts.Load(), err)
+	}
+
+	first, err := f.runs.DispatchTool(t.Context(), u, run.ID, invocationID, attemptID, call)
+	if err != nil || string(first.Value) != `{"content":[{"type":"text","text":"fixture issue body"}]}` ||
+		serverStarts.Load() != 2 {
+		t.Fatalf("dispatch result=%s starts=%d err=%v", first.Value, serverStarts.Load(), err)
+	}
+
+	replay, err := f.runs.DispatchTool(t.Context(), u, run.ID, invocationID, attemptID, call)
+	if err != nil || !sameJSON(replay.Value, first.Value) || replay.ExecutionID != first.ExecutionID ||
+		replay.ArgumentDigest != first.ArgumentDigest || serverStarts.Load() != 2 {
+		t.Fatalf("replay result=%s starts=%d err=%v", replay.Value, serverStarts.Load(), err)
+	}
+
+	if state := toolState(t, f, run.ID, invocationID, call); state != "completed" {
+		t.Fatalf("tool state=%s", state)
 	}
 }
 
