@@ -98,6 +98,12 @@ the real-enforcement gates.
 
 ## Acceptance scope
 
+On 2026-12-09, owner acceptance was extended to local AH2 implementation under the
+[reviewed AH2 packet](../research/agent-harness-ah2-acceptance.md). Registry/discovery,
+shared dispatch and repository-restricted GitHub MCP support may be implemented and
+tested with local fixtures. Live smoke, credential use and provider disclosure remain
+deferred under that packet's separate gates. External writes stay prohibited.
+
 On 2026-12-09, the repository owner explicitly accepted ADRs 0009–0014 in the
 implementation session for internal mock-only AH1, including lifecycle, authorization,
 retention, inference and finite mock budgets. This supersedes pending-acceptance language

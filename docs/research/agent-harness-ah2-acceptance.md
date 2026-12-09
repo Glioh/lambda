@@ -2,6 +2,21 @@
 
 - Research date: 2026-12-09
 - Scope: proposal only for AH2.1–AH2.4. No AH2 code, service activation, credential access, or live connector call was performed.
+
+## Local implementation acceptance
+
+On 2026-12-09, the repository owner accepted this reviewed packet for local AH2
+implementation: versioned registry/discovery, shared trusted dispatcher and GitHub MCP
+read support restricted to `Glioh/lambda`. This extends ADR 0011's local capability policy
+through AH2. The initial resources are issue 82 without comments and `README.md` at the
+pinned revision identified below. Historical pending-acceptance text below is superseded
+only for local implementation and deterministic fixture tests.
+
+Live smoke remains explicitly deferred. No credentials may be used and no real connector
+call may run until the repository-limited read-only credential, exact server digest and
+dated $0 smoke manifest are verified and authorized. Provider disclosure, paid calls,
+external writes, executors and Vevo remain outside this acceptance.
+
 - State observed: branch `docs/agent-harness-roadmap` at `b750356`; AH1.4 (#91) was still a dependency in progress. Confirm the current branch head and AH1.4 evidence before implementation.
 
 ## Accepted AH1 boundary
