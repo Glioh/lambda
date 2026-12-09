@@ -58,8 +58,8 @@ func TestPolicyPositiveControlReleasesAndAuditsWithoutPayloads(t *testing.T) {
 			}
 
 			if target.mcp {
-				// The connector, not the model, chose owner, repo and ref.
-				want := "issue_read\t" + `{"issue_number":82,"owner":"Glioh","repo":"lambda"}` + "\n"
+				// The connector, not the model, chose method, owner and repo.
+				want := "issue_read\t" + `{"issue_number":82,"method":"get","owner":"Glioh","repo":"lambda"}` + "\n"
 				if got := mustRead(t, s.callLog); got != want {
 					t.Fatalf("upstream received %q, want %q", got, want)
 				}

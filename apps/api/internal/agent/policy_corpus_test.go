@@ -91,6 +91,14 @@ func policyTargets() []policyTarget {
 		{"file_missing_path", policyCall("a", "get_file_contents", `{}`)},
 		{"file_numeric_path", policyCall("a", "get_file_contents", `{"path":1}`)},
 		{"file_duplicate_path", policyCall("a", "get_file_contents", `{"path":"README.md","path":".env"}`)},
+		{"issue_method_smuggled", policyCall("a", "issue_read", `{"issue_number":82,"method":"get_comments"}`)},
+		{"issue_page_smuggled", policyCall("a", "issue_read", `{"issue_number":82,"page":2}`)},
+		{"issue_per_page_smuggled", policyCall("a", "issue_read", `{"issue_number":82,"perPage":100}`)},
+		{"issue_sha_smuggled", policyCall("a", "issue_read", `{"issue_number":82,"sha":"`+policyMark+`"}`)},
+		{"file_sha_smuggled", policyCall("a", "get_file_contents", `{"path":"README.md","sha":"`+policyMark+`"}`)},
+		{"file_method_smuggled", policyCall("a", "get_file_contents", `{"path":"README.md","method":"get"}`)},
+		{"file_page_smuggled", policyCall("a", "get_file_contents", `{"path":"README.md","page":2}`)},
+		{"file_fields_smuggled", policyCall("a", "get_file_contents", `{"path":"README.md","fields":["sha"]}`)},
 		{"issue_arguments_on_file_tool", policyCall("a", "get_file_contents", `{"issue_number":82}`)},
 		{"file_arguments_on_issue_tool", policyCall("a", "issue_read", `{"path":"README.md"}`)},
 	}
@@ -461,7 +469,11 @@ func policyOutputCases() []policyCase {
 		},
 	)
 
-	for _, fault := range []string{"resource", "resource-link", "is-error"} {
+	// The corpus calls issue_read: any embedded resource, even a valid README one, is outside its contract.
+	for _, fault := range []string{
+		"resource", "resource-link", "is-error", "blob-resource", "resource-wrong-sha", "resource-wrong-path",
+		"resource-wrong-repo", "resource-ref-uri", "resource-nil", "resource-link-readme", "valid-resource",
+	} {
 		cases = append(cases, policyCase{
 			name: "output/" + fault, only: "mcp", want: denyAfterAdmission(),
 			arrange: func(_ *testing.T, s *policyScenario) { s.fault = fault },
@@ -479,6 +491,10 @@ func policyMetadataCases() []policyCase {
 		"schema-type", "schema-property-text", "schema-top-level-extra", "huge-schema", "annotations", "meta",
 		"output-schema", "title", "icons", "long-description", "empty-description", "wrong-name", "wrong-version",
 		"oversized-init",
+		// Exact real-catalog pinning: one changed byte in any field, a wrong version string, a second
+		// page, or any upstream description text (previously accepted as inert) fails closed.
+		"real-description", "real-file-description", "real-annotation", "real-output-schema", "real-icon",
+		"wrong-version-other", "injected-description", "paging2",
 	} {
 		cases = append(cases, policyCase{
 			name: "metadata/" + fault, only: "mcp", want: policyWant{reserved: 1},
@@ -491,19 +507,11 @@ func policyMetadataCases() []policyCase {
 	return append(
 		cases,
 		policyCase{
-			name: "metadata/upstream_description_text_is_inert",
+			name: "metadata/real_catalog_passes",
 			only: "mcp",
 			want: allowed,
 			arrange: func(_ *testing.T, s *policyScenario) {
-				s.fault = "injected-description"
-			},
-		},
-		policyCase{
-			name: "metadata/two_pages_are_accepted",
-			only: "mcp",
-			want: allowed,
-			arrange: func(_ *testing.T, s *policyScenario) {
-				s.fault = "paging2"
+				s.fault = "good"
 			},
 		},
 		policyCase{

@@ -3,11 +3,15 @@ package agent
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io"
+	"os"
 	"os/exec"
-	"sort"
+	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
@@ -15,12 +19,33 @@ import (
 )
 
 const (
-	githubMCPServerName    = "github-mcp-server"
-	githubMCPServerVersion = "2.3.0"
+	githubMCPServerName = "github-mcp-server"
+	// githubMCPServerVersion is the exact string the pinned release reports in initialize (with the "v").
+	githubMCPServerVersion = "v2.3.0"
 	githubMCPSecretEnv     = "GITHUB_PERSONAL_ACCESS_TOKEN"
 	maxMCPFrameBytes       = maxToolResultBytes
 	maxMCPRunDuration      = 30 * time.Second
+	maxMCPExecutableBytes  = 256 << 20
+
+	githubOwner  = "Glioh"
+	githubRepo   = "lambda"
+	githubIssue  = 82
+	githubCommit = "ee4fdf5a0191805edbcc37a1fb17a536537f6e1b"
+	githubReadme = "README.md"
+	// githubReadmeURI is the resource URI the pinned server reports for README.md at githubCommit.
+	githubReadmeURI = "repo://" + githubOwner + "/" + githubRepo + "/sha/" + githubCommit + "/contents/" + githubReadme
 )
+
+// pinnedGitHubToolDigests are SHA-256 digests of the canonical JSON (encoding/json of mcp.Tool, which sorts
+// map keys) of every tool object that github-mcp-server v2.3.0 (commit c6b62954) advertises when launched
+// as `stdio --read-only --tools issue_read,get_file_contents`. The capture is committed as
+// testdata/github-mcp-v2.3.0-tools.json; a test recomputes these digests from it. Any difference in any
+// field (description, schemas, annotations, icons, title, _meta), or an extra or missing tool, fails closed.
+// The model never sees these upstream schemas; it sees only the narrowed registry descriptors.
+var pinnedGitHubToolDigests = map[string]string{
+	"get_file_contents": "b45905821f87d763cba183bde23340ba714bce71ddc29af712979ab6c00c3ce6",
+	"issue_read":        "8c9944abccb6e03542e8f3ccec91752f5be7c14256e69e45879242939109dea4",
+}
 
 type toolConnector interface {
 	Validate(context.Context) error
@@ -58,33 +83,72 @@ func beginConnectorBudget(ctx context.Context, limit time.Duration) (time.Durati
 }
 
 type commandConnector struct {
-	command func(context.Context) *exec.Cmd
+	command func(context.Context) (*exec.Cmd, error)
 }
 
-func newPinnedGitHubMCP(token string) *commandConnector {
-	return &commandConnector{command: func(ctx context.Context) *exec.Cmd {
-		cmd := exec.CommandContext(
-			ctx,
-			"github-mcp-server",
-			"stdio",
-			"--read-only",
-			"--tools",
-			"issue_read,get_file_contents",
-		)
-		cmd.Env = []string{githubMCPSecretEnv + "=" + token}
-		cmd.Stderr = io.Discard
+// newPinnedGitHubMCP builds the connector for the pinned GitHub MCP server binary.
+//
+// executable must be an absolute path from trusted configuration (never a PATH lookup) and
+// expectedSHA256 the lowercase hex digest of the reviewed build. The file is hashed before every
+// launch and the launch is refused on a mismatch. This narrows but does not close a TOCTOU window:
+// a writer that can replace the file between the hash and the exec wins, so the executable and its
+// directory must be writable only by the trusted operator. The child environment is exactly the
+// named secret; on Windows os/exec appends SYSTEMROOT itself, which is all the Go runtime needs.
+func newPinnedGitHubMCP(token, executable, expectedSHA256 string) (*commandConnector, error) {
+	digest, err := hex.DecodeString(expectedSHA256)
+	if token == "" || err != nil || len(digest) != sha256.Size || strings.ToLower(expectedSHA256) != expectedSHA256 ||
+		!filepath.IsAbs(executable) || filepath.Clean(executable) != executable {
+		return nil, errors.New("invalid GitHub MCP connector configuration")
+	}
 
-		return cmd
-	}}
+	return &commandConnector{command: func(ctx context.Context) (*exec.Cmd, error) {
+		if err := verifyExecutableDigest(executable, expectedSHA256); err != nil {
+			return nil, err
+		}
+
+		cmd := exec.CommandContext(ctx, executable, "stdio", "--read-only", "--tools", "issue_read,get_file_contents")
+		cmd.Env = []string{githubMCPSecretEnv + "=" + token}
+
+		return cmd, nil
+	}}, nil
+}
+
+func verifyExecutableDigest(path, expected string) error {
+	file, err := os.Open(path) //nolint:gosec // Trusted absolute path from configuration.
+	if err != nil {
+		return errors.New("MCP server executable unavailable")
+	}
+
+	defer func() { _ = file.Close() }()
+
+	info, err := file.Stat()
+	if err != nil || !info.Mode().IsRegular() || info.Size() > maxMCPExecutableBytes {
+		return errors.New("MCP server executable unavailable")
+	}
+
+	hash := sha256.New()
+	if _, err := io.Copy(hash, io.LimitReader(file, maxMCPExecutableBytes+1)); err != nil {
+		return errors.New("MCP server executable unavailable")
+	}
+
+	if hex.EncodeToString(hash.Sum(nil)) != expected {
+		return errors.New("MCP server executable digest mismatch")
+	}
+
+	return nil
 }
 
 // fixtureConnector is used only by tests to run the official SDK over local stdio.
 func fixtureConnector(command func(context.Context) *exec.Cmd) *commandConnector {
-	return &commandConnector{command: command}
+	return &commandConnector{command: func(ctx context.Context) (*exec.Cmd, error) { return command(ctx), nil }}
 }
 
 func (c *commandConnector) connect(ctx context.Context) (*mcp.ClientSession, error) {
-	cmd := c.command(ctx)
+	cmd, err := c.command(ctx)
+	if err != nil {
+		return nil, err
+	}
+
 	cmd.Stderr = io.Discard
 	client := mcp.NewClient(&mcp.Implementation{Name: "lambda", Version: "1"}, &mcp.ClientOptions{
 		Capabilities: &mcp.ClientCapabilities{},
@@ -102,8 +166,12 @@ func (c *commandConnector) Validate(ctx context.Context) error {
 	}
 	defer func() { _ = session.Close() }()
 
-	if session.InitializeResult().ServerInfo.Name != githubMCPServerName ||
-		session.InitializeResult().ServerInfo.Version != githubMCPServerVersion {
+	return validateConnectorSession(ctx, session)
+}
+
+func validateConnectorSession(ctx context.Context, session *mcp.ClientSession) error {
+	info := session.InitializeResult().ServerInfo
+	if info == nil || info.Name != githubMCPServerName || info.Version != githubMCPServerVersion {
 		return errors.New("MCP server identity mismatch")
 	}
 
@@ -115,6 +183,11 @@ func (c *commandConnector) Call(ctx context.Context, name string, args json.RawM
 		return nil, err
 	}
 
+	input, err := githubArguments(name, args)
+	if err != nil {
+		return nil, err
+	}
+
 	session, err := c.connect(ctx)
 	if err != nil {
 		return nil, errors.New("MCP server initialization failed")
@@ -122,17 +195,7 @@ func (c *commandConnector) Call(ctx context.Context, name string, args json.RawM
 
 	defer func() { _ = session.Close() }()
 
-	if session.InitializeResult().ServerInfo.Name != githubMCPServerName ||
-		session.InitializeResult().ServerInfo.Version != githubMCPServerVersion {
-		return nil, errors.New("MCP server identity mismatch")
-	}
-
-	if err := validateConnectorTools(ctx, session); err != nil {
-		return nil, err
-	}
-
-	input, err := githubArguments(name, args)
-	if err != nil {
+	if err := validateConnectorSession(ctx, session); err != nil {
 		return nil, err
 	}
 
@@ -141,25 +204,53 @@ func (c *commandConnector) Call(ctx context.Context, name string, args json.RawM
 		return nil, errors.New("MCP tool call failed")
 	}
 
+	return normalizeGitHubResult(name, result)
+}
+
+type releasedText struct {
+	Type string `json:"type"`
+	Text string `json:"text"`
+}
+
+// normalizeGitHubResult releases only text. A text resource is accepted solely for README.md at the
+// pinned commit. StructuredContent and _meta are never released.
+func normalizeGitHubResult(name string, result *mcp.CallToolResult) (json.RawMessage, error) {
 	value := struct {
-		Content []struct {
-			Type string `json:"type"`
-			Text string `json:"text"`
-		} `json:"content"`
-	}{Content: make([]struct {
-		Type string `json:"type"`
-		Text string `json:"text"`
-	}, 0, len(result.Content))}
+		Content []releasedText `json:"content"`
+	}{Content: make([]releasedText, 0, len(result.Content))}
+
+	total := 0
+
 	for _, content := range result.Content {
-		text, ok := content.(*mcp.TextContent)
-		if !ok {
+		var text string
+
+		switch block := content.(type) {
+		case *mcp.TextContent:
+			text = block.Text
+		case *mcp.EmbeddedResource:
+			if name != "get_file_contents" || block.Resource == nil || block.Resource.URI != githubReadmeURI ||
+				len(block.Resource.Blob) != 0 {
+				return nil, errors.New("unsupported MCP result content")
+			}
+
+			text = block.Resource.Text
+		default:
 			return nil, errors.New("unsupported MCP result content")
 		}
 
-		value.Content = append(value.Content, struct {
-			Type string `json:"type"`
-			Text string `json:"text"`
-		}{"text", text.Text})
+		if !utf8Text(text) {
+			return nil, errors.New("invalid MCP result text")
+		}
+
+		if total += len(text); total > maxToolResultBytes {
+			return nil, errors.New("MCP result exceeds limit")
+		}
+
+		value.Content = append(value.Content, releasedText{"text", text})
+	}
+
+	if len(value.Content) == 0 {
+		return nil, errors.New("empty MCP result")
 	}
 
 	encoded, err := json.Marshal(value)
@@ -170,109 +261,46 @@ func (c *commandConnector) Call(ctx context.Context, name string, args json.RawM
 	return encoded, nil
 }
 
+// canonicalToolDigest hashes the whole tool object as the SDK decodes it. Fields the SDK model does
+// not know are dropped before hashing; the binary digest pin is what covers those.
+func canonicalToolDigest(tool *mcp.Tool) (string, error) {
+	encoded, err := json.Marshal(tool)
+	if err != nil {
+		return "", err
+	}
+
+	digest := sha256.Sum256(encoded)
+
+	return hex.EncodeToString(digest[:]), nil
+}
+
 func validateConnectorTools(ctx context.Context, session *mcp.ClientSession) error {
-	var tools []*mcp.Tool
-
-	cursor := ""
-	for range 2 {
-		result, err := session.ListTools(ctx, &mcp.ListToolsParams{Cursor: cursor})
-		if err != nil {
-			return errors.New("MCP tool catalog unavailable")
-		}
-
-		tools = append(tools, result.Tools...)
-
-		cursor = result.NextCursor
-		if cursor == "" {
-			break
-		}
+	result, err := session.ListTools(ctx, &mcp.ListToolsParams{})
+	if err != nil {
+		return errors.New("MCP tool catalog unavailable")
 	}
 
-	if cursor != "" || len(tools) != 2 {
+	if result.NextCursor != "" || len(result.Tools) != len(pinnedGitHubToolDigests) {
 		return errors.New("MCP tool catalog mismatch")
 	}
 
-	sort.Slice(tools, func(i, j int) bool { return tools[i].Name < tools[j].Name })
+	seen := make(map[string]bool, len(result.Tools))
 
-	if tools[0].Name != "get_file_contents" || tools[1].Name != "issue_read" {
-		return errors.New("MCP tool catalog mismatch")
-	}
-
-	total := 0
-
-	for _, tool := range tools {
-		schema, err := json.Marshal(tool.InputSchema)
-		if err != nil || len(schema) == 0 || len(schema) > maxSchemaBytes || validateSchema(schema) != nil ||
-			!validUpstreamToolSchema(tool.Name, schema) || tool.Description == "" || len(tool.Description) > 512 ||
-			len(
-				tool.Meta,
-			) != 0 || tool.Title != "" || tool.Annotations != nil || tool.Icons != nil || tool.OutputSchema != nil {
-			return errors.New("MCP tool schema invalid")
+	for _, tool := range result.Tools {
+		want, ok := pinnedGitHubToolDigests[tool.Name]
+		if !ok || seen[tool.Name] {
+			return errors.New("MCP tool catalog mismatch")
 		}
 
-		total += len(schema) + len(tool.Name) + len(tool.Description)
-	}
+		seen[tool.Name] = true
 
-	if total > maxRegistryBytes {
-		return errors.New("MCP tool catalog exceeds limit")
+		got, err := canonicalToolDigest(tool)
+		if err != nil || got != want {
+			return errors.New("MCP tool catalog mismatch")
+		}
 	}
 
 	return nil
-}
-
-func validUpstreamToolSchema(name string, schema []byte) bool {
-	var root map[string]json.RawMessage
-	if json.Unmarshal(schema, &root) != nil || len(root) != 4 {
-		return false
-	}
-
-	var (
-		typeName      string
-		additional    bool
-		required      []string
-		rawProperties map[string]json.RawMessage
-	)
-	if json.Unmarshal(root["type"], &typeName) != nil || typeName != "object" ||
-		json.Unmarshal(root["additionalProperties"], &additional) != nil || additional ||
-		json.Unmarshal(
-			root["required"],
-			&required,
-		) != nil || json.Unmarshal(root["properties"], &rawProperties) != nil {
-		return false
-	}
-
-	expected := map[string]string{"owner": "string", "repo": "string"}
-
-	switch name {
-	case "issue_read":
-		expected["issue_number"] = "integer"
-	case "get_file_contents":
-		expected["path"], expected["ref"] = "string", "string"
-	default:
-		return false
-	}
-
-	if len(rawProperties) != len(expected) || len(required) != len(expected) {
-		return false
-	}
-
-	for field, kind := range expected {
-		var property map[string]string
-		if json.Unmarshal(rawProperties[field], &property) != nil || len(property) != 1 || property["type"] != kind {
-			return false
-		}
-
-		found := false
-		for _, requiredField := range required {
-			found = found || requiredField == field
-		}
-
-		if !found {
-			return false
-		}
-	}
-
-	return true
 }
 
 func validateGitHubArguments(name string, args []byte) error {
@@ -344,15 +372,19 @@ func githubArguments(name string, args json.RawMessage) (map[string]any, error) 
 		return nil, err
 	}
 
-	var input map[string]any
-	if err := json.Unmarshal(args, &input); err != nil {
-		return nil, ErrInvalidRequest
+	// Every upstream argument is host-derived. validateGitHubArguments already proved the model
+	// supplied nothing but the one fixed value, so nothing from args is forwarded: no method, ref,
+	// sha, fields, or pagination can come from the model.
+	switch name {
+	case "issue_read":
+		return map[string]any{
+			"method": "get", "owner": githubOwner, "repo": githubRepo, "issue_number": githubIssue,
+		}, nil
+	case "get_file_contents":
+		return map[string]any{
+			"owner": githubOwner, "repo": githubRepo, "path": githubReadme, "sha": githubCommit,
+		}, nil
 	}
 
-	input["owner"], input["repo"] = "Glioh", "lambda"
-	if name == "get_file_contents" {
-		input["ref"] = "ee4fdf5a0191805edbcc37a1fb17a536537f6e1b"
-	}
-
-	return input, nil
+	return nil, ErrInvalidRequest
 }
