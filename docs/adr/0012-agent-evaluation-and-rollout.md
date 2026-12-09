@@ -91,12 +91,20 @@ feasibility and owner acceptance. The PRD's proposed Vevo transport ceilings (8 
 input, 512 KiB total tools, 256 KiB per-call arguments, 1 MiB per input tool result, 64 calls
 per invocation and 1 MiB terminal record) are candidates for contract testing only; they are
 not negotiated/accepted Vevo limits and do not define an agent run budget. Do not rely on them
-until the Vevo counterpart confirms the contract. Initial agent per-run duration, model-call
-and token budget, tool concurrency, sandbox CPU/memory/disk, network bytes, artifact total,
-event bytes and monetary cap remain **unset and blocked for live execution** pending the
-executor spike and named owner acceptance. Mock-only tests should use explicit small finite
-limits in test configuration and fail closed on missing or exceeded limits; those test limits
-are not production resource policy.
+until the Vevo counterpart confirms the contract.
+
+**AH1 deterministic-mock-only initial proposal, pending Go lead and evaluation-owner
+acceptance:** 60 seconds per run; at most 2 model invocations; 2,048 input and 1,024 output
+tokens per invocation (semantic fixture accounting only); at most 4 tool calls total with
+concurrency 2; 64 KiB per argument payload and 32 KiB per tool result; 128 KiB aggregate
+run-event payload. Exceeding or omitting any cap fails closed. These values make fixtures
+finite and cheap to exercise; they do not establish provider, executor or production
+feasibility. AH1 mock runs permit no sandbox, network, artifact bytes or paid operation, so
+no cap for those resources is implied. Live-provider run duration, model calls/tokens, real
+tool concurrency, sandbox CPU/memory/disk/processes, egress, artifact total, event storage and
+monetary cap remain **unset and blocked** pending executor evidence and named owner acceptance.
+The current approved live paid ceiling remains $0 under proposed ADR 0013; no pricing or
+spend approval is implied here.
 
 Rollout is proposed as disabled by default; internal mock-only development first; then an
 explicitly enabled, allowlisted, read-only pilot after accepted security, reliability and

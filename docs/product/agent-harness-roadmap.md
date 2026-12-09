@@ -160,16 +160,16 @@ Every item below starts uncompleted. IDs can be used in GitHub issue titles; cre
 
 These are future approval/research checkpoints required by the PRD, not approvals requested to create this roadmap.
 
-| Gate    | Required decision/evidence                                                                               | Needed before                                               |
-| ------- | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| AH-ADR1 | Agent ownership, identities, lifecycle, Chat publication and generation races                            | AH1 implementation                                          |
-| AH-ADR2 | Selected Code Mode isolation/transpilation/deployment model and measured tradeoffs                       | AH4 implementation/activation                               |
-| AH-ADR3 | E2B lifecycle, templates, egress, resource enforcement, residency and cleanup guarantees                 | AH3 implementation/activation                               |
-| AH-ADR4 | Capabilities, registry/MCP/RPC policy, effects, destinations, revocation and approval taxonomy           | AH2; approval execution in AH7                              |
-| AH-ADR5 | Persistence/event contract, artifact ownership, retention, deletion and cancellation races               | AH1 storage/API; refine for AH5/AH7                         |
-| AH-ADR6 | Authorized test budgets first; then pricing, reservations, settlement and uncertainty policy             | Live paid evaluations; paid agent availability respectively |
-| AH-ADR7 | Reconcile ADR 0004 and pin Vevo inference contract; later workflow/queue activity and fencing contract   | AH6-I; AH6-D/AH7 respectively                               |
-| AH-ADR8 | Versioned evaluation suite, statistical rules, spend/resource caps, release flags and rollout thresholds | Real execution/evaluation and each release                  |
+| Gate    | Required decision/evidence                                                                                                                           | Needed before                                               |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| AH-ADR1 | Agent ownership, identities, lifecycle, Chat publication and generation races                                                                        | AH1 implementation                                          |
+| AH-ADR2 | Selected Code Mode isolation/transpilation/deployment model and measured tradeoffs                                                                   | AH4 implementation/activation                               |
+| AH-ADR3 | E2B lifecycle, templates, egress, resource enforcement, residency and cleanup guarantees                                                             | AH3 implementation/activation                               |
+| AH-ADR4 | Capabilities, registry/MCP/RPC policy, effects, destinations, revocation and approval taxonomy                                                       | AH2; approval execution in AH7                              |
+| AH-ADR5 | Persistence/event contract, artifact ownership, retention, deletion and cancellation races                                                           | AH1 storage/API; refine for AH5/AH7                         |
+| AH-ADR6 | Authorized test budgets first; then pricing, reservations, settlement and uncertainty policy                                                         | Live paid evaluations; paid agent availability respectively |
+| AH-ADR7 | Proposed local inference portion in ADR 0014; reconcile ADR 0004 and pin Vevo inference contract; later workflow/queue activity and fencing contract | AH0.4 proposal only; AH6-I; AH6-D/AH7 respectively          |
+| AH-ADR8 | Versioned evaluation suite, statistical rules, spend/resource caps, release flags and rollout thresholds                                             | Real execution/evaluation and each release                  |
 
 If an external contract is unavailable, mark its issue blocked with the missing published capability and responsible service owner; continue independent mock/local work. Do not manufacture conformance results, market a mock as integration, or resolve an open architecture/security/billing decision through an incidental implementation choice.
 

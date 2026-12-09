@@ -12,7 +12,7 @@ schema, route or runtime is authorized by this document.
 Accepted ADR 0001 makes Chat the exclusive owner of Messages and Chat-specific execution
 results. `apps/api/ARCHITECTURE.md` assigns Chat history and completion policy to `chat`;
 `Completion.save` reauthorizes under the Chat row lock and persists only when the claimed
-generation is still pending. `message.changeHistory` takes locks in this order: optional
+generation is still pending. `chat.changeHistory` takes locks in this order: optional
 new `chat_requests` claim, Project Workspace key-share, Chat update, Credit, Messages and
 generation, then Project Workspace activity. ADR 0008 makes `(User, idempotency key)` a
 request replay identity, not an execution identity. ADR 0004 predates agent execution and
@@ -72,8 +72,25 @@ The proposed final publication seam is a narrow Chat-owned operation, called by 
 owner, that validates User/Chat ownership and captured generation under the Chat lock and
 atomically publishes at most one final assistant Message (plus any Chat-owned checkpoint
 metadata) and records publication identity. The agent package must not append directly or
-hold a transaction over inference/tool work. Exact cross-domain transaction and persistence
-shape remains for design review; do not add a generic event bus or Unit of Work to solve it.
+hold a transaction over inference/tool work.
+
+**Recommendation pending Go lead acceptance:** implement one Chat-owned finalization operation
+in a single PostgreSQL transaction. It obtains locks in the existing order (Project Workspace
+key-share, Chat update, then any required Credit/Message/generation locks), reauthorizes,
+compares the captured generation, and atomically writes run terminal state, unique publication
+identity, final assistant Message and Chat checkpoint metadata. Run state must share that DB
+transaction boundary; otherwise one terminal publication cannot be guaranteed. Stale
+generation commits `superseded` without publishing. Chat/Workspace deletion takes the same
+ownership locks and removes run-owned relational rows by FK/cascade; object deletion is
+post-commit, idempotent and retryable. On lost commit acknowledgement, retry/read by stable
+run/generation publication identity; never append twice. Unknown commit outcome stays
+`incomplete` until queried. No transaction spans inference, tools or object-store calls.
+
+Run-only terminal changes use a conditional run-row update. Any transition that publishes or
+must serialize with Chat history locks Project Workspace before Chat and then run, preventing
+lock inversion. A start may claim its new idempotency row first, then follows that order; it
+must not hold a committed request claim while waiting for Chat. This narrow seam is preferred
+to a cross-domain transaction abstraction; separate databases are out of scope.
 
 ### Start, disconnect, retry and future Branches
 
@@ -99,8 +116,13 @@ limits, MIME allowlist, upload URL or message-linking rules. Proposed general ar
 run-owned metadata plus private object bytes, authorized by User/Project Workspace/Chat/run,
 with size/type/checksum/retention policy and idempotent post-commit cleanup. A separately
 reviewed publication action may create an ordinary Chat reference; it does not convert the
-artifact into an image Attachment. The owning domain for general artifacts remains
-unresolved; do not create a package or table until the Go lead and security owner accept it.
+artifact into an image Attachment. **Recommendation pending Go lead and security acceptance:**
+the future `agent` owner holds artifact metadata (run ID, opaque object key, byte size, media
+type, checksum, creation and expiry); `storage` owns bytes and deletion; `chat` owns only an
+optional published Message reference. Authorize every read/delete against User, Project
+Workspace, Chat and run. Delete metadata with owning rows by FK in the finalization/deletion
+transaction; retry object cleanup after commit. Failed cleanup metadata retains only the
+opaque key and retry state, never bytes or content.
 
 ## Deletion and retention proposal
 
@@ -111,8 +133,14 @@ and retryably, as ADR 0001 requires for external storage. Keep only the minimum 
 accounting or audit tombstone explicitly required by an accepted retention policy; it must
 not retain prompts, results, artifact bytes or a recoverable content copy. Idempotency
 records keep their current ADR 0008 behavior and are not repurposed as run tombstones.
-Exact retention windows, legal/accounting exceptions, event replay retention and artifact
-cleanup ownership are unresolved.
+**Retention recommendation pending security, product and legal acceptance:** retain
+artifact bytes for at most 30 days after terminal run; delete prompt-bearing event and
+invocation payloads at terminal plus 7 days; retain sanitized state/event metadata for 30
+days; retain only a non-content deletion-fencing tombstone for 7 days. Chat/Workspace
+deletion overrides these ceilings and triggers immediate deletion. No legal/accounting
+exception is assumed; any required exception must name fields, purpose, access controls and
+expiry before implementation. Failed object cleanup may retain non-content retry metadata
+until deletion succeeds. These are proposed ceilings, not approved policy.
 
 ## Review gates / unresolved
 
