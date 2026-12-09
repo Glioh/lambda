@@ -28,8 +28,6 @@ const (
 	mockToolDescription = "Read one fixed, run-scoped mock resource."
 )
 
-const mockToolSchema = `{"type":"object","properties":{"key":{"type":"string","enum":["alpha","beta"]}},"required":["key"],"additionalProperties":false}`
-
 type runScope struct {
 	userID, chatID, runID, generationID uuid.UUID
 	configVersion                       string
@@ -169,15 +167,26 @@ func (s *Service) Execute(
 			return s.finish(runCtx, u, runID, "budget_exhausted", "model_invocations")
 		}
 
+		tools, err := s.DiscoverTools(runCtx, u, runID, "", maxDiscoveryPage)
+		if err != nil {
+			return Run{}, err
+		}
+
+		definitions := make([]ai.ToolDefinition, 0, len(tools.Tools))
+		for _, tool := range tools.Tools {
+			definitions = append(definitions, ai.ToolDefinition{
+				Name: tool.Name, Description: tool.Description,
+				Parameters: append(json.RawMessage(nil), tool.InputSchema...),
+			})
+		}
+
 		request := ai.InvocationRequest{
 			InvocationID: uuid.NewString(),
 			AttemptID:    uuid.NewString(),
 			Messages:     messages,
-			Tools: []ai.ToolDefinition{
-				{Name: mockToolName, Description: mockToolDescription, Parameters: json.RawMessage(mockToolSchema)},
-			},
-			MaxTokens: maxOutputTokens,
-			Deadline:  deadline,
+			Tools:        definitions,
+			MaxTokens:    maxOutputTokens,
+			Deadline:     deadline,
 		}
 		if inputTokens(request) > maxInputTokens {
 			return s.finish(runCtx, u, runID, "budget_exhausted", "input_tokens")

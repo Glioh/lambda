@@ -179,6 +179,90 @@ func TestStartReplayOwnershipAndCreditIsolation(t *testing.T) {
 	}
 }
 
+func TestDiscoverToolsRequiresOwnedCurrentRunningRun(t *testing.T) {
+	f := newFixture(t)
+	u, other := f.newUser(t), f.newUser(t)
+	w := f.newChat(t, u)
+
+	run, _, err := f.runs.Start(t.Context(), u, w.ChatID, "discover", "mock-v1", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	page, err := f.runs.DiscoverTools(t.Context(), u, run.ID, "", 10)
+	if err != nil || len(page.Tools) != 1 || page.Tools[0].Name != "mock.v1.read" || page.NextCursor != "" {
+		t.Fatalf("discovery=%+v err=%v", page, err)
+	}
+
+	if page.Tools[0].Backend != "native_mock" || page.Tools[0].Effect != "read" ||
+		page.Tools[0].SchemaDigest == "" || len(page.Tools[0].InputSchema) == 0 {
+		t.Fatalf("incomplete descriptor: %+v", page.Tools[0])
+	}
+
+	page.Tools[0].InputSchema[0] = 'x'
+	next, err := f.runs.DiscoverTools(t.Context(), u, run.ID, "", 10)
+	if err != nil || !json.Valid(next.Tools[0].InputSchema) {
+		t.Fatalf("discovery metadata mutation leaked: page=%+v err=%v", next, err)
+	}
+
+	if _, err := f.runs.DiscoverTools(t.Context(), other, run.ID, "", 10); !errors.Is(err, agent.ErrRunNotFound) {
+		t.Fatalf("cross-User discovery: %v", err)
+	}
+
+	if _, err := f.runs.DiscoverTools(
+		t.Context(),
+		u,
+		run.ID,
+		"tampered",
+		10,
+	); !errors.Is(
+		err,
+		agent.ErrInvalidRequest,
+	) {
+		t.Fatalf("tampered cursor: %v", err)
+	}
+
+	if _, err := f.runs.DiscoverTools(t.Context(), u, run.ID, "", 11); !errors.Is(err, agent.ErrInvalidRequest) {
+		t.Fatalf("oversized page: %v", err)
+	}
+
+	stale, _, err := f.runs.Start(t.Context(), u, w.ChatID, "discover-next", "mock-v1", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := f.runs.DiscoverTools(t.Context(), u, run.ID, "", 10); !errors.Is(err, agent.ErrRunTerminal) {
+		t.Fatalf("superseded discovery: %v", err)
+	}
+
+	if _, err := f.runs.DiscoverTools(t.Context(), u, stale.ID, "", 10); err != nil {
+		t.Fatalf("current run discovery: %v", err)
+	}
+
+	if _, err := f.runs.Cancel(t.Context(), u, stale.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := f.runs.DiscoverTools(t.Context(), u, stale.ID, "", 10); !errors.Is(err, agent.ErrRunTerminal) {
+		t.Fatalf("terminal discovery: %v", err)
+	}
+
+	deletedWorkspace := f.newChat(t, u)
+
+	deleted, _, err := f.runs.Start(t.Context(), u, deletedWorkspace.ChatID, "discover-delete", "mock-v1", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := f.projects.Delete(t.Context(), u.ID, deletedWorkspace.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := f.runs.DiscoverTools(t.Context(), u, deleted.ID, "", 10); !errors.Is(err, agent.ErrRunNotFound) {
+		t.Fatalf("deleted run discovery: %v", err)
+	}
+}
+
 func TestStartDoesNotClaimAnOrdinaryPendingGeneration(t *testing.T) {
 	f := newFixture(t)
 
