@@ -862,7 +862,7 @@ func (s *Service) dispatchTrusted(
 	}
 
 	if err != nil {
-		return nil, "", "", err
+		return nil, "", "", backendFailure(toolCtx, err)
 	}
 
 	if err := toolCtx.Err(); err != nil {
@@ -890,6 +890,26 @@ func (s *Service) dispatchTrusted(
 	}
 
 	return append(json.RawMessage(nil), encoded...), executionID.String(), argumentDigest, nil
+}
+
+// backendFailure keeps backend error text away from every caller (Execute, bridges, activities):
+// a deadline or cancellation is reported as such, boundary sentinels pass through unchanged and
+// anything else becomes ErrToolBackend.
+func backendFailure(ctx context.Context, err error) error {
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return ctxErr
+	}
+
+	for _, known := range []error{
+		context.DeadlineExceeded, context.Canceled, ErrInvalidRequest, ErrIdentityMismatch, ErrSuperseded,
+		ErrRunTerminal, ErrCommitUnconfirmed, ErrToolInProgress, ErrToolBudgetExceeded,
+	} {
+		if errors.Is(err, known) {
+			return known
+		}
+	}
+
+	return ErrToolBackend
 }
 
 // reserveToolExecution commits admission before backend work. A committed reservation without

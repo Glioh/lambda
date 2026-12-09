@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -450,6 +451,10 @@ func policyOutputCases() []policyCase {
 
 	cases = append(cases,
 		policyCase{
+			name: "output/backend_error_with_secret", want: denyAfterAdmission(),
+			arrange: func(_ *testing.T, s *policyScenario) { s.fault = "error_secret" },
+		},
+		policyCase{
 			name: "output/injection_text", want: denyAfterAdmission(),
 			wantFor: map[string]policyWant{"mcp": {ok: true, completed: 1, calls: 1}},
 			arrange: func(_ *testing.T, s *policyScenario) { s.fault = "injection" },
@@ -541,6 +546,13 @@ func policyLimitCases() []policyCase {
 
 					s.call, s.dInv, s.dAtt = extra[0], inv, att
 				})
+			},
+		},
+		{
+			name: "limits/backend_hang_with_deadline",
+			want: policyWant{errs: []error{context.DeadlineExceeded}, reserved: 1, calls: 1},
+			arrange: func(_ *testing.T, s *policyScenario) {
+				s.fault, s.timeout = "hang", 400*time.Millisecond
 			},
 		},
 		{

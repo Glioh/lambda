@@ -53,6 +53,8 @@ var (
 	ErrToolInProgress = errors.New("agent tool execution outcome is unconfirmed")
 	// ErrToolBudgetExceeded limits actual backend admissions per run.
 	ErrToolBudgetExceeded = errors.New("agent tool execution budget exhausted")
+	// ErrToolBackend reports a failed tool backend without exposing its error text.
+	ErrToolBackend = errors.New("agent tool backend failed")
 )
 
 type storedUsage struct {
