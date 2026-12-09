@@ -107,8 +107,8 @@ concurrent admission have their own tests. A later entry point (Code Mode bridge
 activity) assigns `policyScenario.entry` and reuses the rows unchanged. Known limits: backend
 output is released as received, so a native backend that emits duplicate JSON keys is
 accepted (MCP output is re-encoded); a reservation consumed before a metadata or budget
-denial is not reclaimed. The real-connector row is DEFERRED until an authorized #94 live
-smoke; nothing here contacts GitHub or uses credentials.
+denial is not reclaimed. The corpus itself contacts no service; the real-connector row is
+covered by the authorized #94 live smoke below.
 
 GitHub MCP adapter (AH2.3, local; `internal/agent/connector.go`). The adapter targets the real
 `github-mcp-server` v2.3.0 (commit `c6b62954`), launched as
@@ -140,7 +140,10 @@ GitHub MCP adapter (AH2.3, local; `internal/agent/connector.go`). The adapter ta
   by the trusted operator. The child environment is only `GITHUB_PERSONAL_ACCESS_TOKEN`; on
   Windows `os/exec` appends `SYSTEMROOT` itself, which the Go runtime needs.
 
-Live smoke (owner-authorized only; evidence pending, none recorded). `TestGitHubMCPLiveSmoke`
+Live smoke (owner-authorized only). Passed once on 2026-12-09T21:52Z: server
+`github-mcp-server/v2.3.0`, binary SHA-256 `8ef05e67…758429`, one run, two released read
+calls (issue 82 `get`, README.md at `ee4fdf5`), 1.2 s total, $0; the fine-grained token
+(Glioh/lambda only, Contents/Issues read) was deleted locally after the run. `TestGitHubMCPLiveSmoke`
 skips unless `LAMBDA_GH_MCP_SMOKE=1`, `LAMBDA_GH_MCP_BIN` (absolute), `LAMBDA_GH_MCP_SHA256`,
 `LAMBDA_GH_MCP_TOKEN_FILE` and `TEST_DATABASE_URL` are all set. It requires a `github_pat_`
 token (otherwise it fails before launching), makes one run with two `DispatchTool` calls (issue
