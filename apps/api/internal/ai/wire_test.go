@@ -331,9 +331,6 @@ func expectedUsage(id string) ai.UsageCertainty {
 
 func TestValidateInvocationRejectsIdentityAndPairingErrors(t *testing.T) {
 	call := ai.ToolCall{ID: "call-1", Name: "lookup", Arguments: json.RawMessage(`{"q":"x"}`)}
-	base := ai.InvocationRequest{InvocationID: "i1", AttemptID: "a1", Messages: []ai.InvocationMessage{{
-		Role: ai.RoleAssistant, ToolCalls: []ai.ToolCall{call},
-	}}}
 	result := ai.InvocationResult{
 		InvocationID: "i1",
 		AttemptID:    "a1",
@@ -343,7 +340,7 @@ func TestValidateInvocationRejectsIdentityAndPairingErrors(t *testing.T) {
 
 	for name, change := range map[string]func(*ai.InvocationRequest, *ai.InvocationResult){
 		"identity":       func(_ *ai.InvocationRequest, r *ai.InvocationResult) { r.AttemptID = "other" },
-		"missing-result": func(_ *ai.InvocationRequest, _ *ai.InvocationResult) {},
+		"missing-result": func(q *ai.InvocationRequest, _ *ai.InvocationResult) { q.Messages = q.Messages[:1] },
 		"duplicate-unpaired-call": func(q *ai.InvocationRequest, _ *ai.InvocationResult) {
 			q.Messages[0].ToolCalls = append(q.Messages[0].ToolCalls, call)
 			q.Messages = append(q.Messages, ai.InvocationMessage{Role: ai.RoleTool, ToolResult: &ai.ToolResult{CallID: "call-1", Value: json.RawMessage(`null`)}})
@@ -390,7 +387,15 @@ func TestValidateInvocationRejectsIdentityAndPairingErrors(t *testing.T) {
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
-			request, got := base, result
+			request := ai.InvocationRequest{InvocationID: "i1", AttemptID: "a1", Messages: []ai.InvocationMessage{
+				{Role: ai.RoleAssistant, ToolCalls: []ai.ToolCall{call}},
+				{Role: ai.RoleTool, ToolResult: &ai.ToolResult{CallID: "call-1", Value: json.RawMessage(`null`)}},
+			}}
+			got := result
+			if err := ai.ValidateInvocation(request, got); err != nil {
+				t.Fatalf("valid test baseline rejected: %v", err)
+			}
+
 			change(&request, &got)
 
 			if ai.ValidateInvocation(request, got) == nil {
