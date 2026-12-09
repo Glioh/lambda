@@ -240,9 +240,44 @@ are both set and registers it as the run releaser.
 - **Teardown.** `ReleaseRun` (run terminal/cancel/supersession) kills in-flight commands then
   destroys. A cancelled command is killed by the adapter (`SendSignal` by exec tag; closing the
   stream alone leaves the process running), then the Service destroys the sandbox. A failed destroy
-  is returned (`ErrDestroyFailed`), logged by class and kept `cleanup_pending`; retry is a repeated
-  `ReleaseRun`. The periodic sweeper, expiry handling and shutdown destroy are AH3.3; until then a
-  crashed Lambda leaks at most the 300 s sandbox timeout (E2B kills on timeout).
+  is returned (`ErrDestroyFailed`), logged by class and kept `cleanup_pending`; the sweeper (below)
+  retries it. A crashed Lambda leaks at most the 300 s sandbox timeout (E2B kills on timeout).
+- **Lease, expiry and sweeper (AH3.3, `sweep.go`, migration 00016).** `expires_at` mirrors the
+  provider timeout (`min(run budget, 300 s)`), never longer. `cleanup_attempts`, `next_cleanup_at`
+  (retry backoff and the sweeper's lease) and `end_reason` (why teardown began: `released`,
+  `command_failed`, `sandbox_lost`, `no_credential`, `expired`, `create_unknown`,
+  `create_not_recorded`, `shutdown`) are durable. `Service.RunSweeper` is an in-process loop (no job
+  queue; every API instance may run one) on a 30 s jittered interval. `ClaimDueSandboxAllocations`
+  is one statement (`FOR UPDATE SKIP LOCKED` plus a `next_cleanup_at` lease), so no transaction is
+  open during a provider call and two sweepers never hold the same row. It leases `cleanup_pending`
+  rows whose backoff elapsed, `active` rows past `expires_at` or whose run is no longer `running`
+  (a missed release), and `allocating` rows (or provider-less pending rows) older than 2 min. Each
+  is destroyed with a bounded call; `destroyed` is recorded only on confirmed 204/404, otherwise
+  the row stays `cleanup_pending`, `cleanup_attempts` rises and the next try is 5 s doubling to a
+  5 min cap with jitter. At 5 failed attempts an alert-level log line (`alert=true`) is emitted. A
+  second step lists provider sandboxes tagged `lambda_env` and destroys any whose run has no
+  allocation, whose allocation is terminal (`destroyed`/`create_failed`) or names a different
+  sandbox, e.g. an unknown create outcome that completed later; sandboxes without a parsable run
+  tag, or of another environment, are left alone. Batches, concurrency, per-call timeouts and
+  orphan counts are bounded.
+- **Outcomes, never false success.** A command whose provider reports `not_found`/`no_credential`
+  (after a restart the in-memory envd token is gone) or whose sandbox `Inspect` shows gone or not
+  running returns `ErrSandboxLost`, destroys the remnant and records the reason. A later command on
+  that run gets `ErrSandboxLost` or `ErrSandboxExpired` (an expired sandbox is destroyed by the
+  sweeper or on use), never a new sandbox: a run's one sandbox is never replaced, resumed or
+  snapshot-restored. Exec timeout and output-cap outcomes are explicit `ExecOutcome`s, and a
+  cancelled run's in-flight command is `stopped`/`cancelled`, never `completed`. `RunOutcome(err)`
+  maps these errors to the run terminal write the caller should make: cancellation → `cancelled`;
+  deadline/budget → `failed`/`deadline`; lost or expired → `incomplete`/`sandbox_lost`; failed
+  destroy → `incomplete`/`sandbox_cleanup_failed`; unavailable → `incomplete`/`sandbox_unavailable`.
+  Nothing calls it yet because no model-facing tool exists; the first caller (AH3.2/AH4) must
+  finalize through it. "Recovery" means only a new run from committed inputs and the pinned
+  template; the boundary has no process, snapshot or pause/resume recovery.
+- **Shutdown.** `cmd/api` cancels and joins the sweeper after the HTTP server drains (in-flight
+  commands are cancelled and destroy their own sandbox), then `Service.Shutdown(ctx)` (20 s) stops
+  admission, kills running commands and destroys the sandboxes this process created and still owns.
+  A sandbox not confirmed gone stays `cleanup_pending` and due immediately for the next start's
+  sweeper; the pool is closed afterwards.
 - **Caps.** Wall time `min(remaining run budget, 300 s)` at create and per command; stdout+stderr
   capped in the Go stream reader (the process is killed and the outcome is `too_large`, with the
   kept prefix reported, never silently truncated; frames above 1 MiB are `too_large` too);
