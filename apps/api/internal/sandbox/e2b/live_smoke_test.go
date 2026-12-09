@@ -40,6 +40,9 @@ func TestE2BLiveSmoke(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// Registered first so it runs last: idle keep-alive connections are not leaks.
+	t.Cleanup(a.CloseIdleConnections)
+
 	runID := uuid.NewString()
 	tags := map[string]string{sandbox.TagRunID: runID, sandbox.TagUser: uuid.NewString(), sandbox.TagEnv: "smoke"}
 

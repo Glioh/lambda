@@ -164,6 +164,15 @@ func (c *fakeControl) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			"sandboxID": "sbx_test1", "templateID": req["templateID"], "envdAccessToken": canaryEnvd,
 			"envdVersion": "0.12.1", "cpuCount": 2, "memoryMB": 512,
 		})
+	case r.Method == http.MethodGet && strings.HasPrefix(r.URL.Path, "/sandboxes/"):
+		id := strings.TrimPrefix(r.URL.Path, "/sandboxes/")
+		if !c.live[id] {
+			http.Error(w, "missing", http.StatusNotFound)
+
+			return
+		}
+
+		_ = json.NewEncoder(w).Encode(restrictedDetail(id))
 	case r.Method == http.MethodDelete && strings.HasPrefix(r.URL.Path, "/sandboxes/"):
 		id := strings.TrimPrefix(r.URL.Path, "/sandboxes/")
 		if !c.live[id] {
@@ -183,6 +192,18 @@ func (c *fakeControl) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewEncoder(w).Encode([]map[string]any{{"sandboxID": "sbx_list" + next, "state": "running"}})
 	default:
 		http.NotFound(w, r)
+	}
+}
+
+// restrictedDetail is the GET /sandboxes/{id} body E2B returned live on 2026-12-09 for the
+// accepted profile.
+func restrictedDetail(id string) map[string]any {
+	return map[string]any{
+		"sandboxID": id, "templateID": "tmpl_pinned", "state": "running", "cpuCount": 2, "memoryMB": 512,
+		"network": map[string]any{
+			"allowPublicTraffic": false, "exposeLocalhostPorts": false, "denyOut": []string{"0.0.0.0/0"},
+		},
+		"lifecycle": map[string]any{"autoResume": false, "onTimeout": "kill"},
 	}
 }
 

@@ -129,6 +129,12 @@ func withoutRedirects(c *http.Client, f func(*http.Request, []*http.Request) err
 	return &cp
 }
 
+// CloseIdleConnections releases pooled control-plane and envd connections, e.g. at shutdown.
+func (a *Adapter) CloseIdleConnections() {
+	a.api.CloseIdleConnections()
+	a.envd.CloseIdleConnections()
+}
+
 // Name implements sandbox.Provider.
 func (*Adapter) Name() string { return "e2b" }
 
@@ -146,8 +152,6 @@ type autoResume struct {
 type createRequest struct {
 	TemplateID string            `json:"templateID"`
 	Timeout    int               `json:"timeout"`
-	CPUCount   int               `json:"cpuCount,omitempty"`
-	MemoryMB   int               `json:"memoryMB,omitempty"`
 	AutoPause  bool              `json:"autoPause"`
 	AutoResume autoResume        `json:"autoResume"`
 	Network    networkConfig     `json:"network"`
@@ -174,7 +178,7 @@ func (a *Adapter) Create(ctx context.Context, spec sandbox.CreateSpec) (sandbox.
 	}
 
 	body := createRequest{
-		TemplateID: spec.TemplateID, Timeout: timeout, CPUCount: spec.CPUCount, MemoryMB: spec.MemoryMB,
+		TemplateID: spec.TemplateID, Timeout: timeout,
 		Network: networkConfig{
 			AllowPublicTraffic: new(false), ExposeLocalhostPorts: new(false), DenyOut: []string{"0.0.0.0/0"},
 		},
@@ -205,8 +209,18 @@ func (a *Adapter) Create(ctx context.Context, spec sandbox.CreateSpec) (sandbox.
 		return sandbox.Instance{}, &sandbox.ProviderError{Op: "create", Class: "protocol"}
 	}
 
-	if out.Token == "" || out.TemplateID != spec.TemplateID {
+	// Resources come from the pinned template (E2B rejects per-sandbox sizing on this plan), so the
+	// requested size is verified rather than sent.
+	if out.Token == "" || out.TemplateID != spec.TemplateID ||
+		spec.CPUCount != 0 && out.CPUCount != spec.CPUCount || spec.MemoryMB != 0 && out.MemoryMB != spec.MemoryMB {
 		// The sandbox exists but is unusable or not the pinned template: never keep it.
+		a.discard(ctx, out.SandboxID)
+
+		return sandbox.Instance{}, &sandbox.ProviderError{Op: "create", Class: "profile_mismatch"}
+	}
+
+	// Fail closed unless E2B itself reports the accepted restricted profile for this sandbox.
+	if info, err := a.Inspect(ctx, out.SandboxID); err != nil || !info.ProfileReported || !info.Restricted {
 		a.discard(ctx, out.SandboxID)
 
 		return sandbox.Instance{}, &sandbox.ProviderError{Op: "create", Class: "profile_mismatch"}

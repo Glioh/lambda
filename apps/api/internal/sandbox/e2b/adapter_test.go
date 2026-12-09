@@ -92,8 +92,9 @@ func TestCreateSendsRestrictedProfile(t *testing.T) {
 		}
 	}
 
-	if body["templateID"] != "tmpl_pinned" || body["timeout"] != float64(120) || body["cpuCount"] != float64(2) ||
-		body["memoryMB"] != float64(512) {
+	// Size comes from the pinned template and is verified on the response, never requested.
+	if body["templateID"] != "tmpl_pinned" || body["timeout"] != float64(120) || body["cpuCount"] != nil ||
+		body["memoryMB"] != nil {
 		t.Fatalf("body = %v", body)
 	}
 
@@ -184,6 +185,48 @@ func TestCreateRejectsWrongTemplateAndDestroysIt(t *testing.T) {
 		}
 
 		time.Sleep(10 * time.Millisecond)
+	}
+}
+
+func TestCreateRefusesUnconfirmedProfileAndDoesNotSendSize(t *testing.T) {
+	h := newHarness(t)
+	h.control.handler = func(w http.ResponseWriter, r *http.Request, body []byte) bool {
+		if r.Method == http.MethodPost {
+			var req map[string]any
+			if json.Unmarshal(body, &req) != nil || req["cpuCount"] != nil || req["memoryMB"] != nil {
+				t.Errorf("create must not send per-sandbox sizing: %s", body)
+			}
+
+			return false
+		}
+
+		if r.Method == http.MethodGet && r.URL.Path == "/sandboxes/sbx_test1" {
+			detail := restrictedDetail("sbx_test1")
+			detail["network"].(map[string]any)["allowPublicTraffic"] = true
+			_ = json.NewEncoder(w).Encode(detail)
+
+			return true
+		}
+
+		return false
+	}
+
+	_, err := h.adapter.Create(t.Context(), sandbox.CreateSpec{
+		TemplateID: "tmpl_pinned", CPUCount: 2, MemoryMB: 512, Timeout: time.Minute,
+	})
+
+	var pe *sandbox.ProviderError
+	if !errors.As(err, &pe) || pe.Class != "profile_mismatch" {
+		t.Fatalf("err = %v, want profile_mismatch", err)
+	}
+
+	var deleted bool
+	for _, r := range h.control.all() {
+		deleted = deleted || r.Method == http.MethodDelete && r.Path == "/sandboxes/sbx_test1"
+	}
+
+	if !deleted {
+		t.Fatal("sandbox with an unconfirmed profile was not destroyed")
 	}
 }
 
