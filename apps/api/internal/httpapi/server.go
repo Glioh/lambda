@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/Glioh/lambda/apps/api/internal/agent"
+	"github.com/Glioh/lambda/apps/api/internal/ai"
 	"github.com/Glioh/lambda/apps/api/internal/attachment"
 	"github.com/Glioh/lambda/apps/api/internal/chat"
 	"github.com/Glioh/lambda/apps/api/internal/project"
@@ -41,6 +42,7 @@ type Server struct {
 	chats                 *chat.Service
 	agentRuns             *agent.Service
 	agentEngineeringUsers map[string]struct{}
+	agentModel            func(string) ai.InvocationModel
 	completions           *chat.Completion
 	logger                *slog.Logger
 }
@@ -61,6 +63,7 @@ func NewServer(deps Dependencies) *Server {
 		chats:                 deps.Chats,
 		agentRuns:             deps.AgentRuns,
 		agentEngineeringUsers: engineeringUsers,
+		agentModel:            func(scenario string) ai.InvocationModel { return scriptedAgentModel{scenario: scenario} },
 		completions:           deps.Completions,
 		logger:                deps.Logger,
 	}
@@ -80,6 +83,7 @@ func Serve(
 
 	srv := &http.Server{
 		Handler:           handler,
+		BaseContext:       func(net.Listener) context.Context { return ctx },
 		ReadHeaderTimeout: 5 * time.Second,
 		IdleTimeout:       60 * time.Second,
 		ErrorLog:          slog.NewLogLogger(logger.Handler(), slog.LevelError),

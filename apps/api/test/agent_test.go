@@ -31,7 +31,7 @@ func newAgentAPI(t *testing.T, enabled bool) (*httptest.Server, *pgxpool.Pool) {
 
 	var allowed []string
 	if enabled {
-		allowed = []string{"alice"}
+		allowed = []string{"alice", "bob"}
 	}
 
 	handler, _ := httpapi.NewServer(httpapi.Dependencies{
@@ -83,6 +83,11 @@ func TestAgentEngineeringHTTPAndSSE(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	expect(t, "cross-user start", callWithKey(t, srv, "bob", "foreign-chat",
+		http.MethodPost, "/api/agent-runs", map[string]string{
+			"chatId": workspace.ChatID, "task": "foreign", "scenario": "zero",
+		}, nil), 404)
+
 	for _, scenario := range []string{"zero", "one", "batch"} {
 		body := map[string]string{"chatId": workspace.ChatID, "task": "deterministic exercise", "scenario": scenario}
 
@@ -126,6 +131,11 @@ func TestAgentEngineeringHTTPAndSSE(t *testing.T) {
 			call(t, srv, "bob", http.MethodGet, "/api/agent-runs/"+started.ID, nil, nil),
 			404,
 		)
+		expect(t, "cross-user cancel", call(t, srv, "bob", http.MethodPost,
+			"/api/agent-runs/"+started.ID+"/cancel", nil, nil), 404)
+		expect(t, "cross-user execute", callWithKey(t, srv, "bob", "agent-"+scenario,
+			http.MethodPost, "/api/agent-runs/"+started.ID+"/events",
+			map[string]string{"task": "deterministic exercise", "scenario": scenario}, nil), 404)
 		expect(t, "get", call(t, srv, "alice", http.MethodGet, "/api/agent-runs/"+started.ID, nil, &hidden), 200)
 
 		if hidden.Status != "created" {
@@ -206,6 +216,14 @@ func TestAgentEngineeringHTTPAndSSE(t *testing.T) {
 
 		if len(data) > 128<<10 {
 			t.Fatalf("SSE response exceeded the event budget: %d bytes", len(data))
+		}
+
+		var terminal httpapi.AgentRun
+		expect(t, "cancel terminal run", call(t, srv, "alice", http.MethodPost,
+			"/api/agent-runs/"+started.ID+"/cancel", nil, &terminal), 200)
+
+		if terminal.Status != "succeeded" {
+			t.Fatalf("terminal cancel changed status to %s", terminal.Status)
 		}
 	}
 

@@ -123,7 +123,7 @@ func TestShutdownDrainsRequest(t *testing.T) {
 	})
 }
 
-func TestShutdownGivesUpOnARequestAfterTheTimeout(t *testing.T) {
+func TestShutdownCancelsRequestBeforeDrain(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		listener := newPipeListener()
 		ctx, cancel := context.WithCancel(t.Context())
@@ -131,9 +131,10 @@ func TestShutdownGivesUpOnARequestAfterTheTimeout(t *testing.T) {
 
 		served := make(chan error, 1)
 		go func() {
-			served <- Serve(ctx, listener, http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+			served <- Serve(ctx, listener, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				close(entered)
 				<-r.Context().Done()
+				w.WriteHeader(http.StatusNoContent)
 			}), slog.New(slog.DiscardHandler))
 		}()
 
@@ -142,27 +143,21 @@ func TestShutdownGivesUpOnARequestAfterTheTimeout(t *testing.T) {
 
 		<-entered
 
-		start := time.Now()
-
 		cancel()
 
 		var err error
 		select {
 		case err = <-served:
-		case <-time.After(2 * shutdownTimeout):
-			t.Fatal("Serve did not return after the shutdown timeout")
+		case <-time.After(time.Second):
+			t.Fatal("Serve did not cancel the in-flight request")
 		}
 
-		if elapsed := time.Since(start); elapsed != shutdownTimeout {
-			t.Fatalf("Serve returned after %s, want the %s shutdown timeout", elapsed, shutdownTimeout)
+		if err != nil {
+			t.Fatalf("Serve: %v", err)
 		}
 
-		if !errors.Is(err, context.DeadlineExceeded) {
-			t.Fatalf("Serve: %v, want the shutdown deadline", err)
-		}
-
-		if err := <-response; err == nil {
-			t.Fatal("the stuck request got a response, want its connection closed")
+		if err := <-response; err != nil {
+			t.Fatalf("cancelled request did not finish cleanly: %v", err)
 		}
 
 		client.CloseIdleConnections()

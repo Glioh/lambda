@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -199,13 +200,14 @@ func (s *Server) executeAgent(ctx context.Context, in *agentExecuteInput) (*huma
 		return nil, s.agentFailure(ctx, agent.ErrInvalidRequest)
 	}
 
-	return s.agentEventStream(ctx, u, id, in.IdempotencyKey, request, in.Body.Scenario), nil
+	return s.agentEventStream(ctx, u, id, run.ChatID, in.IdempotencyKey, request, in.Body.Scenario), nil
 }
 
 func (s *Server) agentEventStream(
 	ctx context.Context,
 	u user.User,
 	id uuid.UUID,
+	chatID uuid.UUID,
 	key string,
 	request []byte,
 	scenario string,
@@ -215,30 +217,40 @@ func (s *Server) agentEventStream(
 		hctx.SetHeader("Cache-Control", "no-cache, no-transform")
 		hctx.SetHeader("X-Accel-Buffering", "no")
 		w := hctx.BodyWriter()
-		emit := func(event string, value any) bool {
-			data, _ := json.Marshal(value)
-			if _, err := fmt.Fprintf(w, "event: %s\ndata: %s\n\n", event, data); err != nil {
-				return false
-			}
 
-			if f, ok := w.(http.Flusher); ok {
-				f.Flush()
-			}
-
-			return true
+		responseWriter, ok := w.(http.ResponseWriter)
+		if !ok {
+			return
 		}
 
-		result, executeErr := s.agentRuns.Execute(ctx, u, id, key, request, scriptedAgentModel{scenario: scenario})
-		if executeErr != nil {
-			code := "execution_failed"
-			if errors.Is(executeErr, agent.ErrCommitUnconfirmed) {
-				code = "persistence_unconfirmed"
-			}
+		controller := http.NewResponseController(responseWriter)
 
-			emit("agent.error.v1", struct {
+		emit := func(event string, value any) bool {
+			return writeAgentEvent(responseWriter, controller, event, value)
+		}
+
+		if !emit("agent.state.v1", struct {
+			Version int      `json:"version"`
+			Run     AgentRun `json:"run"`
+		}{1, AgentRun{ID: id.String(), ChatID: chatID.String(), Status: "created"}}) {
+			return
+		}
+
+		result, executeErr := s.agentRuns.Execute(
+			ctx,
+			u,
+			id,
+			key,
+			request,
+			s.agentModel(scenario),
+		)
+		if executeErr != nil {
+			if !emit("agent.error.v1", struct {
 				Version int    `json:"version"`
 				Code    string `json:"code"`
-			}{1, code})
+			}{1, "persistence_unconfirmed"}) {
+				return
+			}
 
 			return
 		}
@@ -250,16 +262,44 @@ func (s *Server) agentEventStream(
 			return
 		}
 
-		_, _ = fmt.Fprint(w, "event: agent.done.v1\ndata: [DONE]\n\n")
-		if f, ok := w.(http.Flusher); ok {
-			f.Flush()
-		}
+		writeAgentDone(responseWriter, controller)
 	}}
 }
 
 func validAgentTask(task string) bool {
 	return utf8.ValidString(task) && !strings.ContainsRune(task, 0) && strings.TrimSpace(task) != "" &&
 		len(task) <= 32<<10
+}
+
+func writeAgentEvent(w http.ResponseWriter, controller *http.ResponseController, event string, value any) bool {
+	data, err := json.Marshal(value)
+	if err != nil || len(data) > 128<<10 {
+		return false
+	}
+
+	if err := controller.SetWriteDeadline(time.Now().Add(5 * time.Second)); err != nil {
+		return false
+	}
+
+	if _, err := fmt.Fprintf(w, "event: %s\ndata: %s\n\n", event, data); err != nil {
+		return false
+	}
+
+	return controller.Flush() == nil
+}
+
+func writeAgentDone(w http.ResponseWriter, controller *http.ResponseController) {
+	if controller.SetWriteDeadline(time.Now().Add(5*time.Second)) != nil {
+		return
+	}
+
+	if _, err := fmt.Fprint(w, "event: agent.done.v1\ndata: [DONE]\n\n"); err != nil {
+		return
+	}
+
+	if err := controller.Flush(); err != nil {
+		return
+	}
 }
 
 type scriptedAgentModel struct{ scenario string }
