@@ -6,6 +6,20 @@
 
 ## Accepted AH1 boundary
 
+Orchestrator review on 2026-12-09: AH1.4 is integrated at `ee4fdf5` after final fixes
+`3c9cf10`. Required checks, generated API/client tests, full PostgreSQL-backed Go tests
+and Linux race tests for agent, Chat and HTTP passed. AH2 remains a separate acceptance
+checkpoint. Lambda uses Go 1.27.4, meeting the proposed SDK's Go 1.26 minimum; no toolchain
+upgrade is needed. The SDK license transition and GitHub server release were independently
+confirmed from pinned primary source.
+
+The proposed first smoke reads only issue 82 metadata/body (no comments) and `README.md`
+at Lambda revision `ee4fdf5a0191805edbcc37a1fb17a536537f6e1b`. Output stays in the trusted
+local harness with no model/provider invocation. Later disclosure to a model provider is a
+separate data-policy gate. Local AH2 implementation approval is separate from live-smoke
+authorization; the live test stays blocked until credential scope, binary/image digest
+and a dated test manifest are verified.
+
 ADR 0011–0014 are accepted for internal mock-only AH1. That acceptance covers one Lambda-owned dispatcher as the future policy boundary, canonical User/run scope, deny-by-default external writes, bounded results and redacted audit intent, mock-only rollout, and a $0 live-spend ceiling. It does not accept a real service, remote data disclosure, credential, MCP server, live test, or AH2 policy choices. The implemented `agent.Execute` still advertises only `mock.v1.read` against fixed run-scoped mock data. Keep that path and owner; do not imply AH2 behavior already exists.
 
 ## Proposed smallest AH2 connector
