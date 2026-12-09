@@ -104,5 +104,8 @@ func pairedCalls(calls []struct {
 		return false
 	}
 
-	return results[0] == calls[0].ID && results[1] == calls[1].ID
+	return calls[0].ID != "" && calls[0].ID != calls[1].ID &&
+		(calls[0].Complete == nil || *calls[0].Complete) &&
+		(calls[1].Complete == nil || *calls[1].Complete) &&
+		results[0] == calls[0].ID && results[1] == calls[1].ID
 }

@@ -78,7 +78,8 @@ hold a transaction over inference/tool work.
 in a single PostgreSQL transaction. It obtains locks in the existing order (Project Workspace
 key-share, Chat update, then any required Credit/Message/generation locks), reauthorizes,
 compares the captured generation, and atomically writes run terminal state, unique publication
-identity, final assistant Message and Chat checkpoint metadata. Run state must share that DB
+identity, final assistant Message and Chat checkpoint metadata. Chat calls a narrow run-owner
+transaction operation for run-owned writes; it never writes those tables directly. Run state must share that DB
 transaction boundary; otherwise one terminal publication cannot be guaranteed. Stale
 generation commits `superseded` without publishing. Chat/Workspace deletion takes the same
 ownership locks and removes run-owned relational rows by FK/cascade; object deletion is

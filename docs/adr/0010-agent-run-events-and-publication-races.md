@@ -32,7 +32,8 @@ acceptance:** the Chat owner starts one PostgreSQL transaction and locks Project
 key-share, Chat update, then the run row (and only the existing Credit/Message/generation
 rows needed by Chat publication). It reauthorizes and checks generation, then writes the
 run terminal state, unique `(run_id, generation_id)` publication identity, final Message and
-Chat checkpoint metadata together. Run state therefore must be in the same database. A stale
+Chat checkpoint metadata together, delegating run-owned writes to a narrow run-owner
+transaction operation. Run state therefore must be in the same database. A stale
 generation writes `superseded` without a Message. Chat/Workspace deletion uses the same
 ownership locks and FK/cascade for relational run content; object cleanup follows commit and
 retries idempotently. After lost commit acknowledgment, read/retry by publication identity;

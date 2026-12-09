@@ -55,7 +55,9 @@ preparation slice.
 Provider wire fixtures live beside the contract under
 `apps/api/internal/ai/testdata/agent-contract-v1/`. `normalized.json` is synthetic contract
 truth; `openai-wire.json` and `anthropic-wire.json` are deterministic, hand-authored
-representative wire examples, not captured network traffic and not conformance evidence.
+representative wire excerpts, not complete streams, captured network traffic or conformance
+evidence. Omitted envelopes, message-start/message-stop events and transport terminators
+must be added before these examples can test a real adapter's completion detection.
 They record provenance URLs and retrieval date. OpenAI Chat Completions documents streaming
 `tool_calls`, finish reasons including `stop`, `length`, `tool_calls`, `content_filter` and
 deprecated `function_call`, plus optional final-chunk usage when requested. Anthropic
