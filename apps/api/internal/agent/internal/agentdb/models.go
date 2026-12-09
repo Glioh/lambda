@@ -37,6 +37,7 @@ type AgentRun struct {
 	PublicationID      uuid.NullUUID
 	CreatedAt          time.Time
 	UpdatedAt          time.Time
+	ExecutionClaimed   bool
 }
 
 type AgentStep struct {

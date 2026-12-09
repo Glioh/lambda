@@ -12,6 +12,25 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const claimAgentExecution = `-- name: ClaimAgentExecution :execrows
+UPDATE agent_runs SET execution_claimed = true, updated_at = clock_timestamp()
+WHERE id = $1 AND user_id = $2
+  AND status = 'running' AND NOT execution_claimed
+`
+
+type ClaimAgentExecutionParams struct {
+	ID     uuid.UUID
+	UserID uuid.UUID
+}
+
+func (q *Queries) ClaimAgentExecution(ctx context.Context, arg ClaimAgentExecutionParams) (int64, error) {
+	result, err := q.db.Exec(ctx, claimAgentExecution, arg.ID, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const claimAgentStart = `-- name: ClaimAgentStart :execrows
 INSERT INTO agent_start_requests (user_id, request_key, fingerprint)
 VALUES ($1, $2, $3)
@@ -121,7 +140,7 @@ func (q *Queries) CreateAgentAttempt(ctx context.Context, arg CreateAgentAttempt
 const createAgentRun = `-- name: CreateAgentRun :one
 INSERT INTO agent_runs (id, user_id, project_workspace_id, chat_id, generation_id, config_version, status)
 VALUES ($1, $2, $3, $4, $5, $6, 'running')
-RETURNING id, user_id, project_workspace_id, chat_id, generation_id, config_version, status, terminal_result, publication_id, created_at, updated_at
+RETURNING id, user_id, project_workspace_id, chat_id, generation_id, config_version, status, terminal_result, publication_id, created_at, updated_at, execution_claimed
 `
 
 type CreateAgentRunParams struct {
@@ -155,6 +174,7 @@ func (q *Queries) CreateAgentRun(ctx context.Context, arg CreateAgentRunParams) 
 		&i.PublicationID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ExecutionClaimed,
 	)
 	return i, err
 }
@@ -271,7 +291,7 @@ func (q *Queries) GetAgentAttempt(ctx context.Context, arg GetAgentAttemptParams
 }
 
 const getAgentRun = `-- name: GetAgentRun :one
-SELECT r.id, r.user_id, r.project_workspace_id, r.chat_id, r.generation_id, r.config_version, r.status, r.terminal_result, r.publication_id, r.created_at, r.updated_at FROM agent_runs r
+SELECT r.id, r.user_id, r.project_workspace_id, r.chat_id, r.generation_id, r.config_version, r.status, r.terminal_result, r.publication_id, r.created_at, r.updated_at, r.execution_claimed FROM agent_runs r
 JOIN chats c ON c.id = r.chat_id
 JOIN project_workspaces p ON p.id = r.project_workspace_id
 WHERE r.id = $1 AND r.user_id = $2
@@ -298,12 +318,13 @@ func (q *Queries) GetAgentRun(ctx context.Context, arg GetAgentRunParams) (Agent
 		&i.PublicationID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ExecutionClaimed,
 	)
 	return i, err
 }
 
 const getAgentRunForUpdate = `-- name: GetAgentRunForUpdate :one
-SELECT r.id, r.user_id, r.project_workspace_id, r.chat_id, r.generation_id, r.config_version, r.status, r.terminal_result, r.publication_id, r.created_at, r.updated_at FROM agent_runs r
+SELECT r.id, r.user_id, r.project_workspace_id, r.chat_id, r.generation_id, r.config_version, r.status, r.terminal_result, r.publication_id, r.created_at, r.updated_at, r.execution_claimed FROM agent_runs r
 JOIN chats c ON c.id = r.chat_id
 JOIN project_workspaces p ON p.id = r.project_workspace_id
 WHERE r.id = $1 AND r.user_id = $2
@@ -330,6 +351,7 @@ func (q *Queries) GetAgentRunForUpdate(ctx context.Context, arg GetAgentRunForUp
 		&i.PublicationID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ExecutionClaimed,
 	)
 	return i, err
 }

@@ -36,6 +36,11 @@ JOIN project_workspaces p ON p.id = r.project_workspace_id
 WHERE r.id = sqlc.arg(id) AND r.user_id = sqlc.arg(user_id)
   AND c.project_workspace_id = r.project_workspace_id AND p.user_id = sqlc.arg(user_id);
 
+-- name: ClaimAgentExecution :execrows
+UPDATE agent_runs SET execution_claimed = true, updated_at = clock_timestamp()
+WHERE id = sqlc.arg(id) AND user_id = sqlc.arg(user_id)
+  AND status = 'running' AND NOT execution_claimed;
+
 -- name: GetAgentRunForUpdate :one
 SELECT r.* FROM agent_runs r
 JOIN chats c ON c.id = r.chat_id

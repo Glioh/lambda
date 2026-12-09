@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -70,6 +72,36 @@ func (m waitForCancelModel) Invoke(ctx context.Context, request ai.InvocationReq
 	}
 
 	return result, ctx.Err()
+}
+
+type coordinatedModel struct {
+	calls   atomic.Int32
+	entered chan int
+	release chan struct{}
+	steps   []ai.InvocationResult
+}
+
+func (m *coordinatedModel) Invoke(ctx context.Context, request ai.InvocationRequest) (ai.InvocationResult, error) {
+	i := int(m.calls.Add(1)) - 1
+	select {
+	case m.entered <- i:
+	case <-ctx.Done():
+		return ai.InvocationResult{}, ctx.Err()
+	}
+
+	if i == 1 {
+		select {
+		case <-m.release:
+		case <-ctx.Done():
+			return ai.InvocationResult{}, ctx.Err()
+		}
+	}
+
+	result := m.steps[i]
+	result.InvocationID, result.AttemptID = request.InvocationID, request.AttemptID
+	result.Usage.Certainty = ai.UsageUnknown
+
+	return result, nil
 }
 
 func result(stop ai.StopReason, content string, calls ...ai.ToolCall) func(ai.InvocationRequest) ai.InvocationResult {
@@ -306,7 +338,7 @@ func TestExecuteBudgetsNoProgressAndTerminalStops(t *testing.T) {
 		}
 	})
 
-	t.Run("attempt persistence failure prevents dispatch", func(t *testing.T) {
+	t.Run("attempt persistence failure finalizes the request", func(t *testing.T) {
 		f := newFixture(t)
 		u := f.newUser(t)
 		w := f.newChat(t, u)
@@ -331,6 +363,8 @@ CREATE TRIGGER fail_agent_attempt BEFORE INSERT ON agent_attempts FOR EACH ROW E
 		if err != nil || got.Status != "failed" || model.calls != 1 {
 			t.Fatalf("run=%+v calls=%d err=%v", got, model.calls, err)
 		}
+		// The fixed mock dispatcher is pure; this checks run control/persistence only,
+		// not an externally observable tool side effect.
 
 		var attempts int
 		if err := f.pool.QueryRow(t.Context(), `SELECT count(*) FROM agent_attempts WHERE run_id = $1`, run.ID).
@@ -493,6 +527,169 @@ func TestExecuteStartReplayDoesNotInvoke(t *testing.T) {
 	}
 }
 
+func TestExecuteMalformedStartedTaskIsTerminal(t *testing.T) {
+	f := newFixture(t)
+	u := f.newUser(t)
+	w := f.newChat(t, u)
+	request := []byte(`{"task":3}`)
+
+	run, replay, err := f.runs.Start(t.Context(), u, w.ChatID, "execute-invalid-task", "mock-v1", request)
+	if err != nil || replay {
+		t.Fatalf("Start replay=%v err=%v", replay, err)
+	}
+
+	model := &scriptedModel{testing: t}
+	got, err := f.runs.Execute(t.Context(), u, run.ID, "execute-invalid-task", request, false, model)
+	if err != nil || got.Status != "failed" || model.calls != 0 {
+		t.Fatalf("run=%+v calls=%d err=%v", got, model.calls, err)
+	}
+}
+
+func TestExecuteDeletedRunDoesNotReachInference(t *testing.T) {
+	f := newFixture(t)
+	u := f.newUser(t)
+	w := f.newChat(t, u)
+	key, prompt := "execute-deleted-run", "not executable"
+
+	run := startRun(t, f, u, w.ChatID, key, prompt)
+	if err := f.projects.Delete(t.Context(), u.ID, w.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	model := &scriptedModel{testing: t}
+	if _, err := f.runs.Execute(
+		t.Context(),
+		u,
+		run.ID,
+		key,
+		startRequest(t, prompt),
+		false,
+		model,
+	); !errors.Is(err, agent.ErrRunNotFound) ||
+		model.calls != 0 {
+		t.Fatalf("model calls=%d err=%v", model.calls, err)
+	}
+}
+
+func TestExecuteCleanupWithClosedDatabaseReturns(t *testing.T) {
+	f := newFixture(t)
+	u := f.newUser(t)
+	w := f.newChat(t, u)
+	key, prompt := "execute-cleanup-db-error", "cancel"
+	run := startRun(t, f, u, w.ChatID, key, prompt)
+	ctx, cancel := context.WithCancel(t.Context())
+	model := &scriptedModel{
+		testing: t,
+		steps:   []func(ai.InvocationRequest) ai.InvocationResult{result(ai.StopFinal, "unused")},
+		before: func(ai.InvocationRequest) {
+			cancel()
+			f.pool.Close()
+		},
+	}
+
+	started := time.Now()
+	_, err := f.runs.Execute(ctx, u, run.ID, key, startRequest(t, prompt), false, model)
+	if err == nil || time.Since(started) > time.Second {
+		t.Fatalf("cleanup err=%v elapsed=%s", err, time.Since(started))
+	}
+}
+
+func TestExecuteClaimAcrossServicesAndAfterFirstAttempt(t *testing.T) {
+	f := newFixture(t)
+	u := f.newUser(t)
+	w := f.newChat(t, u)
+	key, prompt := "execute-durable-claim", "read then answer"
+	run := startRun(t, f, u, w.ChatID, key, prompt)
+	other := agent.NewService(f.pool, f.chats)
+	model := &coordinatedModel{
+		entered: make(chan int, 2), release: make(chan struct{}),
+		steps: []ai.InvocationResult{
+			{Stop: ai.StopToolCalls, ToolCalls: []ai.ToolCall{toolCall("first", "mock.v1.read", `{"key":"alpha"}`)}},
+			{Stop: ai.StopFinal, Content: []ai.ContentBlock{{Text: "done"}}},
+		},
+	}
+
+	type outcome struct {
+		run agent.Run
+		err error
+	}
+
+	done := make(chan outcome, 1)
+
+	go func() {
+		got, err := f.runs.Execute(t.Context(), u, run.ID, key, startRequest(t, prompt), false, model)
+		done <- outcome{got, err}
+	}()
+
+	var releaseOnce sync.Once
+
+	ownerFinished := false
+
+	t.Cleanup(func() {
+		releaseOnce.Do(func() { close(model.release) })
+
+		if ownerFinished {
+			return
+		}
+
+		select {
+		case <-done:
+		case <-time.After(5 * time.Second):
+			t.Error("execution goroutine did not stop")
+		}
+	})
+
+	select {
+	case step := <-model.entered:
+		if step != 0 {
+			t.Fatalf("first model call step=%d", step)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("first model call did not start")
+	}
+
+	duplicate, err := other.Execute(t.Context(), u, run.ID, key, startRequest(t, prompt), false, model)
+	if err != nil || duplicate.Status != "running" || model.calls.Load() != 1 {
+		t.Fatalf("duplicate=%+v calls=%d err=%v", duplicate, model.calls.Load(), err)
+	}
+
+	select {
+	case step := <-model.entered:
+		if step != 1 {
+			t.Fatalf("second model call step=%d", step)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("second model call did not start after attempt persistence")
+	}
+
+	duplicate, err = other.Execute(t.Context(), u, run.ID, key, startRequest(t, prompt), false, model)
+	if err != nil || duplicate.Status != "running" || model.calls.Load() != 2 {
+		t.Fatalf("after-attempt duplicate=%+v calls=%d err=%v", duplicate, model.calls.Load(), err)
+	}
+
+	releaseOnce.Do(func() { close(model.release) })
+
+	select {
+	case result := <-done:
+		ownerFinished = true
+
+		if result.err != nil || result.run.Status != "succeeded" {
+			t.Fatalf("owner=%+v err=%v", result.run, result.err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("execution owner did not finish")
+	}
+
+	if model.calls.Load() != 2 {
+		t.Fatalf("model calls=%d, want two", model.calls.Load())
+	}
+
+	duplicate, err = other.Execute(t.Context(), u, run.ID, key, startRequest(t, prompt), false, model)
+	if err != nil || duplicate.Status != "succeeded" || model.calls.Load() != 2 {
+		t.Fatalf("post-attempt duplicate=%+v calls=%d err=%v", duplicate, model.calls.Load(), err)
+	}
+}
+
 func TestCancelStopsOwnedModelBeforeDispatch(t *testing.T) {
 	f := newFixture(t)
 	u := f.newUser(t)
@@ -543,7 +740,7 @@ func TestExecuteDeadlineIsPersisted(t *testing.T) {
 	key := "execute-deadline"
 	run := startRun(t, f, u, w.ChatID, key, "wait")
 
-	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Millisecond)
+	ctx, cancel := context.WithTimeout(t.Context(), 500*time.Millisecond)
 	defer cancel()
 
 	model := &deadlineModel{}

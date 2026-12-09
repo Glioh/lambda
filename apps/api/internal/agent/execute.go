@@ -35,9 +35,8 @@ type runScope struct {
 	configVersion                       string
 }
 
-// Execute runs one bounded request-owned loop. Pass Start's replay flag; replays return the
-// persisted run without invoking the model. Model I/O happens outside transactions; a
-// complete validated result must commit through RecordAttempt before any tool dispatch.
+// Execute runs one bounded request-owned loop. The persisted execution claim controls admission;
+// Model I/O happens outside transactions, and results commit before tool dispatch.
 //
 //nolint:gocognit // Keep the persisted run transitions in their execution order.
 func (s *Service) Execute(
@@ -46,7 +45,7 @@ func (s *Service) Execute(
 	runID uuid.UUID,
 	requestKey string,
 	request []byte,
-	replayed bool,
+	_ bool,
 	model ai.InvocationModel,
 ) (Run, error) {
 	if u.ID == uuid.Nil || runID == uuid.Nil || model == nil || !validKey(requestKey) || len(request) > maxResultBytes {
@@ -56,7 +55,7 @@ func (s *Service) Execute(
 	readCtx := ctx
 
 	var replayCancel context.CancelFunc
-	if replayed && ctx.Err() != nil {
+	if ctx.Err() != nil {
 		readCtx, replayCancel = context.WithTimeout(context.WithoutCancel(ctx), cleanupTimeout)
 		defer replayCancel()
 	}
@@ -69,7 +68,7 @@ func (s *Service) Execute(
 	run, err := s.Get(runCtx, u, runID)
 	if err != nil {
 		if runCtx.Err() != nil {
-			return s.finishInterrupted(ctx, u, runID, runCtx.Err())
+			return Run{}, runCtx.Err()
 		}
 
 		return Run{}, err
@@ -78,7 +77,7 @@ func (s *Service) Execute(
 	start, err := s.q.GetAgentStart(runCtx, agentdb.GetAgentStartParams{UserID: u.ID, RequestKey: requestKey})
 	if err != nil {
 		if runCtx.Err() != nil {
-			return s.finishInterrupted(ctx, u, runID, runCtx.Err())
+			return Run{}, runCtx.Err()
 		}
 
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -94,38 +93,37 @@ func (s *Service) Execute(
 		return Run{}, ErrInvalidRequest
 	}
 
-	if replayed {
+	if run.Status != "running" {
 		return run, nil
 	}
 
 	if ctx.Err() != nil {
-		return s.finishInterrupted(ctx, u, runID, ctx.Err())
-	}
-
-	if run.Status != "running" {
 		return run, nil
 	}
 
 	task, err := decodeTask(request)
 	if err != nil || !utf8Text(task) || task == "" || len(task) > maxContentBytes {
-		return Run{}, ErrInvalidRequest
+		return s.finish(runCtx, u, runID, "failed", "invalid_task")
 	}
 
 	if run.ConfigVersion != "mock-v1" {
-		return Run{}, ErrInvalidRequest
+		return s.finish(runCtx, u, runID, "failed", "invalid_config")
 	}
 
-	priorAttempts, err := s.q.CountAgentAttempts(runCtx, runID)
+	claimed, err := s.claimExecution(runCtx, u.ID, run)
 	if err != nil {
 		if runCtx.Err() != nil {
-			return s.finishInterrupted(ctx, u, runID, runCtx.Err())
+			readCtx, readCancel := context.WithTimeout(context.WithoutCancel(ctx), cleanupTimeout)
+			defer readCancel()
+
+			return s.Get(readCtx, u, runID)
 		}
 
 		return Run{}, err
 	}
 
-	if priorAttempts != 0 {
-		return s.finish(runCtx, u, runID, "incomplete", "request_replayed")
+	if !claimed {
+		return s.Get(ctx, u, runID)
 	}
 
 	active, registered := s.registerExecution(runID, cancel)
@@ -563,6 +561,67 @@ func (s *Service) checkExecutable(ctx context.Context, userID uuid.UUID, scope r
 	return tx.Commit(ctx)
 }
 
+// claimExecution is the durable admission point; no model call may precede its commit.
+func (s *Service) claimExecution(ctx context.Context, userID uuid.UUID, expected Run) (bool, error) {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return false, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	current, err := s.chats.LockAgentPublicationTx(ctx, tx, userID, expected.ChatID)
+	if err != nil {
+		return false, err
+	}
+
+	q := s.q.WithTx(tx)
+
+	run, err := q.GetAgentRunForUpdate(ctx, agentdb.GetAgentRunForUpdateParams{ID: expected.ID, UserID: userID})
+	if err != nil {
+		return false, runLookupError(err)
+	}
+
+	if run.Status != "running" {
+		if err := tx.Commit(ctx); err != nil {
+			return false, err
+		}
+
+		return false, nil
+	}
+
+	if run.GenerationID != expected.GenerationID || run.ConfigVersion != "mock-v1" ||
+		current != run.GenerationID {
+		if current != run.GenerationID {
+			terminalResult, _ := json.Marshal(struct {
+				Outcome string `json:"outcome"`
+			}{"superseded"})
+			if _, err := q.FinishAgentRun(ctx, agentdb.FinishAgentRunParams{
+				ID: run.ID, Status: "superseded", TerminalResult: terminalResult,
+				PublicationID: uuid.NullUUID{UUID: publicationID(run), Valid: true},
+			}); err != nil {
+				return false, err
+			}
+		}
+
+		if err := tx.Commit(ctx); err != nil {
+			return false, err
+		}
+
+		return false, nil
+	}
+
+	n, err := q.ClaimAgentExecution(ctx, agentdb.ClaimAgentExecutionParams{ID: run.ID, UserID: userID})
+	if err != nil {
+		return false, err
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return false, fmt.Errorf("claim agent execution commit: %w", err)
+	}
+
+	return n == 1, nil
+}
+
 func dispatchMock(scope runScope, call ai.ToolCall) (json.RawMessage, error) {
 	if scope.userID == uuid.Nil || scope.chatID == uuid.Nil || scope.runID == uuid.Nil ||
 		scope.configVersion != "mock-v1" ||
@@ -648,7 +707,7 @@ func (s *Service) finishInterrupted(ctx context.Context, u user.User, runID uuid
 	cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), cleanupTimeout)
 	defer cancel()
 
-	return s.finish(cleanupCtx, u, runID, status, reason)
+	return s.finalize(cleanupCtx, u, runID, status, "", reason)
 }
 
 func contentText(blocks []ai.ContentBlock) string {

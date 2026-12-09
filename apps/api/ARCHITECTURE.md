@@ -79,6 +79,11 @@ run/generation publication identity and returns the committed result; it does no
 again. Model/tool calls and all other external I/O remain outside transactions. A result
 that is absent or cannot be reconciled remains explicitly incomplete/unknown.
 
+Synchronous execution claims a run durably before its first inference. Duplicate Execute
+calls only read the current run; they cannot take over a claimed execution. A process crash
+after the claim leaves the run unrecoverable in this mock-only slice; there is no automatic
+retry or lease expiry.
+
 Foreign-key checks take `FOR KEY SHARE` on the referenced row: inserting a Message on the
 Chat (already locked at step 3), the first Credit charge and a new key record on the
 `users` row. A Project Workspace delete locks the Workspace, then cascades to its Chats,
