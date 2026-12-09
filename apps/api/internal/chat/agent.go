@@ -23,38 +23,38 @@ func (s *Service) BeginAgentGenerationTx(
 	ctx context.Context,
 	tx pgx.Tx,
 	userID, chatID, generationID uuid.UUID,
-) error {
+) (uuid.UUID, error) {
 	q := s.queries.WithTx(tx)
 
 	owned, err := q.GetOwnedChat(ctx, chatdb.GetOwnedChatParams{ID: chatID, UserID: userID})
 	if err != nil {
-		return notFoundIfNoRows(err)
+		return uuid.Nil, notFoundIfNoRows(err)
 	}
 
 	if err := s.projects.HoldTx(ctx, tx, owned.ProjectWorkspaceID); err != nil {
 		if errors.Is(err, project.ErrNotFound) {
-			return ErrNotFound
+			return uuid.Nil, ErrNotFound
 		}
 
-		return notFoundIfNoRows(err)
+		return uuid.Nil, notFoundIfNoRows(err)
 	}
 
 	if _, err := q.LockOwnedChat(ctx, chatdb.LockOwnedChatParams{ID: chatID, UserID: userID}); err != nil {
-		return notFoundIfNoRows(err)
+		return uuid.Nil, notFoundIfNoRows(err)
 	}
 
 	n, err := q.StartAgentGeneration(ctx, chatdb.StartAgentGenerationParams{
 		ChatID: chatID, GenerationID: uuid.NullUUID{UUID: generationID, Valid: true},
 	})
 	if err != nil {
-		return fmt.Errorf("start agent Chat generation: %w", err)
+		return uuid.Nil, fmt.Errorf("start agent Chat generation: %w", err)
 	}
 
 	if n == 0 {
-		return ErrGenerationInProgress
+		return uuid.Nil, ErrGenerationInProgress
 	}
 
-	return nil
+	return owned.ProjectWorkspaceID, nil
 }
 
 // LockAgentPublicationTx authorizes and locks Project Workspace then Chat. Caller must

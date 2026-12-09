@@ -30,6 +30,7 @@ const (
 	maxInputTokens   = 2048
 	maxOutputTokens  = 1024
 	maxToolCalls     = 4
+	maxModelAttempts = 2
 )
 
 var (
@@ -148,13 +149,9 @@ func (s *Service) Start(
 	}
 
 	generationID, runID := uuid.New(), uuid.New()
-	if err := s.chats.BeginAgentGenerationTx(ctx, tx, u.ID, chatID, generationID); err != nil {
-		return Run{}, false, err
-	}
 
-	var workspaceID uuid.UUID
-	if err := tx.QueryRow(ctx, `SELECT project_workspace_id FROM chats WHERE id = $1`, chatID).
-		Scan(&workspaceID); err != nil {
+	workspaceID, err := s.chats.BeginAgentGenerationTx(ctx, tx, u.ID, chatID, generationID)
+	if err != nil {
 		return Run{}, false, err
 	}
 
@@ -203,7 +200,7 @@ func replayStart(
 
 	r, err := q.GetAgentRun(ctx, agentdb.GetAgentRunParams{ID: record.RunID.UUID, UserID: userID})
 	if err != nil {
-		return Run{}, false, ErrRunNotFound
+		return Run{}, false, runLookupError(err)
 	}
 
 	if err := tx.Commit(ctx); err != nil {
@@ -310,7 +307,10 @@ func (s *Service) RecordAttempt(
 		return false, ErrInvalidRequest
 	}
 
-	requestBytes, err := json.Marshal(request)
+	logicalRequest := request
+	logicalRequest.AttemptID = ""
+
+	requestBytes, err := json.Marshal(logicalRequest)
 	if err != nil || len(requestBytes) > 1<<20 {
 		return false, ErrInvalidRequest
 	}
@@ -319,7 +319,7 @@ func (s *Service) RecordAttempt(
 
 	run, err := s.q.GetAgentRun(ctx, agentdb.GetAgentRunParams{ID: runID, UserID: u.ID})
 	if err != nil {
-		return false, ErrRunNotFound
+		return false, runLookupError(err)
 	}
 
 	tx, err := s.pool.Begin(ctx)
@@ -338,7 +338,7 @@ func (s *Service) RecordAttempt(
 
 	run, err = q.GetAgentRunForUpdate(ctx, agentdb.GetAgentRunForUpdateParams{ID: runID, UserID: u.ID})
 	if err != nil {
-		return false, ErrRunNotFound
+		return false, runLookupError(err)
 	}
 
 	if run.Status != "running" {
@@ -389,15 +389,6 @@ func (s *Service) RecordAttempt(
 		}
 	}
 
-	toolCalls, err := q.CountAgentToolCalls(ctx, runID)
-	if err != nil {
-		return false, err
-	}
-
-	if int(toolCalls)+len(result.ToolCalls) > maxToolCalls {
-		return false, ErrInvalidRequest
-	}
-
 	n, err := q.CreateAgentAttempt(ctx, agentdb.CreateAgentAttemptParams{
 		ID:             attemptID,
 		RunID:          runID,
@@ -446,7 +437,16 @@ func (s *Service) RecordAttempt(
 		return false, err
 	}
 
-	if count > 4 {
+	if count > maxModelAttempts {
+		return false, ErrInvalidRequest
+	}
+
+	toolCalls, err := q.CountAgentToolCalls(ctx, runID)
+	if err != nil {
+		return false, err
+	}
+
+	if int(toolCalls) > maxToolCalls {
 		return false, ErrInvalidRequest
 	}
 
@@ -477,7 +477,7 @@ func (s *Service) Finalize(ctx context.Context, u user.User, runID uuid.UUID, st
 
 	r, err := s.q.GetAgentRun(ctx, agentdb.GetAgentRunParams{ID: runID, UserID: u.ID})
 	if err != nil {
-		return Run{}, ErrRunNotFound
+		return Run{}, runLookupError(err)
 	}
 
 	tx, err := s.pool.Begin(ctx)
@@ -496,7 +496,7 @@ func (s *Service) Finalize(ctx context.Context, u user.User, runID uuid.UUID, st
 
 	r, err = q.GetAgentRunForUpdate(ctx, agentdb.GetAgentRunForUpdateParams{ID: runID, UserID: u.ID})
 	if err != nil {
-		return Run{}, ErrRunNotFound
+		return Run{}, runLookupError(err)
 	}
 
 	if r.Status != "running" {
@@ -594,7 +594,7 @@ func (s *Service) Cancel(ctx context.Context, u user.User, runID uuid.UUID) (Run
 func (s *Service) Get(ctx context.Context, u user.User, runID uuid.UUID) (Run, error) {
 	r, err := s.q.GetAgentRun(ctx, agentdb.GetAgentRunParams{ID: runID, UserID: u.ID})
 	if err != nil {
-		return Run{}, ErrRunNotFound
+		return Run{}, runLookupError(err)
 	}
 
 	return fromDB(r), nil
@@ -670,15 +670,30 @@ func validRequestSize(r ai.InvocationRequest) bool {
 }
 
 func sameJSON(a, b []byte) bool {
-	var left, right any
-	if json.Unmarshal(a, &left) != nil || json.Unmarshal(b, &right) != nil {
-		return bytes.Equal(a, b)
+	decode := func(value []byte) ([]byte, error) {
+		decoder := json.NewDecoder(bytes.NewReader(value))
+		decoder.UseNumber()
+
+		var parsed any
+		if err := decoder.Decode(&parsed); err != nil {
+			return nil, err
+		}
+
+		return json.Marshal(parsed)
 	}
 
-	x, _ := json.Marshal(left)
-	y, _ := json.Marshal(right)
+	x, errX := decode(a)
+	y, errY := decode(b)
 
-	return bytes.Equal(x, y)
+	return errX == nil && errY == nil && bytes.Equal(x, y)
+}
+
+func runLookupError(err error) error {
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrRunNotFound
+	}
+
+	return err
 }
 
 func fromDB(r agentdb.AgentRun) Run {

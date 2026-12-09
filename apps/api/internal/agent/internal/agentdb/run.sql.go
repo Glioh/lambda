@@ -66,8 +66,8 @@ func (q *Queries) CountAgentAttempts(ctx context.Context, runID uuid.UUID) (int3
 }
 
 const countAgentToolCalls = `-- name: CountAgentToolCalls :one
-SELECT coalesce(sum(CASE WHEN jsonb_typeof(result->'ToolCalls') = 'array'
-    THEN jsonb_array_length(result->'ToolCalls') ELSE 0 END), 0)::int
+SELECT coalesce(sum(CASE WHEN jsonb_typeof(result->'tool_calls') = 'array'
+    THEN jsonb_array_length(result->'tool_calls') ELSE 0 END), 0)::int
 FROM agent_attempts WHERE run_id = $1 AND result IS NOT NULL
 `
 

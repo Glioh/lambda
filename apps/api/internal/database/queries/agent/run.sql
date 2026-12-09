@@ -74,6 +74,6 @@ SELECT * FROM agent_attempts WHERE run_id = sqlc.arg(run_id) AND id = sqlc.arg(i
 SELECT count(*)::int FROM agent_attempts WHERE run_id = sqlc.arg(run_id);
 
 -- name: CountAgentToolCalls :one
-SELECT coalesce(sum(CASE WHEN jsonb_typeof(result->'ToolCalls') = 'array'
-    THEN jsonb_array_length(result->'ToolCalls') ELSE 0 END), 0)::int
+SELECT coalesce(sum(CASE WHEN jsonb_typeof(result->'tool_calls') = 'array'
+    THEN jsonb_array_length(result->'tool_calls') ELSE 0 END), 0)::int
 FROM agent_attempts WHERE run_id = sqlc.arg(run_id) AND result IS NOT NULL;

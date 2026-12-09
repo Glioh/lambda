@@ -1,11 +1,17 @@
 package agent_test
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
+	"io"
 	"log/slog"
+	"net"
 	"sync"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -628,5 +634,358 @@ func TestFailedAttemptKeepsSafeOutcomeWithoutSerializingError(t *testing.T) {
 
 	if outcome != "failed" || failure != "provider_error" || persisted != nil {
 		t.Fatalf("outcome=%s failure=%s result=%s", outcome, failure, persisted)
+	}
+}
+
+func recordToolAttempt(
+	t *testing.T,
+	f fixture,
+	u user.User,
+	run agent.Run,
+	step int16,
+	invocationID, attemptID uuid.UUID,
+	calls int,
+) (bool, error) {
+	t.Helper()
+
+	request := ai.InvocationRequest{
+		InvocationID: invocationID.String(), AttemptID: attemptID.String(),
+		Messages: []ai.InvocationMessage{{Role: ai.RoleUser, Content: "prompt"}},
+	}
+	result := ai.InvocationResult{
+		InvocationID: invocationID.String(), AttemptID: attemptID.String(), Stop: ai.StopToolCalls,
+		Usage: ai.Usage{Certainty: ai.UsageFinal}, ToolCalls: make([]ai.ToolCall, calls),
+	}
+	for i := range calls {
+		result.ToolCalls[i] = ai.ToolCall{
+			ID:        uuid.NewSHA1(attemptID, []byte(string(rune(i+1)))).String(),
+			Name:      "lookup",
+			Arguments: json.RawMessage(`{"n":1}`),
+		}
+	}
+
+	return f.runs.RecordAttempt(t.Context(), u, run.ID, invocationID, attemptID, step, request, result, nil)
+}
+
+func TestToolCallBudgetAcrossStepsAndReplayAtCap(t *testing.T) {
+	f := newFixture(t)
+	u := f.newUser(t)
+	w := f.newChat(t, u)
+
+	run, _, err := f.runs.Start(t.Context(), u, w.ChatID, "tool-cap", "mock-v1", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	inv1, attempt1 := uuid.New(), uuid.New()
+	if replay, err := recordToolAttempt(t, f, u, run, 1, inv1, attempt1, 3); err != nil || replay {
+		t.Fatalf("step 1: replay=%v err=%v", replay, err)
+	}
+
+	inv2, attempt2 := uuid.New(), uuid.New()
+	if replay, err := recordToolAttempt(t, f, u, run, 2, inv2, attempt2, 1); err != nil || replay {
+		t.Fatalf("step 2: replay=%v err=%v", replay, err)
+	}
+
+	if replay, err := recordToolAttempt(t, f, u, run, 2, inv2, attempt2, 1); err != nil || !replay {
+		t.Fatalf("exact cap replay: replay=%v err=%v", replay, err)
+	}
+
+	request := ai.InvocationRequest{
+		InvocationID: inv2.String(),
+		AttemptID:    attempt2.String(),
+		Messages:     []ai.InvocationMessage{{Role: ai.RoleUser, Content: "prompt"}},
+	}
+	altered := ai.InvocationResult{
+		InvocationID: inv2.String(),
+		AttemptID:    attempt2.String(),
+		Stop:         ai.StopToolCalls,
+		Usage: ai.Usage{
+			Certainty: ai.UsageFinal,
+		},
+		ToolCalls: []ai.ToolCall{{ID: uuid.NewString(), Name: "lookup", Arguments: json.RawMessage(`{"n":2}`)}},
+	}
+	if _, err := f.runs.RecordAttempt(
+		t.Context(),
+		u,
+		run.ID,
+		inv2,
+		attempt2,
+		2,
+		request,
+		altered,
+		nil,
+	); !errors.Is(
+		err,
+		agent.ErrIdentityMismatch,
+	) {
+		t.Fatalf("altered replay: %v", err)
+	}
+
+	// A separate run proves the two-step aggregate rejects overflow instead of resetting per step.
+	run2, _, err := f.runs.Start(t.Context(), u, w.ChatID, "tool-overflow", "mock-v1", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := recordToolAttempt(t, f, u, run2, 1, uuid.New(), uuid.New(), 3); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := recordToolAttempt(
+		t,
+		f,
+		u,
+		run2,
+		2,
+		uuid.New(),
+		uuid.New(),
+		2,
+	); !errors.Is(
+		err,
+		agent.ErrInvalidRequest,
+	) {
+		t.Fatalf("two-step overflow: %v", err)
+	}
+
+	var attempts int
+	if err := f.pool.QueryRow(t.Context(), `SELECT count(*) FROM agent_attempts WHERE run_id = $1`, run2.ID).
+		Scan(&attempts); err != nil ||
+		attempts != 1 {
+		t.Fatalf("overflow persisted attempt: count=%d err=%v", attempts, err)
+	}
+}
+
+func TestAttemptIdentityAndLosslessJSONReplay(t *testing.T) {
+	f := newFixture(t)
+	u := f.newUser(t)
+	w := f.newChat(t, u)
+
+	run, _, err := f.runs.Start(t.Context(), u, w.ChatID, "attempt-identity", "mock-v1", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	invocationID, firstAttempt, secondAttempt := uuid.New(), uuid.New(), uuid.New()
+
+	makeRequest := func(attempt uuid.UUID) ai.InvocationRequest {
+		return ai.InvocationRequest{
+			InvocationID: invocationID.String(),
+			AttemptID:    attempt.String(),
+			Messages:     []ai.InvocationMessage{{Role: ai.RoleUser, Content: "same"}},
+		}
+	}
+	makeResult := func(attempt uuid.UUID, arguments string) ai.InvocationResult {
+		return ai.InvocationResult{
+			InvocationID: invocationID.String(),
+			AttemptID:    attempt.String(),
+			Stop:         ai.StopToolCalls,
+			Usage: ai.Usage{
+				Certainty: ai.UsageFinal,
+			},
+			ToolCalls: []ai.ToolCall{{ID: "call", Name: "lookup", Arguments: json.RawMessage(arguments)}},
+		}
+	}
+	if replay, err := f.runs.RecordAttempt(
+		t.Context(),
+		u,
+		run.ID,
+		invocationID,
+		firstAttempt,
+		1,
+		makeRequest(firstAttempt),
+		makeResult(firstAttempt, `{"z":9007199254740993,"a":1}`),
+		nil,
+	); err != nil ||
+		replay {
+		t.Fatalf("first attempt: replay=%v err=%v", replay, err)
+	}
+
+	if replay, err := f.runs.RecordAttempt(
+		t.Context(),
+		u,
+		run.ID,
+		invocationID,
+		firstAttempt,
+		1,
+		makeRequest(firstAttempt),
+		makeResult(firstAttempt, `{"a":1,"z":9007199254740993}`),
+		nil,
+	); err != nil ||
+		!replay {
+		t.Fatalf("reordered exact replay: replay=%v err=%v", replay, err)
+	}
+
+	if _, err := f.runs.RecordAttempt(
+		t.Context(),
+		u,
+		run.ID,
+		invocationID,
+		firstAttempt,
+		1,
+		makeRequest(firstAttempt),
+		makeResult(firstAttempt, `{"a":1,"z":9007199254740992}`),
+		nil,
+	); !errors.Is(
+		err,
+		agent.ErrIdentityMismatch,
+	) {
+		t.Fatalf("large integer mismatch: %v", err)
+	}
+
+	if replay, err := f.runs.RecordAttempt(
+		t.Context(),
+		u,
+		run.ID,
+		invocationID,
+		secondAttempt,
+		1,
+		makeRequest(secondAttempt),
+		makeResult(secondAttempt, `{"z":9007199254740993,"a":1}`),
+		nil,
+	); err != nil ||
+		replay {
+		t.Fatalf("second actual attempt for same logical request: replay=%v err=%v", replay, err)
+	}
+
+	thirdAttempt := uuid.New()
+	if _, err := f.runs.RecordAttempt(
+		t.Context(),
+		u,
+		run.ID,
+		invocationID,
+		thirdAttempt,
+		1,
+		makeRequest(thirdAttempt),
+		makeResult(thirdAttempt, `{"z":9007199254740993,"a":1}`),
+		nil,
+	); !errors.Is(
+		err,
+		agent.ErrInvalidRequest,
+	) {
+		t.Fatalf("third actual model attempt: %v", err)
+	}
+}
+
+type lostCommitConn struct {
+	net.Conn
+	drop     *atomic.Bool
+	awaiting bool
+}
+
+func (c *lostCommitConn) Write(p []byte) (int, error) {
+	if bytes.Contains(bytes.ToLower(p), []byte("commit")) && c.drop.CompareAndSwap(false, true) {
+		c.awaiting = true
+	}
+
+	return c.Conn.Write(p)
+}
+
+func (c *lostCommitConn) Read(p []byte) (int, error) {
+	n, err := c.Conn.Read(p)
+	if c.awaiting && n > 0 {
+		c.awaiting = false
+		return 0, io.EOF
+	}
+
+	return n, err
+}
+
+func TestFinalizeReconcilesLostCommitAcknowledgement(t *testing.T) {
+	f := newFixture(t)
+	u := f.newUser(t)
+	w := f.newChat(t, u)
+
+	run, _, err := f.runs.Start(t.Context(), u, w.ChatID, "lost-finalize-ack", "mock-v1", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	cfg := f.pool.Config()
+
+	var dropped atomic.Bool
+
+	cfg.ConnConfig.DialFunc = func(ctx context.Context, network, address string) (net.Conn, error) {
+		var dialer net.Dialer
+
+		conn, err := dialer.DialContext(ctx, network, address)
+		if err != nil {
+			return nil, err
+		}
+
+		return &lostCommitConn{Conn: conn, drop: &dropped}, nil
+	}
+
+	pool, err := pgxpool.NewWithConfig(t.Context(), cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+
+	service := agent.NewService(pool, f.chats)
+
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+
+	final, err := service.Finalize(ctx, u, run.ID, "succeeded", "answer")
+	if err != nil || final.Status != "succeeded" || !dropped.Load() {
+		t.Fatalf("lost COMMIT ack: final=%+v dropped=%v err=%v", final, dropped.Load(), err)
+	}
+
+	messages, err := f.chats.Messages(t.Context(), u, w.ChatID)
+	if err != nil || len(messages) != 2 || messages[1].Content != "answer" {
+		t.Fatalf("messages=%+v err=%v", messages, err)
+	}
+}
+
+func TestRunOperationsPropagateDatabaseFailures(t *testing.T) {
+	f := newFixture(t)
+	u := f.newUser(t)
+	w := f.newChat(t, u)
+
+	run, _, err := f.runs.Start(t.Context(), u, w.ChatID, "db-failure", "mock-v1", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	f.pool.Close()
+
+	if _, err := f.runs.Get(t.Context(), u, run.ID); err == nil || errors.Is(err, agent.ErrRunNotFound) {
+		t.Fatalf("Get infrastructure failure was masked: %v", err)
+	}
+
+	invocationID, attemptID := uuid.New(), uuid.New()
+
+	request := ai.InvocationRequest{InvocationID: invocationID.String(), AttemptID: attemptID.String()}
+	result := ai.InvocationResult{
+		InvocationID: invocationID.String(),
+		AttemptID:    attemptID.String(),
+		Stop:         ai.StopFinal,
+		Usage:        ai.Usage{Certainty: ai.UsageFinal},
+	}
+	if _, err := f.runs.RecordAttempt(
+		t.Context(),
+		u,
+		run.ID,
+		invocationID,
+		attemptID,
+		1,
+		request,
+		result,
+		nil,
+	); err == nil ||
+		errors.Is(err, agent.ErrRunNotFound) {
+		t.Fatalf("RecordAttempt infrastructure failure was masked: %v", err)
+	}
+
+	if _, err := f.runs.Finalize(
+		t.Context(),
+		u,
+		run.ID,
+		"succeeded",
+		"answer",
+	); err == nil ||
+		errors.Is(err, agent.ErrRunNotFound) {
+		t.Fatalf("Finalize infrastructure failure was masked: %v", err)
 	}
 }
