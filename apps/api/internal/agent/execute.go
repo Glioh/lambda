@@ -3,6 +3,8 @@ package agent
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -16,6 +18,7 @@ import (
 
 	"github.com/Glioh/lambda/apps/api/internal/agent/internal/agentdb"
 	"github.com/Glioh/lambda/apps/api/internal/ai"
+	"github.com/Glioh/lambda/apps/api/internal/telemetry"
 	"github.com/Glioh/lambda/apps/api/internal/user"
 )
 
@@ -29,8 +32,8 @@ const (
 )
 
 type runScope struct {
-	userID, chatID, runID, generationID uuid.UUID
-	configVersion                       string
+	userID, workspaceID, chatID, runID, generationID uuid.UUID
+	configVersion                                    string
 }
 
 // Execute runs one bounded request-owned loop. The persisted execution claim controls admission;
@@ -130,7 +133,7 @@ func (s *Service) Execute(
 	defer s.unregisterExecution(runID, active)
 
 	scope := runScope{
-		userID: run.UserID, chatID: run.ChatID, runID: run.ID,
+		userID: run.UserID, workspaceID: run.ProjectWorkspaceID, chatID: run.ChatID, runID: run.ID,
 		generationID: run.GenerationID, configVersion: run.ConfigVersion,
 	}
 	messages := []ai.InvocationMessage{{Role: ai.RoleUser, Content: task}}
@@ -237,6 +240,7 @@ func (s *Service) Execute(
 			runID,
 			scope,
 			result.ToolCalls,
+			request,
 			seenTools,
 			eventBytes,
 		)
@@ -419,12 +423,14 @@ func (s *Service) runStep(
 	return result, payloadBytes, nil, nil
 }
 
+//nolint:gocognit // Each call must preserve the run's ordered authorization and terminal transitions.
 func (s *Service) dispatchCalls(
 	runCtx, requestCtx context.Context,
 	u user.User,
 	runID uuid.UUID,
 	scope runScope,
 	calls []ai.ToolCall,
+	request ai.InvocationRequest,
 	seen map[string]bool,
 	eventBytes int,
 ) ([]ai.InvocationMessage, *Run, int, error) {
@@ -435,6 +441,10 @@ func (s *Service) dispatchCalls(
 		if runCtx.Err() != nil {
 			run, err := s.finishInterrupted(requestCtx, u, runID, runCtx.Err())
 			return nil, &run, 0, err
+		}
+
+		if u.ID != scope.userID {
+			return nil, nil, 0, ErrRunNotFound
 		}
 
 		if err := s.checkExecutable(runCtx, u.ID, scope); err != nil {
@@ -451,6 +461,11 @@ func (s *Service) dispatchCalls(
 			return nil, nil, 0, err
 		}
 
+		invocationID, attemptID, err := parseIDs(request)
+		if err != nil {
+			return nil, nil, 0, err
+		}
+
 		fingerprint := call.Name + "\x00" + string(call.Arguments)
 		if seen[fingerprint] {
 			run, err := s.finish(runCtx, u, runID, "incomplete", "no_progress")
@@ -459,7 +474,19 @@ func (s *Service) dispatchCalls(
 
 		seen[fingerprint] = true
 
-		value, err := dispatchMock(scope, call)
+		dispatched, err := s.DispatchTool(runCtx, u, runID, invocationID, attemptID, call)
+		if err != nil {
+			if errors.Is(err, ErrSuperseded) || errors.Is(err, ErrRunTerminal) {
+				run, getErr := s.Get(requestCtx, u, runID)
+				return nil, &run, 0, getErr
+			}
+
+			run, finishErr := s.finish(runCtx, u, runID, "failed", "tool_error")
+
+			return nil, &run, 0, finishErr
+		}
+
+		value, err := json.Marshal(dispatched.Resource)
 		if err != nil {
 			run, finishErr := s.finish(runCtx, u, runID, "failed", "tool_error")
 			return nil, &run, 0, finishErr
@@ -471,6 +498,7 @@ func (s *Service) dispatchCalls(
 		}
 
 		addedBytes += len(value)
+
 		messages = append(
 			messages,
 			ai.InvocationMessage{
@@ -558,7 +586,8 @@ func (s *Service) checkExecutable(ctx context.Context, userID uuid.UUID, scope r
 		return ErrRunTerminal
 	}
 
-	if current != scope.generationID || run.UserID != scope.userID || run.ChatID != scope.chatID ||
+	if current != scope.generationID || run.UserID != scope.userID || run.ProjectWorkspaceID != scope.workspaceID ||
+		run.ChatID != scope.chatID ||
 		run.ConfigVersion != scope.configVersion {
 		terminalResult, _ := json.Marshal(struct {
 			Outcome string `json:"outcome"`
@@ -655,41 +684,9 @@ func dispatchMock(scope runScope, call ai.ToolCall) (json.RawMessage, error) {
 		return nil, ErrInvalidRequest
 	}
 
-	decoder := json.NewDecoder(bytes.NewReader(call.Arguments))
-
-	token, err := decoder.Token()
-	if err != nil || token != json.Delim('{') {
-		return nil, ErrInvalidRequest
-	}
-
-	var key string
-
-	seenKey := false
-
-	for decoder.More() {
-		field, err := decoder.Token()
-		if err != nil || field != "key" || seenKey {
-			return nil, ErrInvalidRequest
-		}
-
-		seenKey = true
-
-		if err := decoder.Decode(&key); err != nil {
-			return nil, ErrInvalidRequest
-		}
-	}
-
-	if _, err := decoder.Token(); err != nil || !seenKey {
-		return nil, ErrInvalidRequest
-	}
-
-	var extra any
-	if err := decoder.Decode(&extra); !errors.Is(err, io.EOF) {
-		return nil, ErrInvalidRequest
-	}
-
-	if key != "alpha" && key != "beta" {
-		return nil, ErrInvalidRequest
+	key, err := parseMockKey(call.Arguments)
+	if err != nil {
+		return nil, err
 	}
 
 	switch key {
@@ -700,6 +697,270 @@ func dispatchMock(scope runScope, call ai.ToolCall) (json.RawMessage, error) {
 	default:
 		return nil, ErrInvalidRequest
 	}
+}
+
+// dispatchTrusted admits only a tool call in the exact result committed by RecordAttempt.
+// MCP adapters added later must enter here with the same persisted invocation identity.
+//
+//nolint:gocognit // The ordered checks are the authorization and result-release boundary.
+func (s *Service) dispatchTrusted(
+	ctx context.Context,
+	scope runScope,
+	invocationID, attemptID uuid.UUID,
+	call ai.ToolCall,
+) (MockResource, string, string, error) {
+	if scope.userID == uuid.Nil || scope.workspaceID == uuid.Nil || scope.chatID == uuid.Nil ||
+		scope.runID == uuid.Nil || scope.generationID == uuid.Nil || invocationID == uuid.Nil ||
+		attemptID == uuid.Nil {
+		return MockResource{}, "", "", ErrInvalidRequest
+	}
+
+	attempt, err := s.q.GetAgentAttempt(ctx, agentdb.GetAgentAttemptParams{RunID: scope.runID, ID: attemptID})
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return MockResource{}, "", "", ErrInvalidRequest
+		}
+
+		return MockResource{}, "", "", err
+	}
+
+	if attempt.GenerationID != scope.generationID || attempt.Outcome != "completed" {
+		return MockResource{}, "", "", ErrInvalidRequest
+	}
+
+	step, err := s.q.GetAgentStep(ctx, agentdb.GetAgentStepParams{
+		RunID: scope.runID, InvocationID: invocationID,
+	})
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return MockResource{}, "", "", ErrInvalidRequest
+		}
+
+		return MockResource{}, "", "", err
+	}
+
+	if step.ID != attempt.StepID {
+		return MockResource{}, "", "", ErrIdentityMismatch
+	}
+
+	var persisted storedInvocation
+	if json.Unmarshal(attempt.Result, &persisted) != nil || persisted.InvocationID != invocationID.String() ||
+		persisted.AttemptID != attemptID.String() || persisted.Stop != ai.StopToolCalls {
+		return MockResource{}, "", "", ErrInvalidRequest
+	}
+
+	argumentDigest, err := canonicalToolArgumentDigest(call)
+	if err != nil {
+		return MockResource{}, "", "", err
+	}
+
+	recorded := false
+
+	for _, storedCall := range persisted.ToolCalls {
+		storedDigest, digestErr := canonicalToolArgumentDigest(storedCall)
+		if digestErr == nil && storedCall.ID == call.ID && storedCall.Name == call.Name &&
+			storedDigest == argumentDigest {
+			recorded = true
+			break
+		}
+	}
+
+	if !recorded {
+		return MockResource{}, "", "", ErrIdentityMismatch
+	}
+
+	tool, ok := mockToolDescriptor(call.Name)
+	if !ok || !authorizedMockDescriptor(tool, len(call.Arguments)) {
+		return MockResource{}, "", "", ErrInvalidRequest
+	}
+
+	encoded, err := dispatchMock(scope, call)
+	if err != nil || len(encoded) > tool.MaxOutputBytes {
+		return MockResource{}, "", "", ErrInvalidRequest
+	}
+
+	value, err := validateMockOutput(scope, encoded)
+	if err != nil {
+		return MockResource{}, "", "", ErrInvalidRequest
+	}
+
+	if err := s.checkExecutable(ctx, scope.userID, scope); err != nil {
+		return MockResource{}, "", "", err
+	}
+
+	executionBytes, _ := json.Marshal(struct {
+		RunID       uuid.UUID `json:"run_id"`
+		Invocation  uuid.UUID `json:"invocation_id"`
+		ProviderID  string    `json:"provider_call_id"`
+		ToolVersion string    `json:"tool_version"`
+	}{scope.runID, invocationID, call.ID, tool.Version})
+	executionID := sha256.Sum256(executionBytes)
+
+	return value, hex.EncodeToString(executionID[:]), argumentDigest, nil
+}
+
+// MockResource is the only output contract currently enabled for dispatch.
+type MockResource struct {
+	UserID        uuid.UUID `json:"user_id"`
+	ChatID        uuid.UUID `json:"chat_id"`
+	RunID         uuid.UUID `json:"run_id"`
+	ConfigVersion string    `json:"config_version"`
+	Value         string    `json:"value"`
+}
+
+// ToolResult contains only a validated, run-bound result and redacted correlation data.
+type ToolResult struct {
+	ExecutionID    string
+	ArgumentDigest string
+	Resource       MockResource
+}
+
+// DispatchTool is the shared trusted boundary for native and future MCP adapters. Identity
+// and scope come from the persisted run; callers cannot supply User, Chat or generation IDs.
+func (s *Service) DispatchTool(
+	ctx context.Context,
+	u user.User,
+	runID, invocationID, attemptID uuid.UUID,
+	call ai.ToolCall,
+) (ToolResult, error) {
+	run, err := s.Get(ctx, u, runID)
+	if err != nil {
+		telemetry.Logger(ctx).WarnContext(ctx, "agent tool dispatch",
+			"run_id", runID.String(), "tool_version", "1", "outcome", "denied")
+
+		return ToolResult{}, err
+	}
+
+	scope := runScope{
+		userID: run.UserID, workspaceID: run.ProjectWorkspaceID, chatID: run.ChatID,
+		runID: run.ID, generationID: run.GenerationID, configVersion: run.ConfigVersion,
+	}
+	if err := s.checkExecutable(ctx, u.ID, scope); err != nil {
+		telemetry.Logger(ctx).WarnContext(ctx, "agent tool dispatch",
+			"run_id", run.ID.String(), "tool_version", "1", "outcome", "denied")
+
+		return ToolResult{}, err
+	}
+
+	value, executionID, argumentDigest, err := s.dispatchTrusted(ctx, scope, invocationID, attemptID, call)
+	if err != nil {
+		telemetry.Logger(ctx).WarnContext(ctx, "agent tool dispatch",
+			"run_id", run.ID.String(), "tool_version", "1", "outcome", "denied")
+
+		return ToolResult{}, err
+	}
+
+	telemetry.Logger(ctx).InfoContext(ctx, "agent tool dispatch",
+		"execution_id", executionID, "argument_digest", argumentDigest,
+		"tool", mockToolName, "tool_version", "1", "outcome", "allowed")
+
+	return ToolResult{ExecutionID: executionID, ArgumentDigest: argumentDigest, Resource: value}, nil
+}
+
+func mockToolDescriptor(name string) (toolDescriptor, bool) {
+	for _, tool := range authorizedCatalog(fixedToolCatalog(), "mock-v1") {
+		if tool.Name == name {
+			return tool, true
+		}
+	}
+
+	return toolDescriptor{}, false
+}
+
+func authorizedMockDescriptor(tool toolDescriptor, inputBytes int) bool {
+	return tool.Version == "1" && tool.Backend == "native_mock" && tool.Capability == "mock.read" &&
+		tool.Effect == "read" && tool.RetryClass == "safe_read" && tool.TimeoutMillis == 1000 &&
+		tool.OutputContract == "Run-scoped mock resource JSON." &&
+		tool.SchemaDigest == schemaDigest(json.RawMessage(mockToolSchema)) &&
+		tool.MaxInputBytes == maxToolArgsBytes && inputBytes <= tool.MaxInputBytes &&
+		tool.MaxOutputBytes == maxToolResultBytes
+}
+
+func canonicalToolArgumentDigest(call ai.ToolCall) (string, error) {
+	if call.ID == "" || call.Name != mockToolName || len(call.Arguments) == 0 ||
+		len(call.Arguments) > maxToolArgsBytes || !utf8.Valid(call.Arguments) {
+		return "", ErrInvalidRequest
+	}
+
+	if _, err := parseMockKey(call.Arguments); err != nil {
+		return "", err
+	}
+
+	decoder := json.NewDecoder(bytes.NewReader(call.Arguments))
+	decoder.UseNumber()
+
+	var parsed any
+	if err := decoder.Decode(&parsed); err != nil {
+		return "", ErrInvalidRequest
+	}
+
+	canonical, err := json.Marshal(parsed)
+	if err != nil {
+		return "", ErrInvalidRequest
+	}
+
+	digest := sha256.Sum256(canonical)
+
+	return hex.EncodeToString(digest[:]), nil
+}
+
+func parseMockKey(arguments []byte) (string, error) {
+	if len(arguments) == 0 || len(arguments) > maxToolArgsBytes || !utf8.Valid(arguments) {
+		return "", ErrInvalidRequest
+	}
+
+	decoder := json.NewDecoder(bytes.NewReader(arguments))
+
+	token, err := decoder.Token()
+	if err != nil || token != json.Delim('{') {
+		return "", ErrInvalidRequest
+	}
+
+	seen := false
+
+	var key string
+
+	for decoder.More() {
+		field, err := decoder.Token()
+		if err != nil || field != "key" || seen {
+			return "", ErrInvalidRequest
+		}
+
+		seen = true
+
+		if decoder.Decode(&key) != nil {
+			return "", ErrInvalidRequest
+		}
+	}
+
+	if _, err := decoder.Token(); err != nil || !seen {
+		return "", ErrInvalidRequest
+	}
+
+	var extra any
+	if !errors.Is(decoder.Decode(&extra), io.EOF) || key != "alpha" && key != "beta" {
+		return "", ErrInvalidRequest
+	}
+
+	return key, nil
+}
+
+func validateMockOutput(scope runScope, value []byte) (MockResource, error) {
+	decoder := json.NewDecoder(bytes.NewReader(value))
+	decoder.DisallowUnknownFields()
+
+	var got MockResource
+	if decoder.Decode(&got) != nil || got.UserID != scope.userID || got.ChatID != scope.chatID ||
+		got.RunID != scope.runID || got.ConfigVersion != scope.configVersion ||
+		got.Value != "mock alpha" && got.Value != "mock beta" {
+		return MockResource{}, ErrInvalidRequest
+	}
+
+	if err := decoder.Decode(new(any)); !errors.Is(err, io.EOF) {
+		return MockResource{}, ErrInvalidRequest
+	}
+
+	return got, nil
 }
 
 func mockResource(scope runScope, value string) (json.RawMessage, error) {

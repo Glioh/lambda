@@ -1,9 +1,11 @@
 package agent_test
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -14,6 +16,7 @@ import (
 
 	"github.com/Glioh/lambda/apps/api/internal/agent"
 	"github.com/Glioh/lambda/apps/api/internal/ai"
+	"github.com/Glioh/lambda/apps/api/internal/telemetry"
 	"github.com/Glioh/lambda/apps/api/internal/user"
 )
 
@@ -266,6 +269,112 @@ func TestExecuteBatchAndInvalidCalls(t *testing.T) {
 				t.Fatalf("run=%+v err=%v", got, err)
 			}
 		})
+	}
+}
+
+func TestDispatchToolRequiresExactCommittedCall(t *testing.T) {
+	f := newFixture(t)
+	u := f.newUser(t)
+	w := f.newChat(t, u)
+	run := startRun(t, f, u, w.ChatID, "dispatch-boundary-membership", "read")
+	invocationID, attemptID := uuid.New(), uuid.New()
+	call := toolCall("provider-call", "mock.v1.read", `{"key":"alpha"}`)
+
+	request := ai.InvocationRequest{
+		InvocationID: invocationID.String(), AttemptID: attemptID.String(),
+		Messages: []ai.InvocationMessage{{Role: ai.RoleUser, Content: "read"}},
+	}
+	result := ai.InvocationResult{
+		InvocationID: invocationID.String(), AttemptID: attemptID.String(),
+		Stop: ai.StopToolCalls, Usage: ai.Usage{Certainty: ai.UsageFinal}, ToolCalls: []ai.ToolCall{call},
+	}
+	if _, err := f.runs.RecordAttempt(
+		t.Context(),
+		u,
+		run.ID,
+		invocationID,
+		attemptID,
+		1,
+		request,
+		result,
+		nil,
+	); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := f.runs.DispatchTool(t.Context(), u, run.ID, invocationID, attemptID, call)
+	if err != nil || got.Resource.Value != "mock alpha" || got.ExecutionID == "" || got.ArgumentDigest == "" {
+		t.Fatalf("dispatch=%+v err=%v", got, err)
+	}
+
+	replay, err := f.runs.DispatchTool(t.Context(), u, run.ID, invocationID, attemptID, call)
+	if err != nil || replay.ExecutionID != got.ExecutionID || replay.ArgumentDigest != got.ArgumentDigest {
+		t.Fatalf("replay=%+v initial=%+v err=%v", replay, got, err)
+	}
+
+	whitespaceReplay, err := f.runs.DispatchTool(
+		t.Context(), u, run.ID, invocationID, attemptID,
+		toolCall(call.ID, call.Name, `{ "key" : "alpha" }`),
+	)
+	if err != nil || whitespaceReplay.ArgumentDigest != got.ArgumentDigest {
+		t.Fatalf("canonical replay=%+v initial=%+v err=%v", whitespaceReplay, got, err)
+	}
+
+	for _, changed := range []ai.ToolCall{
+		toolCall("fabricated", call.Name, `{"key":"alpha"}`),
+		toolCall(call.ID, call.Name, `{"key":"beta"}`),
+	} {
+		if _, err := f.runs.DispatchTool(
+			t.Context(),
+			u,
+			run.ID,
+			invocationID,
+			attemptID,
+			changed,
+		); !errors.Is(
+			err,
+			agent.ErrIdentityMismatch,
+		) {
+			t.Fatalf("changed call admitted: %+v err=%v", changed, err)
+		}
+	}
+
+	if _, err := f.runs.DispatchTool(t.Context(), u, run.ID, invocationID, uuid.New(), call); err == nil {
+		t.Fatal("fabricated attempt admitted")
+	}
+}
+
+func TestDispatchAuditDoesNotLogArguments(t *testing.T) {
+	f := newFixture(t)
+	u := f.newUser(t)
+	w := f.newChat(t, u)
+	run := startRun(t, f, u, w.ChatID, "dispatch-audit-redaction", "read")
+
+	var logs bytes.Buffer
+
+	ctx := telemetry.WithLogger(t.Context(), slog.New(slog.NewJSONHandler(&logs, nil)))
+	secret := "dispatch-secret-sentinel"
+
+	model := &scriptedModel{testing: t, steps: []func(ai.InvocationRequest) ai.InvocationResult{
+		result(ai.StopToolCalls, "", toolCall("provider-call", "mock.v1.read", `{"key":"`+secret+`"}`)),
+	}}
+	if _, err := f.runs.Execute(
+		ctx,
+		u,
+		run.ID,
+		"dispatch-audit-redaction",
+		startRequest(t, "read"),
+		model,
+	); err != nil {
+		t.Fatal(err)
+	}
+
+	if bytes.Contains(logs.Bytes(), []byte(secret)) || bytes.Contains(logs.Bytes(), []byte(`"key"`)) {
+		t.Fatalf("tool arguments leaked into audit log: %s", logs.String())
+	}
+
+	if !bytes.Contains(logs.Bytes(), []byte(`"outcome":"denied"`)) {
+		t.Fatalf("expected redacted denial event: %s", logs.String())
 	}
 }
 
