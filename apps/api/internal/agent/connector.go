@@ -42,9 +42,11 @@ const (
 // testdata/github-mcp-v2.3.0-tools.json; a test recomputes these digests from it. Any difference in any
 // field (description, schemas, annotations, icons, title, _meta), or an extra or missing tool, fails closed.
 // The model never sees these upstream schemas; it sees only the narrowed registry descriptors.
-var pinnedGitHubToolDigests = map[string]string{
-	"get_file_contents": "b45905821f87d763cba183bde23340ba714bce71ddc29af712979ab6c00c3ce6",
-	"issue_read":        "8c9944abccb6e03542e8f3ccec91752f5be7c14256e69e45879242939109dea4",
+func pinnedGitHubToolDigests() map[string]string {
+	return map[string]string{
+		"get_file_contents": "b45905821f87d763cba183bde23340ba714bce71ddc29af712979ab6c00c3ce6",
+		"issue_read":        "8c9944abccb6e03542e8f3ccec91752f5be7c14256e69e45879242939109dea4",
+	}
 }
 
 type toolConnector interface {
@@ -106,6 +108,7 @@ func newPinnedGitHubMCP(token, executable, expectedSHA256 string) (*commandConne
 			return nil, err
 		}
 
+		//nolint:gosec // The path is trusted configuration and its digest was verified just above.
 		cmd := exec.CommandContext(ctx, executable, "stdio", "--read-only", "--tools", "issue_read,get_file_contents")
 		cmd.Env = []string{githubMCPSecretEnv + "=" + token}
 
@@ -280,14 +283,15 @@ func validateConnectorTools(ctx context.Context, session *mcp.ClientSession) err
 		return errors.New("MCP tool catalog unavailable")
 	}
 
-	if result.NextCursor != "" || len(result.Tools) != len(pinnedGitHubToolDigests) {
+	digests := pinnedGitHubToolDigests()
+	if result.NextCursor != "" || len(result.Tools) != len(digests) {
 		return errors.New("MCP tool catalog mismatch")
 	}
 
 	seen := make(map[string]bool, len(result.Tools))
 
 	for _, tool := range result.Tools {
-		want, ok := pinnedGitHubToolDigests[tool.Name]
+		want, ok := digests[tool.Name]
 		if !ok || seen[tool.Name] {
 			return errors.New("MCP tool catalog mismatch")
 		}

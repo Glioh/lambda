@@ -447,14 +447,14 @@ func fixtureCommand(t *testing.T, mode string) *commandConnector {
 
 func TestPinnedCatalogDigestsMatchTheCapturedRealCatalog(t *testing.T) {
 	tools, err := realCatalog()
-	if err != nil || len(tools) != len(pinnedGitHubToolDigests) {
+	if err != nil || len(tools) != len(pinnedGitHubToolDigests()) {
 		t.Fatalf("catalog tools=%d err=%v", len(tools), err)
 	}
 
 	for _, tool := range tools {
 		got, err := canonicalToolDigest(tool)
-		if err != nil || pinnedGitHubToolDigests[tool.Name] != got {
-			t.Errorf("tool %s digest=%s pinned=%s err=%v", tool.Name, got, pinnedGitHubToolDigests[tool.Name], err)
+		if err != nil || pinnedGitHubToolDigests()[tool.Name] != got {
+			t.Errorf("tool %s digest=%s pinned=%s err=%v", tool.Name, got, pinnedGitHubToolDigests()[tool.Name], err)
 		}
 	}
 }

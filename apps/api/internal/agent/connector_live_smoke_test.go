@@ -61,7 +61,11 @@ func TestGitHubMCPLiveSmoke(t *testing.T) {
 	target := policyTargets()[1]
 	s := newPolicyScenario(t, f, target, nil)
 	issueCall := ai.ToolCall{ID: "smoke-issue", Name: "issue_read", Arguments: json.RawMessage(`{"issue_number":82}`)}
-	fileCall := ai.ToolCall{ID: "smoke-file", Name: "get_file_contents", Arguments: json.RawMessage(`{"path":"README.md"}`)}
+	fileCall := ai.ToolCall{
+		ID:        "smoke-file",
+		Name:      "get_file_contents",
+		Arguments: json.RawMessage(`{"path":"README.md"}`),
+	}
 	s.committed = []ai.ToolCall{issueCall, fileCall}
 	s.commit()
 

@@ -110,6 +110,54 @@ accepted (MCP output is re-encoded); a reservation consumed before a metadata or
 denial is not reclaimed. The real-connector row is DEFERRED until an authorized #94 live
 smoke; nothing here contacts GitHub or uses credentials.
 
+GitHub MCP adapter (AH2.3, local; `internal/agent/connector.go`). The adapter targets the real
+`github-mcp-server` v2.3.0 (commit `c6b62954`), launched as
+`stdio --read-only --tools issue_read,get_file_contents`. Nothing wires it in production yet.
+
+- Identity: `initialize` must report name `github-mcp-server` and version `v2.3.0` (with the
+  `v`).
+- Catalog pinning: `tools/list` must be one page with exactly `issue_read` and
+  `get_file_contents`. The SHA-256 of each full tool object (name, description, input/output
+  schema, annotations, icons, title, `_meta`; encoding/json of the SDK `mcp.Tool`, sorted keys)
+  must equal the digest in `pinnedGitHubToolDigests`. Any difference fails closed. The capture
+  is committed as `testdata/github-mcp-v2.3.0-tools.json` and a test recomputes the pins from
+  it. Frames are capped at the 32 KiB result limit; the real catalog (about 16 KB compact) fits
+  and a test checks that. The upstream schemas are never shown to the model, which sees only the
+  narrowed registry descriptors (`issue_number` 82 / `path` README.md).
+- Host-derived arguments: the model supplies one fixed value and nothing else. The host sends
+  `{"method":"get","owner":"Glioh","repo":"lambda","issue_number":82}` and
+  `{"owner":"Glioh","repo":"lambda","path":"README.md","sha":"ee4fdf5a…"}`. Method, ref, sha,
+  fields and pagination are never forwarded from the model.
+- Output: text blocks, plus an embedded text resource only for `get_file_contents` whose URI is
+  exactly `repo://Glioh/lambda/sha/<pinned sha>/contents/README.md`. Blob resources, resource
+  links, images and everything else are rejected. Results are normalized to
+  `{"content":[{"type":"text","text":…}]}`; `structuredContent` and `_meta` are dropped. The
+  32 KiB cap and NUL/UTF-8 checks apply.
+- Binary pinning: `newPinnedGitHubMCP(token, executable, sha256)` takes an absolute, clean path
+  from trusted configuration (no PATH lookup) and a lowercase hex digest, and hashes the file
+  before every launch, refusing a mismatch. The check and the exec are not atomic (TOCTOU): a
+  writer to the executable or its directory can still win the race, so keep both writable only
+  by the trusted operator. The child environment is only `GITHUB_PERSONAL_ACCESS_TOKEN`; on
+  Windows `os/exec` appends `SYSTEMROOT` itself, which the Go runtime needs.
+
+Live smoke (owner-authorized only; evidence pending, none recorded). `TestGitHubMCPLiveSmoke`
+skips unless `LAMBDA_GH_MCP_SMOKE=1`, `LAMBDA_GH_MCP_BIN` (absolute), `LAMBDA_GH_MCP_SHA256`,
+`LAMBDA_GH_MCP_TOKEN_FILE` and `TEST_DATABASE_URL` are all set. It requires a `github_pat_`
+token (otherwise it fails before launching), makes one run with two `DispatchTool` calls (issue
+82, README.md), asserts the issue title `[AH] Agent harness`, no comment array, the README
+heading read from `git show ee4fdf5:README.md`, no token in logs/rows/results and under 30 s, and
+logs only IDs, digests, sizes and durations. `TestGitHubMCPBinaryIdentityAndCatalog` (needs only
+`LAMBDA_GH_MCP_BIN` and `LAMBDA_GH_MCP_SHA256`) launches the binary with a placeholder token
+and runs `Validate` only.
+
+```sh
+cd apps/api
+TEST_DATABASE_URL=postgres://lambda:lambda@localhost:55433/lambda?sslmode=disable \
+LAMBDA_GH_MCP_SMOKE=1 LAMBDA_GH_MCP_BIN=/abs/path/github-mcp-server \
+LAMBDA_GH_MCP_SHA256=<digest> LAMBDA_GH_MCP_TOKEN_FILE=/abs/path/token \
+go test -count=1 -v -run '^TestGitHubMCPLiveSmoke$' ./internal/agent
+```
+
 Foreign-key checks take `FOR KEY SHARE` on the referenced row: inserting a Message on the
 Chat (already locked at step 3), the first Credit charge and a new key record on the
 `users` row. A Project Workspace delete locks the Workspace, then cascades to its Chats,
