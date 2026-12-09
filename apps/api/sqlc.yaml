@@ -76,3 +76,14 @@ sql:
         omit_unused_structs: true
         emit_enum_valid_method: true
         emit_all_enum_values: true
+  - engine: postgresql
+    schema: migrations
+    queries: internal/database/queries/sandbox
+    gen:
+      go:
+        package: sandboxdb
+        out: internal/sandbox/internal/sandboxdb
+        sql_package: pgx/v5
+        omit_unused_structs: true
+        emit_enum_valid_method: true
+        emit_all_enum_values: true

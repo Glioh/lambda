@@ -20,6 +20,8 @@ import (
 	"github.com/Glioh/lambda/apps/api/internal/database"
 	"github.com/Glioh/lambda/apps/api/internal/httpapi"
 	"github.com/Glioh/lambda/apps/api/internal/project"
+	"github.com/Glioh/lambda/apps/api/internal/sandbox"
+	"github.com/Glioh/lambda/apps/api/internal/sandbox/e2b"
 	"github.com/Glioh/lambda/apps/api/internal/storage/s3"
 	"github.com/Glioh/lambda/apps/api/internal/usage"
 	"github.com/Glioh/lambda/apps/api/internal/user"
@@ -78,6 +80,25 @@ func run(logger *slog.Logger, level *slog.LevelVar) error {
 	projects := project.NewService(pool, attachments)
 	chats := chat.NewService(pool, projects, credits, attachments)
 	agentRuns := agent.NewService(pool, chats)
+
+	// The sandbox boundary is service-level only: it is wired so a terminal run releases its
+	// sandbox, but no tool, route or model-facing path can create one yet.
+	if cfg.E2B.Enabled() {
+		provider, err := e2b.New(e2b.Options{APIKey: cfg.E2B.APIKey, APIBaseURL: cfg.E2B.APIBaseURL})
+		if err != nil {
+			return err
+		}
+
+		sandboxes, err := sandbox.NewService(pool, provider, sandbox.Config{
+			TemplateID: cfg.E2B.TemplateID, ConfigVersion: "e2b-restricted-v1", Env: cfg.E2B.Env,
+		}, logger)
+		if err != nil {
+			return err
+		}
+
+		agentRuns.SetRunReleaser(sandboxes)
+	}
+
 	model := openai.NewModel(http.DefaultClient, cfg.OpenAIKey, cfg.OpenAIBaseURL, cfg.ChatModel)
 	server := httpapi.NewServer(httpapi.Dependencies{
 		Attachments:           attachments,

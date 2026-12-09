@@ -100,7 +100,19 @@ type Service struct {
 	connector   toolConnector
 	activeMu    sync.Mutex
 	activeRuns  map[uuid.UUID]*activeExecution
+	releaser    RunReleaser
 }
+
+// RunReleaser frees run-owned external resources, such as a sandbox, once a run is terminal.
+// Release must be idempotent. A failure is recorded by the releaser itself for retry; the
+// terminal run outcome never depends on it.
+type RunReleaser interface {
+	ReleaseRun(ctx context.Context, runID uuid.UUID) error
+}
+
+// SetRunReleaser registers the releaser called after a run becomes terminal, including
+// cancellation and supersession. Call it once before the Service handles requests.
+func (s *Service) SetRunReleaser(r RunReleaser) { s.releaser = r }
 
 type activeExecution struct {
 	cancel context.CancelFunc
@@ -495,8 +507,25 @@ func (s *Service) Finalize(ctx context.Context, u user.User, runID uuid.UUID, st
 	return s.finalize(ctx, u, runID, status, content, "")
 }
 
-//nolint:gocognit // Chat publication and the run terminal write must remain visibly atomic.
 func (s *Service) finalize(
+	ctx context.Context,
+	u user.User,
+	runID uuid.UUID,
+	status, content, reason string,
+) (Run, error) {
+	run, err := s.finalizeRun(ctx, u, runID, status, content, reason)
+	if err == nil && run.Status != "running" && s.releaser != nil {
+		releaseCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), cleanupTimeout)
+		defer cancel()
+
+		_ = s.releaser.ReleaseRun(releaseCtx, runID) // recorded for retry by the releaser
+	}
+
+	return run, err
+}
+
+//nolint:gocognit // Chat publication and the run terminal write must remain visibly atomic.
+func (s *Service) finalizeRun(
 	ctx context.Context,
 	u user.User,
 	runID uuid.UUID,

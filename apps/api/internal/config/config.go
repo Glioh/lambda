@@ -13,6 +13,7 @@ import (
 // Config is the API process's runtime configuration. Build it with Load.
 type Config struct {
 	R2                    R2
+	E2B                   E2B
 	TitleModel            string
 	ChatTimeout           time.Duration
 	VisionTimeout         time.Duration
@@ -113,10 +114,16 @@ func Load(getenv func(string) string) (Config, error) {
 		return Config{}, err
 	}
 
+	e2b, err := LoadE2B(getenv)
+	if err != nil {
+		return Config{}, err
+	}
+
 	agentEngineeringUsers := engineeringUsers(getenv("AGENT_ENGINEERING_USERS"))
 
 	return Config{
 		R2:         r2,
+		E2B:        e2b,
 		TitleModel: titleModel, ChatTimeout: timeout, VisionTimeout: visionTimeout,
 		OpenAIKey: getenv("OPENAI_API_KEY"), OpenAIBaseURL: baseURL, ChatModel: model,
 		Address:               net.JoinHostPort(host, port),
