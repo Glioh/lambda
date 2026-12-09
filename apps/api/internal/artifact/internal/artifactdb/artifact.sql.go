@@ -12,6 +12,17 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const artifactObjectReferenced = `-- name: ArtifactObjectReferenced :one
+SELECT EXISTS(SELECT 1 FROM artifacts WHERE object_key = $1)
+`
+
+func (q *Queries) ArtifactObjectReferenced(ctx context.Context, objectKey pgtype.Text) (bool, error) {
+	row := q.db.QueryRow(ctx, artifactObjectReferenced, objectKey)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const clearArtifactObject = `-- name: ClearArtifactObject :execrows
 UPDATE artifacts SET object_key = NULL, updated_at = clock_timestamp()
 WHERE id = $1 AND status = 'incomplete' AND object_key = $2

@@ -56,3 +56,6 @@ SELECT * FROM artifacts WHERE id = sqlc.arg(id) AND user_id = sqlc.arg(user_id) 
 SELECT * FROM artifacts
 WHERE run_id = sqlc.arg(run_id) AND user_id = sqlc.arg(user_id) AND status = 'committed'
 ORDER BY created_at, id;
+
+-- name: ArtifactObjectReferenced :one
+SELECT EXISTS(SELECT 1 FROM artifacts WHERE object_key = sqlc.arg(object_key));

@@ -184,6 +184,10 @@ func (s *Service) OpenOutput(ctx context.Context, runID uuid.UUID, rel string) (
 	// Stat the root, each parent and the file: a symlinked parent would redirect the read.
 	cur := OutputRoot
 
+	if info, err := fp.StatFile(ctx, id, cur); err != nil || info.Type != FileDirectory {
+		return OutputFile{}, ErrNotRegularFile
+	}
+
 	for seg := range strings.SplitSeq(rel, "/") {
 		cur += "/" + seg
 

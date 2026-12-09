@@ -3,6 +3,7 @@ package e2b
 import (
 	"bytes"
 	"context"
+	"io"
 	"os"
 	"testing"
 	"time"
@@ -131,6 +132,47 @@ func TestE2BLiveSmoke(t *testing.T) {
 		!bytes.Equal(echo.Stdout, []byte("lambda-smoke\n")) {
 		t.Fatalf("echo result = %+v", echo)
 	}
+
+	// File transfer through the real envd file API: host writes an input, the guest copies it to
+	// the output root and adds a symlink, and the host stats and reads back what is allowed.
+	payload := []byte("lambda-transfer-smoke\n")
+	if err := a.WriteFile(t.Context(), inst.ID, sandbox.InputRoot+"/in.txt", payload); err != nil {
+		t.Fatalf("write_file: %v", err)
+	}
+
+	prep := run(t.Context(), "prepare_output", sandbox.ExecSpec{
+		Tag: "smoke-prep", Timeout: 20 * time.Second, MaxOutputBytes: 1024,
+		Command: "mkdir -p " + sandbox.OutputRoot + " && cp " + sandbox.InputRoot + "/in.txt " + sandbox.OutputRoot +
+			"/out.txt && ln -s /etc/hostname " + sandbox.OutputRoot + "/link.txt",
+	})
+	if prep.Outcome != sandbox.OutcomeCompleted || prep.ExitCode != 0 {
+		t.Fatalf("prepare_output result = %+v", prep)
+	}
+
+	for path, want := range map[string]sandbox.FileInfo{
+		sandbox.OutputRoot + "/out.txt":  {Type: sandbox.FileRegular, Size: int64(len(payload))},
+		sandbox.OutputRoot:               {Type: sandbox.FileDirectory},
+		sandbox.OutputRoot + "/link.txt": {Type: sandbox.FileSymlink},
+	} {
+		got, err := a.StatFile(t.Context(), inst.ID, path)
+		if err != nil || got.Type != want.Type || want.Type == sandbox.FileRegular && got.Size != want.Size {
+			t.Fatalf("stat %s = %+v, %v; want %+v", path, got, err, want)
+		}
+	}
+
+	body, err := a.OpenFile(t.Context(), inst.ID, sandbox.OutputRoot+"/out.txt")
+	if err != nil {
+		t.Fatalf("open_file: %v", err)
+	}
+
+	back, _ := io.ReadAll(body)
+	_ = body.Close()
+
+	if !bytes.Equal(back, payload) {
+		t.Fatalf("round trip = %q", back)
+	}
+
+	t.Logf("evidence: file_transfer round_trip_bytes=%d symlink_reported=true", len(back))
 
 	capped := run(t.Context(), "output_cap", sandbox.ExecSpec{
 		Tag: "smoke-cap", Command: "yes lambda-cap", Timeout: 20 * time.Second, MaxOutputBytes: 4096,
