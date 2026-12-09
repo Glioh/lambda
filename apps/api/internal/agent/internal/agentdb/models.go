@@ -48,3 +48,17 @@ type AgentStep struct {
 	RequestFingerprint []byte
 	CreatedAt          time.Time
 }
+
+type AgentToolExecution struct {
+	RunID          uuid.UUID
+	InvocationID   uuid.UUID
+	AttemptID      uuid.UUID
+	ProviderCallID string
+	ToolName       string
+	ToolVersion    string
+	ExecutionID    uuid.UUID
+	ArgumentDigest []byte
+	State          string
+	Result         []byte
+	CreatedAt      time.Time
+}

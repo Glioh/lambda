@@ -82,3 +82,26 @@ SELECT count(*)::int FROM agent_attempts WHERE run_id = sqlc.arg(run_id);
 SELECT coalesce(sum(CASE WHEN jsonb_typeof(result->'tool_calls') = 'array'
     THEN jsonb_array_length(result->'tool_calls') ELSE 0 END), 0)::int
 FROM agent_attempts WHERE run_id = sqlc.arg(run_id) AND result IS NOT NULL;
+
+-- name: CountAgentToolExecutions :one
+SELECT count(*)::int FROM agent_tool_executions WHERE run_id = sqlc.arg(run_id);
+
+-- name: CreateAgentToolExecution :execrows
+INSERT INTO agent_tool_executions (run_id, invocation_id, attempt_id, provider_call_id, tool_name,
+    tool_version, execution_id, argument_digest, state)
+VALUES (sqlc.arg(run_id), sqlc.arg(invocation_id), sqlc.arg(attempt_id), sqlc.arg(provider_call_id),
+    sqlc.arg(tool_name), sqlc.arg(tool_version), sqlc.arg(execution_id), sqlc.arg(argument_digest), 'reserved')
+ON CONFLICT DO NOTHING;
+
+-- name: GetAgentToolExecution :one
+SELECT * FROM agent_tool_executions
+WHERE run_id = sqlc.arg(run_id) AND invocation_id = sqlc.arg(invocation_id)
+  AND provider_call_id = sqlc.arg(provider_call_id) AND tool_name = sqlc.arg(tool_name)
+  AND tool_version = sqlc.arg(tool_version);
+
+-- name: CompleteAgentToolExecution :execrows
+UPDATE agent_tool_executions SET state = 'completed', result = sqlc.arg(result)
+WHERE run_id = sqlc.arg(run_id) AND invocation_id = sqlc.arg(invocation_id)
+  AND provider_call_id = sqlc.arg(provider_call_id) AND tool_name = sqlc.arg(tool_name)
+  AND tool_version = sqlc.arg(tool_version) AND argument_digest = sqlc.arg(argument_digest)
+  AND state = 'reserved';

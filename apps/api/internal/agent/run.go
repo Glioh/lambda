@@ -49,6 +49,10 @@ var (
 	ErrSuperseded = errors.New("agent run was superseded")
 	// ErrCommitUnconfirmed means the caller must read authoritative state before retrying.
 	ErrCommitUnconfirmed = errors.New("agent state commit outcome is unconfirmed")
+	// ErrToolInProgress means an identical logical call already has a durable reservation.
+	ErrToolInProgress = errors.New("agent tool execution outcome is unconfirmed")
+	// ErrToolBudgetExceeded limits actual backend admissions per run.
+	ErrToolBudgetExceeded = errors.New("agent tool execution budget exhausted")
 )
 
 type storedUsage struct {

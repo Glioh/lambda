@@ -73,6 +73,40 @@ func (q *Queries) CompleteAgentStart(ctx context.Context, arg CompleteAgentStart
 	return err
 }
 
+const completeAgentToolExecution = `-- name: CompleteAgentToolExecution :execrows
+UPDATE agent_tool_executions SET state = 'completed', result = $1
+WHERE run_id = $2 AND invocation_id = $3
+  AND provider_call_id = $4 AND tool_name = $5
+  AND tool_version = $6 AND argument_digest = $7
+  AND state = 'reserved'
+`
+
+type CompleteAgentToolExecutionParams struct {
+	Result         []byte
+	RunID          uuid.UUID
+	InvocationID   uuid.UUID
+	ProviderCallID string
+	ToolName       string
+	ToolVersion    string
+	ArgumentDigest []byte
+}
+
+func (q *Queries) CompleteAgentToolExecution(ctx context.Context, arg CompleteAgentToolExecutionParams) (int64, error) {
+	result, err := q.db.Exec(ctx, completeAgentToolExecution,
+		arg.Result,
+		arg.RunID,
+		arg.InvocationID,
+		arg.ProviderCallID,
+		arg.ToolName,
+		arg.ToolVersion,
+		arg.ArgumentDigest,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const countAgentAttempts = `-- name: CountAgentAttempts :one
 SELECT count(*)::int FROM agent_attempts WHERE run_id = $1
 `
@@ -92,6 +126,17 @@ FROM agent_attempts WHERE run_id = $1 AND result IS NOT NULL
 
 func (q *Queries) CountAgentToolCalls(ctx context.Context, runID uuid.UUID) (int32, error) {
 	row := q.db.QueryRow(ctx, countAgentToolCalls, runID)
+	var column_1 int32
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const countAgentToolExecutions = `-- name: CountAgentToolExecutions :one
+SELECT count(*)::int FROM agent_tool_executions WHERE run_id = $1
+`
+
+func (q *Queries) CountAgentToolExecutions(ctx context.Context, runID uuid.UUID) (int32, error) {
+	row := q.db.QueryRow(ctx, countAgentToolExecutions, runID)
 	var column_1 int32
 	err := row.Scan(&column_1)
 	return column_1, err
@@ -210,6 +255,42 @@ func (q *Queries) CreateAgentStep(ctx context.Context, arg CreateAgentStepParams
 		&i.CreatedAt,
 	)
 	return i, err
+}
+
+const createAgentToolExecution = `-- name: CreateAgentToolExecution :execrows
+INSERT INTO agent_tool_executions (run_id, invocation_id, attempt_id, provider_call_id, tool_name,
+    tool_version, execution_id, argument_digest, state)
+VALUES ($1, $2, $3, $4,
+    $5, $6, $7, $8, 'reserved')
+ON CONFLICT DO NOTHING
+`
+
+type CreateAgentToolExecutionParams struct {
+	RunID          uuid.UUID
+	InvocationID   uuid.UUID
+	AttemptID      uuid.UUID
+	ProviderCallID string
+	ToolName       string
+	ToolVersion    string
+	ExecutionID    uuid.UUID
+	ArgumentDigest []byte
+}
+
+func (q *Queries) CreateAgentToolExecution(ctx context.Context, arg CreateAgentToolExecutionParams) (int64, error) {
+	result, err := q.db.Exec(ctx, createAgentToolExecution,
+		arg.RunID,
+		arg.InvocationID,
+		arg.AttemptID,
+		arg.ProviderCallID,
+		arg.ToolName,
+		arg.ToolVersion,
+		arg.ExecutionID,
+		arg.ArgumentDigest,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const deleteExpiredAgentStartRequests = `-- name: DeleteExpiredAgentStartRequests :exec
@@ -420,6 +501,46 @@ func (q *Queries) GetAgentStepByNumber(ctx context.Context, arg GetAgentStepByNu
 		&i.StepNumber,
 		&i.InvocationID,
 		&i.RequestFingerprint,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const getAgentToolExecution = `-- name: GetAgentToolExecution :one
+SELECT run_id, invocation_id, attempt_id, provider_call_id, tool_name, tool_version, execution_id, argument_digest, state, result, created_at FROM agent_tool_executions
+WHERE run_id = $1 AND invocation_id = $2
+  AND provider_call_id = $3 AND tool_name = $4
+  AND tool_version = $5
+`
+
+type GetAgentToolExecutionParams struct {
+	RunID          uuid.UUID
+	InvocationID   uuid.UUID
+	ProviderCallID string
+	ToolName       string
+	ToolVersion    string
+}
+
+func (q *Queries) GetAgentToolExecution(ctx context.Context, arg GetAgentToolExecutionParams) (AgentToolExecution, error) {
+	row := q.db.QueryRow(ctx, getAgentToolExecution,
+		arg.RunID,
+		arg.InvocationID,
+		arg.ProviderCallID,
+		arg.ToolName,
+		arg.ToolVersion,
+	)
+	var i AgentToolExecution
+	err := row.Scan(
+		&i.RunID,
+		&i.InvocationID,
+		&i.AttemptID,
+		&i.ProviderCallID,
+		&i.ToolName,
+		&i.ToolVersion,
+		&i.ExecutionID,
+		&i.ArgumentDigest,
+		&i.State,
+		&i.Result,
 		&i.CreatedAt,
 	)
 	return i, err

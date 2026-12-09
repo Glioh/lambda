@@ -344,6 +344,210 @@ func TestDispatchToolRequiresExactCommittedCall(t *testing.T) {
 	}
 }
 
+//nolint:wsl_v5 // The end-to-end scenario keeps admission and replay evidence together.
+func TestDispatchToolAdmissionIsAtomicAndBounded(t *testing.T) {
+	f := newFixture(t)
+	u := f.newUser(t)
+	w := f.newChat(t, u)
+	run := startRun(t, f, u, w.ChatID, "dispatch-atomic-admission", "read")
+	other := agent.NewService(f.pool, f.chats)
+
+	type callIdentity struct {
+		invocation, attempt uuid.UUID
+		call                ai.ToolCall
+	}
+	identities := make([]callIdentity, 0, 5)
+	invocationID, attemptID := uuid.New(), uuid.New()
+	toolCalls := make([]ai.ToolCall, 0, 4)
+	for i := range 4 {
+		call := toolCall("provider-call-"+string(rune('a'+i)), "mock.v1.read", `{"key":"alpha"}`)
+		toolCalls = append(toolCalls, call)
+		identities = append(identities, callIdentity{invocationID, attemptID, call})
+	}
+	request := ai.InvocationRequest{
+		InvocationID: invocationID.String(), AttemptID: attemptID.String(),
+		Messages: []ai.InvocationMessage{{Role: ai.RoleUser, Content: "read"}},
+	}
+	completed := ai.InvocationResult{
+		InvocationID: invocationID.String(), AttemptID: attemptID.String(),
+		Stop: ai.StopToolCalls, Usage: ai.Usage{Certainty: ai.UsageFinal}, ToolCalls: toolCalls,
+	}
+	if _, err := f.runs.RecordAttempt(
+		t.Context(),
+		u,
+		run.ID,
+		invocationID,
+		attemptID,
+		1,
+		request,
+		completed,
+		nil,
+	); err != nil {
+		t.Fatal(err)
+	}
+	invocationID, attemptID = uuid.New(), uuid.New()
+	lastCall := toolCall("provider-call-e", "mock.v1.read", `{"key":"alpha"}`)
+	request = ai.InvocationRequest{
+		InvocationID: invocationID.String(), AttemptID: attemptID.String(),
+		Messages: []ai.InvocationMessage{{Role: ai.RoleUser, Content: "read"}},
+	}
+	completed = ai.InvocationResult{
+		InvocationID: invocationID.String(), AttemptID: attemptID.String(),
+		Stop: ai.StopToolCalls, Usage: ai.Usage{Certainty: ai.UsageFinal}, ToolCalls: []ai.ToolCall{lastCall},
+	}
+	if _, err := f.runs.RecordAttempt(
+		t.Context(),
+		u,
+		run.ID,
+		invocationID,
+		attemptID,
+		2,
+		request,
+		completed,
+		nil,
+	); err != nil {
+		t.Fatal(err)
+	}
+	identities = append(identities, callIdentity{invocationID, attemptID, lastCall})
+	first := identities[0]
+	type outcome struct {
+		result agent.ToolResult
+		err    error
+	}
+	start := make(chan struct{})
+	results := make(chan outcome, 2)
+	for _, service := range []*agent.Service{f.runs, other} {
+		go func(service *agent.Service) {
+			<-start
+			got, err := service.DispatchTool(t.Context(), u, run.ID, first.invocation, first.attempt, first.call)
+			results <- outcome{got, err}
+		}(service)
+	}
+	close(start)
+	a, b := <-results, <-results
+	if (a.err != nil && !errors.Is(a.err, agent.ErrToolInProgress)) ||
+		(b.err != nil && !errors.Is(b.err, agent.ErrToolInProgress)) ||
+		(a.err != nil && b.err != nil) ||
+		(a.err == nil && b.err == nil && a.result.ExecutionID != b.result.ExecutionID) {
+		t.Fatalf("concurrent dispatch results: a=%+v b=%+v", a, b)
+	}
+	var admitted int
+	if err := f.pool.QueryRow(t.Context(), `SELECT count(*) FROM agent_tool_executions WHERE run_id=$1`, run.ID).
+		Scan(&admitted); err != nil ||
+		admitted != 1 {
+		t.Fatalf("admitted=%d err=%v; want one reservation", admitted, err)
+	}
+
+	for _, identity := range identities[1:4] {
+		if _, err := f.runs.DispatchTool(
+			t.Context(),
+			u,
+			run.ID,
+			identity.invocation,
+			identity.attempt,
+			identity.call,
+		); err != nil {
+			t.Fatalf("admit within cap: %v", err)
+		}
+	}
+	var replays int
+	for _, identity := range identities[:4] {
+		if _, err := other.DispatchTool(
+			t.Context(),
+			u,
+			run.ID,
+			identity.invocation,
+			identity.attempt,
+			identity.call,
+		); err != nil {
+			t.Fatalf("replay at cap: %v", err)
+		}
+		replays++
+	}
+	if replays != 4 {
+		t.Fatalf("replays=%d", replays)
+	}
+	if _, err := f.runs.DispatchTool(
+		t.Context(),
+		u,
+		run.ID,
+		identities[4].invocation,
+		identities[4].attempt,
+		identities[4].call,
+	); !errors.Is(
+		err,
+		agent.ErrToolBudgetExceeded,
+	) {
+		t.Fatalf("fifth execution error=%v", err)
+	}
+}
+
+//nolint:wsl_v5 // Keep the three lifecycle denial variants in one integration scenario.
+func TestDispatchToolDeniesInactiveRunBeforeAdmission(t *testing.T) {
+	for _, mode := range []string{"cancelled", "superseded", "deleted"} {
+		t.Run(mode, func(t *testing.T) {
+			f := newFixture(t)
+			u := f.newUser(t)
+			w := f.newChat(t, u)
+			key := "dispatch-inactive-" + mode
+			run := startRun(t, f, u, w.ChatID, key, "read")
+			invocationID, attemptID := uuid.New(), uuid.New()
+			call := toolCall("provider-call", "mock.v1.read", `{"key":"alpha"}`)
+			request := ai.InvocationRequest{
+				InvocationID: invocationID.String(), AttemptID: attemptID.String(),
+				Messages: []ai.InvocationMessage{{Role: ai.RoleUser, Content: "read"}},
+			}
+			result := ai.InvocationResult{
+				InvocationID: invocationID.String(), AttemptID: attemptID.String(),
+				Stop: ai.StopToolCalls, Usage: ai.Usage{Certainty: ai.UsageFinal}, ToolCalls: []ai.ToolCall{call},
+			}
+			if _, err := f.runs.RecordAttempt(
+				t.Context(),
+				u,
+				run.ID,
+				invocationID,
+				attemptID,
+				1,
+				request,
+				result,
+				nil,
+			); err != nil {
+				t.Fatal(err)
+			}
+			switch mode {
+			case "cancelled":
+				if _, err := f.runs.Cancel(t.Context(), u, run.ID); err != nil {
+					t.Fatal(err)
+				}
+			case "superseded":
+				if _, _, err := f.runs.Start(
+					t.Context(),
+					u,
+					w.ChatID,
+					key+"-new",
+					"mock-v1",
+					startRequest(t, "new"),
+				); err != nil {
+					t.Fatal(err)
+				}
+			case "deleted":
+				if err := f.projects.Delete(t.Context(), u.ID, w.ID); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if _, err := f.runs.DispatchTool(t.Context(), u, run.ID, invocationID, attemptID, call); err == nil {
+				t.Fatal("inactive run dispatched")
+			}
+			var admissions int
+			if err := f.pool.QueryRow(t.Context(), `SELECT count(*) FROM agent_tool_executions WHERE run_id=$1`, run.ID).
+				Scan(&admissions); err == nil &&
+				admissions != 0 {
+				t.Fatalf("inactive run has %d admissions", admissions)
+			}
+		})
+	}
+}
+
 func TestDispatchAuditDoesNotLogArguments(t *testing.T) {
 	f := newFixture(t)
 	u := f.newUser(t)

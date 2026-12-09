@@ -26,6 +26,7 @@ const (
 	maxRunDuration      = time.Minute
 	maxEventPayload     = 128 << 10
 	maxToolResultBytes  = 32 << 10
+	maxToolExecutions   = 4
 	cleanupTimeout      = 3 * time.Second
 	mockToolName        = "mock.v1.read"
 	mockToolDescription = "Read one fixed, run-scoped mock resource."
@@ -481,7 +482,16 @@ func (s *Service) dispatchCalls(
 				return nil, &run, 0, getErr
 			}
 
-			run, finishErr := s.finish(runCtx, u, runID, "failed", "tool_error")
+			reason := "tool_error"
+			if errors.Is(err, context.DeadlineExceeded) {
+				reason = "tool_timeout"
+			}
+
+			if errors.Is(err, ErrToolBudgetExceeded) {
+				reason = "tool_admission_budget"
+			}
+
+			run, finishErr := s.finish(runCtx, u, runID, "failed", reason)
 
 			return nil, &run, 0, finishErr
 		}
@@ -675,7 +685,11 @@ func (s *Service) claimExecution(ctx context.Context, userID uuid.UUID, expected
 	return n == 1, nil
 }
 
-func dispatchMock(scope runScope, call ai.ToolCall) (json.RawMessage, error) {
+//nolint:wsl_v5 // Keep the backend's input guards adjacent.
+func dispatchMock(ctx context.Context, scope runScope, call ai.ToolCall) (json.RawMessage, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	if scope.userID == uuid.Nil || scope.chatID == uuid.Nil || scope.runID == uuid.Nil ||
 		scope.configVersion != "mock-v1" ||
 		call.Name != mockToolName ||
@@ -774,8 +788,49 @@ func (s *Service) dispatchTrusted(
 		return MockResource{}, "", "", ErrInvalidRequest
 	}
 
-	encoded, err := dispatchMock(scope, call)
-	if err != nil || len(encoded) > tool.MaxOutputBytes {
+	executionBytes, _ := json.Marshal(struct {
+		RunID       uuid.UUID `json:"run_id"`
+		Invocation  uuid.UUID `json:"invocation_id"`
+		ProviderID  string    `json:"provider_call_id"`
+		Tool        string    `json:"tool"`
+		ToolVersion string    `json:"tool_version"`
+	}{scope.runID, invocationID, call.ID, call.Name, tool.Version})
+	executionHash := sha256.Sum256(executionBytes)
+	executionID := uuid.UUID(executionHash[:16])
+	digestBytes, _ := hex.DecodeString(argumentDigest)
+
+	reservation, replay, err := s.reserveToolExecution(
+		ctx,
+		scope,
+		invocationID,
+		attemptID,
+		call,
+		tool,
+		executionID,
+		digestBytes,
+	)
+	if err != nil {
+		return MockResource{}, "", "", err
+	}
+
+	if replay {
+		value, err := validateMockOutput(scope, reservation)
+		if err != nil {
+			return MockResource{}, "", "", ErrInvalidRequest
+		}
+
+		return value, executionID.String(), argumentDigest, nil
+	}
+
+	toolCtx, cancel := context.WithTimeout(ctx, time.Duration(tool.TimeoutMillis)*time.Millisecond)
+	defer cancel()
+
+	encoded, err := dispatchMock(toolCtx, scope, call)
+	if err != nil {
+		return MockResource{}, "", "", err
+	}
+
+	if len(encoded) > tool.MaxOutputBytes {
 		return MockResource{}, "", "", ErrInvalidRequest
 	}
 
@@ -784,19 +839,154 @@ func (s *Service) dispatchTrusted(
 		return MockResource{}, "", "", ErrInvalidRequest
 	}
 
-	if err := s.checkExecutable(ctx, scope.userID, scope); err != nil {
+	if err := s.completeToolExecution(ctx, scope, invocationID, call, tool, digestBytes, encoded); err != nil {
 		return MockResource{}, "", "", err
 	}
 
-	executionBytes, _ := json.Marshal(struct {
-		RunID       uuid.UUID `json:"run_id"`
-		Invocation  uuid.UUID `json:"invocation_id"`
-		ProviderID  string    `json:"provider_call_id"`
-		ToolVersion string    `json:"tool_version"`
-	}{scope.runID, invocationID, call.ID, tool.Version})
-	executionID := sha256.Sum256(executionBytes)
+	return value, executionID.String(), argumentDigest, nil
+}
 
-	return value, hex.EncodeToString(executionID[:]), argumentDigest, nil
+// reserveToolExecution commits admission before backend work. A committed reservation without
+// a result is intentionally never reclaimed: the backend's outcome may be unknown.
+//
+//nolint:wsl_v5 // Reservation steps stay in the order used to establish atomic admission.
+func (s *Service) reserveToolExecution(
+	ctx context.Context, scope runScope, invocationID, attemptID uuid.UUID,
+	call ai.ToolCall, tool toolDescriptor, executionID uuid.UUID, digest []byte,
+) (json.RawMessage, bool, error) {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return nil, false, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	current, err := s.chats.LockAgentPublicationTx(ctx, tx, scope.userID, scope.chatID)
+	if err != nil {
+		return nil, false, err
+	}
+	q := s.q.WithTx(tx)
+	run, err := q.GetAgentRunForUpdate(ctx, agentdb.GetAgentRunForUpdateParams{ID: scope.runID, UserID: scope.userID})
+	if err != nil {
+		return nil, false, runLookupError(err)
+	}
+	if err := executableRun(run, current, scope); err != nil {
+		return nil, false, err
+	}
+	id := toolExecutionKey(scope, invocationID, call, tool)
+	inserted, err := q.CreateAgentToolExecution(ctx, agentdb.CreateAgentToolExecutionParams{
+		RunID: id.runID, InvocationID: id.invocationID, AttemptID: attemptID,
+		ProviderCallID: id.providerCallID, ToolName: id.toolName, ToolVersion: id.toolVersion,
+		ExecutionID: executionID, ArgumentDigest: digest,
+	})
+	if err != nil {
+		return nil, false, err
+	}
+	if inserted == 0 {
+		record, err := q.GetAgentToolExecution(ctx, id.params())
+		if err != nil {
+			return nil, false, err
+		}
+		if record.AttemptID != attemptID || record.ExecutionID != executionID ||
+			!bytes.Equal(record.ArgumentDigest, digest) {
+			return nil, false, ErrIdentityMismatch
+		}
+		if err := tx.Commit(ctx); err != nil {
+			return nil, false, fmt.Errorf("read tool execution commit: %w", err)
+		}
+		if record.State == "completed" {
+			return record.Result, true, nil
+		}
+		return nil, false, ErrToolInProgress
+	}
+	count, err := q.CountAgentToolExecutions(ctx, scope.runID)
+	if err != nil {
+		return nil, false, err
+	}
+	if count > maxToolExecutions {
+		return nil, false, ErrToolBudgetExceeded
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, false, fmt.Errorf("tool admission commit: %w", err)
+	}
+	return nil, false, nil
+}
+
+//nolint:wsl_v5 // Result commit follows the same authorization lock order as admission.
+func (s *Service) completeToolExecution(
+	ctx context.Context, scope runScope, invocationID uuid.UUID, call ai.ToolCall,
+	tool toolDescriptor, digest, result []byte,
+) error {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	current, err := s.chats.LockAgentPublicationTx(ctx, tx, scope.userID, scope.chatID)
+	if err != nil {
+		return err
+	}
+	q := s.q.WithTx(tx)
+	run, err := q.GetAgentRunForUpdate(ctx, agentdb.GetAgentRunForUpdateParams{ID: scope.runID, UserID: scope.userID})
+	if err != nil {
+		return runLookupError(err)
+	}
+	if err := executableRun(run, current, scope); err != nil {
+		return err
+	}
+	id := toolExecutionKey(scope, invocationID, call, tool)
+	resultJSON, err := json.Marshal(json.RawMessage(result))
+	if err != nil || len(resultJSON) > maxToolResultBytes {
+		return ErrInvalidRequest
+	}
+	n, err := q.CompleteAgentToolExecution(ctx, agentdb.CompleteAgentToolExecutionParams{
+		RunID: id.runID, InvocationID: id.invocationID, ProviderCallID: id.providerCallID,
+		ToolName: id.toolName, ToolVersion: id.toolVersion, ArgumentDigest: digest, Result: resultJSON,
+	})
+	if err != nil {
+		return err
+	}
+	if n != 1 {
+		return ErrCommitUnconfirmed
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("tool result commit: %w", err)
+	}
+	return nil
+}
+
+type toolExecutionIdentity struct {
+	runID, invocationID                   uuid.UUID
+	providerCallID, toolName, toolVersion string
+}
+
+func toolExecutionKey(
+	scope runScope,
+	invocationID uuid.UUID,
+	call ai.ToolCall,
+	tool toolDescriptor,
+) toolExecutionIdentity {
+	return toolExecutionIdentity{scope.runID, invocationID, call.ID, call.Name, tool.Version}
+}
+
+func (id toolExecutionIdentity) params() agentdb.GetAgentToolExecutionParams {
+	return agentdb.GetAgentToolExecutionParams{
+		RunID:          id.runID,
+		InvocationID:   id.invocationID,
+		ProviderCallID: id.providerCallID,
+		ToolName:       id.toolName,
+		ToolVersion:    id.toolVersion,
+	}
+}
+
+//nolint:wsl_v5 // These checks are ordered authorization fences.
+func executableRun(run agentdb.AgentRun, current uuid.UUID, scope runScope) error {
+	if run.Status != "running" {
+		return ErrRunTerminal
+	}
+	if current != scope.generationID || run.GenerationID != scope.generationID || run.UserID != scope.userID ||
+		run.ProjectWorkspaceID != scope.workspaceID || run.ChatID != scope.chatID || run.ConfigVersion != scope.configVersion {
+		return ErrSuperseded
+	}
+	return nil
 }
 
 // MockResource is the only output contract currently enabled for dispatch.
