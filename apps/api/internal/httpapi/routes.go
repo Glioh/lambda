@@ -150,6 +150,34 @@ func (s *Server) Routes() (http.Handler, huma.API) {
 		s.completeChat,
 	)
 
+	huma.Register(api, s.protected(api, huma.Operation{
+		OperationID: "startAgentRun", Method: http.MethodPost, Path: "/api/agent-runs",
+		Summary: "Start an internal deterministic mock agent run", Tags: []string{"agent"},
+		DefaultStatus: http.StatusCreated, Errors: []int{400, 404, 409, 422},
+	}), s.startAgent)
+	huma.Register(api, s.protected(api, huma.Operation{
+		OperationID: "getAgentRun", Method: http.MethodGet, Path: "/api/agent-runs/{runId}",
+		Summary: "Get an owned agent run state", Tags: []string{"agent"}, Errors: []int{404},
+	}), s.getAgent)
+	huma.Register(api, s.protected(api, huma.Operation{
+		OperationID: "cancelAgentRun", Method: http.MethodPost, Path: "/api/agent-runs/{runId}/cancel",
+		Summary: "Cancel an owned agent run", Tags: []string{"agent"}, Errors: []int{404},
+	}), s.cancelAgent)
+	huma.Register(api, s.protected(api, huma.Operation{
+		OperationID: "executeAgentRun",
+		Method:      http.MethodPost,
+		Path:        "/api/agent-runs/{runId}/events",
+		Summary:     "Execute an agent run while streaming its terminal outcome",
+		Tags:        []string{"agent"},
+		Responses: map[string]*huma.Response{
+			"200": {
+				Description: "Versioned agent run SSE events",
+				Content:     map[string]*huma.MediaType{"text/event-stream": {Schema: &huma.Schema{Type: "string"}}},
+			},
+		},
+		Errors: []int{400, 401, 404, 409, 422, 503},
+	}), s.executeAgent)
+
 	s.attachmentRoutes(api)
 
 	return mux, api

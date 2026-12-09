@@ -49,7 +49,7 @@ export default defineConfig(
 				exclude: [
 					{ type: "contentType", pattern: /^text\/event-stream$/ },
 					// Kubb's SSE filter misses response-only content types in this version.
-					{ type: "operationId", pattern: /^completeChat$/ },
+					{ type: "operationId", pattern: /^(completeChat|executeAgentRun)$/ },
 				],
 				hooks: false,
 				output: {

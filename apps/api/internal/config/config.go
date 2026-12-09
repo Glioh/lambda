@@ -12,18 +12,19 @@ import (
 
 // Config is the API process's runtime configuration. Build it with Load.
 type Config struct {
-	R2             R2
-	TitleModel     string
-	ChatTimeout    time.Duration
-	VisionTimeout  time.Duration
-	OpenAIKey      string
-	OpenAIBaseURL  string
-	ChatModel      string
-	Address        string
-	LogLevel       slog.Level
-	DatabaseURL    string
-	WorkOSClientID string
-	WorkOSAPIKey   string
+	R2                    R2
+	TitleModel            string
+	ChatTimeout           time.Duration
+	VisionTimeout         time.Duration
+	OpenAIKey             string
+	OpenAIBaseURL         string
+	ChatModel             string
+	Address               string
+	LogLevel              slog.Level
+	DatabaseURL           string
+	WorkOSClientID        string
+	WorkOSAPIKey          string
+	AgentEngineeringUsers []string
 }
 
 // Load reads the configuration from getenv (os.Getenv in production) and validates it.
@@ -112,16 +113,31 @@ func Load(getenv func(string) string) (Config, error) {
 		return Config{}, err
 	}
 
+	agentEngineeringUsers := engineeringUsers(getenv("AGENT_ENGINEERING_USERS"))
+
 	return Config{
 		R2:         r2,
 		TitleModel: titleModel, ChatTimeout: timeout, VisionTimeout: visionTimeout,
 		OpenAIKey: getenv("OPENAI_API_KEY"), OpenAIBaseURL: baseURL, ChatModel: model,
-		Address:        net.JoinHostPort(host, port),
-		LogLevel:       level,
-		DatabaseURL:    databaseURL,
-		WorkOSClientID: workosClientID,
-		WorkOSAPIKey:   workosAPIKey,
+		Address:               net.JoinHostPort(host, port),
+		LogLevel:              level,
+		DatabaseURL:           databaseURL,
+		WorkOSClientID:        workosClientID,
+		WorkOSAPIKey:          workosAPIKey,
+		AgentEngineeringUsers: agentEngineeringUsers,
 	}, nil
+}
+
+func engineeringUsers(value string) []string {
+	var users []string
+
+	for id := range strings.SplitSeq(value, ",") {
+		if id = strings.TrimSpace(id); id != "" {
+			users = append(users, id)
+		}
+	}
+
+	return users
 }
 
 func duration(getenv func(string) string, name string, fallback int) (time.Duration, error) {

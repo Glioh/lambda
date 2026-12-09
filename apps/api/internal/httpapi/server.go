@@ -8,6 +8,8 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/Glioh/lambda/apps/api/internal/agent"
+	"github.com/Glioh/lambda/apps/api/internal/ai"
 	"github.com/Glioh/lambda/apps/api/internal/attachment"
 	"github.com/Glioh/lambda/apps/api/internal/chat"
 	"github.com/Glioh/lambda/apps/api/internal/project"
@@ -18,39 +20,52 @@ import (
 // Dependencies are the services handlers call. Serving requests needs all of them;
 // exporting the OpenAPI document needs none.
 type Dependencies struct {
-	Attachments   *attachment.Service
-	Authenticator Authenticator
-	Users         *user.Service
-	Usage         *usage.Service
-	Projects      *project.Service
-	Chats         *chat.Service
-	Completions   *chat.Completion
-	Logger        *slog.Logger
+	Attachments           *attachment.Service
+	Authenticator         Authenticator
+	Users                 *user.Service
+	Usage                 *usage.Service
+	Projects              *project.Service
+	Chats                 *chat.Service
+	AgentRuns             *agent.Service
+	AgentEngineeringUsers []string
+	Completions           *chat.Completion
+	Logger                *slog.Logger
 }
 
 // Server holds the dependencies handlers use; handlers are methods on it.
 type Server struct {
-	attachments   *attachment.Service
-	authenticator Authenticator
-	users         *user.Service
-	usage         *usage.Service
-	projects      *project.Service
-	chats         *chat.Service
-	completions   *chat.Completion
-	logger        *slog.Logger
+	attachments           *attachment.Service
+	authenticator         Authenticator
+	users                 *user.Service
+	usage                 *usage.Service
+	projects              *project.Service
+	chats                 *chat.Service
+	agentRuns             *agent.Service
+	agentEngineeringUsers map[string]struct{}
+	agentModel            func(string) ai.InvocationModel
+	completions           *chat.Completion
+	logger                *slog.Logger
 }
 
 // NewServer constructs the HTTP transport.
 func NewServer(deps Dependencies) *Server {
+	engineeringUsers := make(map[string]struct{}, len(deps.AgentEngineeringUsers))
+	for _, id := range deps.AgentEngineeringUsers {
+		engineeringUsers[id] = struct{}{}
+	}
+
 	return &Server{
-		attachments:   deps.Attachments,
-		authenticator: deps.Authenticator,
-		users:         deps.Users,
-		usage:         deps.Usage,
-		projects:      deps.Projects,
-		chats:         deps.Chats,
-		completions:   deps.Completions,
-		logger:        deps.Logger,
+		attachments:           deps.Attachments,
+		authenticator:         deps.Authenticator,
+		users:                 deps.Users,
+		usage:                 deps.Usage,
+		projects:              deps.Projects,
+		chats:                 deps.Chats,
+		agentRuns:             deps.AgentRuns,
+		agentEngineeringUsers: engineeringUsers,
+		agentModel:            func(scenario string) ai.InvocationModel { return scriptedAgentModel{scenario: scenario} },
+		completions:           deps.Completions,
+		logger:                deps.Logger,
 	}
 }
 
@@ -68,6 +83,7 @@ func Serve(
 
 	srv := &http.Server{
 		Handler:           handler,
+		BaseContext:       func(net.Listener) context.Context { return ctx },
 		ReadHeaderTimeout: 5 * time.Second,
 		IdleTimeout:       60 * time.Second,
 		ErrorLog:          slog.NewLogLogger(logger.Handler(), slog.LevelError),

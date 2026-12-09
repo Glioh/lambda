@@ -45,7 +45,6 @@ func (s *Service) Execute(
 	runID uuid.UUID,
 	requestKey string,
 	request []byte,
-	_ bool,
 	model ai.InvocationModel,
 ) (Run, error) {
 	if u.ID == uuid.Nil || runID == uuid.Nil || model == nil || !validKey(requestKey) || len(request) > maxResultBytes {
@@ -483,19 +482,35 @@ func decodeTask(request []byte) (string, error) {
 		return "", ErrInvalidRequest
 	}
 
-	var task string
+	var (
+		task     string
+		scenario string
+	)
 
 	seenTask := false
+	seenScenario := false
 
 	for decoder.More() {
 		field, err := decoder.Token()
-		if err != nil || field != "task" || seenTask {
+		if err != nil {
 			return "", ErrInvalidRequest
 		}
 
-		seenTask = true
+		switch field {
+		case "task":
+			if seenTask || decoder.Decode(&task) != nil {
+				return "", ErrInvalidRequest
+			}
 
-		if err := decoder.Decode(&task); err != nil {
+			seenTask = true
+		case "scenario":
+			if seenScenario || decoder.Decode(&scenario) != nil ||
+				(scenario != "zero" && scenario != "one" && scenario != "batch") {
+				return "", ErrInvalidRequest
+			}
+
+			seenScenario = true
+		default:
 			return "", ErrInvalidRequest
 		}
 	}

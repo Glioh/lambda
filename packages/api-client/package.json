@@ -8,7 +8,8 @@
 		"./client": "./src/client.ts",
 		"./query": "./src/generated/query/index.ts",
 		"./types": "./src/generated/types/index.ts",
-		"./stream": "./src/chat-stream.ts"
+		"./stream": "./src/chat-stream.ts",
+		"./agent-stream": "./src/agent-stream.ts"
 	},
 	"scripts": {
 		"generate": "kubb generate --config ./kubb.config.ts && npx --no-install prettier --config ../../.prettierrc src/generated --write",

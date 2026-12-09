@@ -112,6 +112,12 @@ each accepts 1–600000 milliseconds. Apply migration 00009 before serving compl
 The Go completion endpoint requires a paid pending generation from start/send/edit/retry.
 The web streams from this Chat-scoped Go endpoint.
 
+### Internal agent engineering API
+
+Set `AGENT_ENGINEERING_USERS` to a comma-separated allowlist of WorkOS user IDs to enable
+the authenticated deterministic mock agent endpoints for those users. An empty value keeps
+agent routes disabled. The endpoints use only the fixed in-process mock model and tools.
+
 ### R2 Attachments (Go API)
 
 Put `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_BUCKET_NAME`
