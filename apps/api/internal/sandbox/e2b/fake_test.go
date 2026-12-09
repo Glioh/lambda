@@ -17,8 +17,8 @@ import (
 )
 
 const (
-	testAPIKey = "e2b_test_api_key_CANARY"
-	testToken  = "envd_test_token_CANARY"
+	canaryAPI  = "e2b_test_api_key_CANARY"
+	canaryEnvd = "envd_test_token_CANARY"
 )
 
 // fakeEnvd is an envd built from the generated Connect handlers. script drives Start.
@@ -134,7 +134,7 @@ func (c *fakeControl) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	handler := c.handler
 	c.mu.Unlock()
 
-	if r.Header.Get("X-API-Key") != testAPIKey {
+	if r.Header.Get("X-API-Key") != canaryAPI {
 		http.Error(w, "bad key", http.StatusUnauthorized)
 
 		return
@@ -150,6 +150,7 @@ func (c *fakeControl) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case r.Method == http.MethodPost && r.URL.Path == "/v2/sandboxes":
 		var req map[string]any
+
 		_ = json.Unmarshal(body, &req)
 
 		if c.live == nil {
@@ -160,7 +161,7 @@ func (c *fakeControl) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 		w.WriteHeader(http.StatusCreated)
 		_ = json.NewEncoder(w).Encode(map[string]any{
-			"sandboxID": "sbx_test1", "templateID": req["templateID"], "envdAccessToken": testToken,
+			"sandboxID": "sbx_test1", "templateID": req["templateID"], "envdAccessToken": canaryEnvd,
 			"envdVersion": "0.12.1", "cpuCount": 2, "memoryMB": 512,
 		})
 	case r.Method == http.MethodDelete && strings.HasPrefix(r.URL.Path, "/sandboxes/"):
@@ -216,7 +217,7 @@ func newHarness(t *testing.T) *harness {
 	client := func() *http.Client { return &http.Client{Transport: &http.Transport{DisableKeepAlives: true}} }
 
 	adapter, err := New(Options{
-		APIKey: testAPIKey, APIBaseURL: controlServer.URL, HTTPClient: client(), EnvdHTTPClient: client(),
+		APIKey: canaryAPI, APIBaseURL: controlServer.URL, HTTPClient: client(), EnvdHTTPClient: client(),
 		EnvdURL:       func(string, string) string { return envdServer.URL },
 		MaxFrameBytes: 64 << 10,
 	})

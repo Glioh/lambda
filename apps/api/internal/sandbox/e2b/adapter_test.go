@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
@@ -14,10 +15,6 @@ import (
 	"github.com/Glioh/lambda/apps/api/internal/sandbox"
 	"github.com/Glioh/lambda/apps/api/internal/sandbox/e2b/internal/envd/process"
 )
-
-type scriptFn = func(
-	ctx context.Context, req *process.StartRequest, send func(*process.ProcessEvent) error, killed <-chan struct{},
-) error
 
 func (h *harness) create(t *testing.T) sandbox.Instance {
 	t.Helper()
@@ -35,11 +32,21 @@ func (h *harness) create(t *testing.T) sandbox.Instance {
 }
 
 func spec(command string) sandbox.ExecSpec {
-	return sandbox.ExecSpec{Tag: "tag-" + strings.ReplaceAll(command, " ", "-"), Command: command, Timeout: 5 * time.Second, MaxOutputBytes: 1024}
+	return sandbox.ExecSpec{
+		Tag:            "tag-" + strings.ReplaceAll(command, " ", "-"),
+		Command:        command,
+		Timeout:        5 * time.Second,
+		MaxOutputBytes: 1024,
+	}
 }
 
 // blockUntilKilled models a long-running process: it ends only when signalled or abandoned.
-func blockUntilKilled(ctx context.Context, _ *process.StartRequest, _ func(*process.ProcessEvent) error, killed <-chan struct{}) error {
+func blockUntilKilled(
+	ctx context.Context,
+	_ *process.StartRequest,
+	_ func(*process.ProcessEvent) error,
+	killed <-chan struct{},
+) error {
 	select {
 	case <-killed:
 	case <-ctx.Done():
@@ -122,7 +129,7 @@ func TestCreateFailureClassification(t *testing.T) {
 	} {
 		h := newHarness(t)
 		h.control.handler = func(w http.ResponseWriter, _ *http.Request, _ []byte) bool {
-			http.Error(w, "vendor says "+testToken+" "+testAPIKey, tt.status)
+			http.Error(w, "vendor says "+canaryEnvd+" "+canaryAPI, tt.status)
 
 			return true
 		}
@@ -134,7 +141,7 @@ func TestCreateFailureClassification(t *testing.T) {
 			t.Fatalf("status %d: error = %#v", tt.status, err)
 		}
 
-		if strings.Contains(err.Error(), testToken) || strings.Contains(err.Error(), testAPIKey) {
+		if strings.Contains(err.Error(), canaryEnvd) || strings.Contains(err.Error(), canaryAPI) {
 			t.Fatalf("error leaked a secret: %v", err)
 		}
 	}
@@ -148,7 +155,8 @@ func TestCreateRejectsWrongTemplateAndDestroysIt(t *testing.T) {
 		}
 
 		w.WriteHeader(http.StatusCreated)
-		_ = json.NewEncoder(w).Encode(map[string]any{"sandboxID": "sbx_bad", "templateID": "other", "envdAccessToken": testToken})
+		_ = json.NewEncoder(w).
+			Encode(map[string]any{"sandboxID": "sbx_bad", "templateID": "other", "envdAccessToken": canaryEnvd})
 
 		return true
 	}
@@ -213,7 +221,7 @@ func TestExecCompletesWithOutputAndAuthHeaders(t *testing.T) {
 		t.Fatalf("result = %+v streamed %q", res, streamed.String())
 	}
 
-	if got := h.envd.headers[0]; got.Get("X-Access-Token") != testToken || got.Get("E2b-Sandbox-Id") != "sbx_test1" ||
+	if got := h.envd.headers[0]; got.Get("X-Access-Token") != canaryEnvd || got.Get("E2b-Sandbox-Id") != "sbx_test1" ||
 		got.Get("E2b-Sandbox-Port") != "49983" || got.Get("X-API-Key") != "" {
 		t.Fatalf("envd headers = %v: the access token must be sent and the API key must not", got)
 	}
@@ -264,7 +272,11 @@ func TestExecOutputCapStopsAndKillsWithoutSilentTruncation(t *testing.T) {
 	}
 
 	if res.Outcome != sandbox.OutcomeTooLarge || len(res.Stdout)+len(res.Stderr) != 250 {
-		t.Fatalf("outcome %s with %d bytes kept, want too_large with exactly the 250-byte cap", res.Outcome, len(res.Stdout))
+		t.Fatalf(
+			"outcome %s with %d bytes kept, want too_large with exactly the 250-byte cap",
+			res.Outcome,
+			len(res.Stdout),
+		)
 	}
 
 	if !slices.Contains(h.envd.signalList(), s.Tag+":SIGNAL_SIGKILL") {
@@ -373,13 +385,18 @@ func TestDestroyOutcomesAndTokenDiscard(t *testing.T) {
 		t.Fatalf("destroy of a missing sandbox (404) is success: %v", err)
 	}
 
-	if _, err := h.adapter.Exec(t.Context(), inst.ID, spec("after")); err == nil || !strings.Contains(err.Error(), "no_credential") {
+	if _, err := h.adapter.Exec(
+		t.Context(),
+		inst.ID,
+		spec("after"),
+	); err == nil ||
+		!strings.Contains(err.Error(), "no_credential") {
 		t.Fatalf("exec after destroy must fail without a token; err = %v", err)
 	}
 
 	h.control.handler = func(w http.ResponseWriter, r *http.Request, _ []byte) bool {
 		if r.Method == http.MethodDelete {
-			http.Error(w, testToken, http.StatusInternalServerError)
+			http.Error(w, canaryEnvd, http.StatusInternalServerError)
 
 			return true
 		}
@@ -392,7 +409,7 @@ func TestDestroyOutcomesAndTokenDiscard(t *testing.T) {
 		t.Fatal("a failed destroy must be reported")
 	}
 
-	if strings.Contains(err.Error(), testToken) {
+	if strings.Contains(err.Error(), canaryEnvd) {
 		t.Fatalf("destroy error leaked the response body: %v", err)
 	}
 }
@@ -420,10 +437,13 @@ func TestInspectReportsRestrictedProfile(t *testing.T) {
 	} {
 		h := newHarness(t)
 		h.control.handler = func(w http.ResponseWriter, _ *http.Request, _ []byte) bool {
-			d := map[string]any{"sandboxID": "sbx_test1", "state": "running", "endAt": "2026-12-09T12:00:00Z", "metadata": map[string]string{"lambda_run_id": "run-1"}}
-			for k, v := range tt.detail {
-				d[k] = v
+			d := map[string]any{
+				"sandboxID": "sbx_test1",
+				"state":     "running",
+				"endAt":     "2026-12-09T12:00:00Z",
+				"metadata":  map[string]string{"lambda_run_id": "run-1"},
 			}
+			maps.Copy(d, tt.detail)
 
 			_ = json.NewEncoder(w).Encode(d)
 
@@ -458,13 +478,13 @@ func TestSecretsNeverAppearInErrors(t *testing.T) {
 	inst := h.create(t)
 
 	h.control.handler = func(w http.ResponseWriter, _ *http.Request, _ []byte) bool {
-		http.Error(w, testAPIKey+testToken, http.StatusBadGateway)
+		http.Error(w, canaryAPI+canaryEnvd, http.StatusBadGateway)
 
 		return true
 	}
 
 	h.envd.script = func(context.Context, *process.StartRequest, func(*process.ProcessEvent) error, <-chan struct{}) error {
-		return errors.New("server says " + testToken + testAPIKey)
+		return errors.New("server says " + canaryEnvd + canaryAPI)
 	}
 
 	_, execErr := h.adapter.Exec(t.Context(), inst.ID, spec("fail"))
@@ -478,7 +498,7 @@ func TestSecretsNeverAppearInErrors(t *testing.T) {
 			t.Fatal("expected a failure")
 		}
 
-		for _, secret := range []string{testAPIKey, testToken, "CANARY"} {
+		for _, secret := range []string{canaryAPI, canaryEnvd, "CANARY"} {
 			if strings.Contains(err.Error(), secret) {
 				t.Fatalf("error leaked %q: %v", secret, err)
 			}

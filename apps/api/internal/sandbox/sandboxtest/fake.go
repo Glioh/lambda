@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"sync"
 	"time"
 
@@ -69,11 +70,7 @@ func (f *Fake) Create(_ context.Context, spec sandbox.CreateSpec) (sandbox.Insta
 
 	f.seq++
 	id := fmt.Sprintf("fake-%d", f.seq)
-	tags := make(map[string]string, len(spec.Tags))
-
-	for k, v := range spec.Tags {
-		tags[k] = v
-	}
+	tags := maps.Clone(spec.Tags)
 
 	f.boxes[id] = &box{tags: tags, spec: spec, expires: time.Now().Add(spec.Timeout)}
 

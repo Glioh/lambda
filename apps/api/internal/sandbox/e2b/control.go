@@ -12,11 +12,14 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -161,8 +164,6 @@ type createResponse struct {
 	EnvdVersion string  `json:"envdVersion"`
 }
 
-func ptr[T any](v T) *T { return &v }
-
 // Create implements sandbox.Provider with the accepted restricted profile (ADR 0015): deny-all
 // egress, no public inbound traffic, kill on timeout, no pause or auto-resume, no environment
 // variables.
@@ -175,7 +176,7 @@ func (a *Adapter) Create(ctx context.Context, spec sandbox.CreateSpec) (sandbox.
 	body := createRequest{
 		TemplateID: spec.TemplateID, Timeout: timeout, CPUCount: spec.CPUCount, MemoryMB: spec.MemoryMB,
 		Network: networkConfig{
-			AllowPublicTraffic: ptr(false), ExposeLocalhostPorts: ptr(false), DenyOut: []string{"0.0.0.0/0"},
+			AllowPublicTraffic: new(false), ExposeLocalhostPorts: new(false), DenyOut: []string{"0.0.0.0/0"},
 		},
 		Metadata: spec.Tags,
 	}
@@ -186,7 +187,17 @@ func (a *Adapter) Create(ctx context.Context, spec sandbox.CreateSpec) (sandbox.
 	}
 
 	var out createResponse
-	if err := a.do(ctx, "create", http.MethodPost, "/v2/sandboxes", nil, header, body, http.StatusCreated, &out); err != nil {
+	if err := a.do(
+		ctx,
+		"create",
+		http.MethodPost,
+		"/v2/sandboxes",
+		nil,
+		header,
+		body,
+		http.StatusCreated,
+		&out,
+	); err != nil {
 		return sandbox.Instance{}, createError(err)
 	}
 
@@ -196,7 +207,7 @@ func (a *Adapter) Create(ctx context.Context, spec sandbox.CreateSpec) (sandbox.
 
 	if out.Token == "" || out.TemplateID != spec.TemplateID {
 		// The sandbox exists but is unusable or not the pinned template: never keep it.
-		a.discard(out.SandboxID)
+		a.discard(ctx, out.SandboxID)
 
 		return sandbox.Instance{}, &sandbox.ProviderError{Op: "create", Class: "profile_mismatch"}
 	}
@@ -219,7 +230,7 @@ func (a *Adapter) Create(ctx context.Context, spec sandbox.CreateSpec) (sandbox.
 // createError marks only explicit client refusals as definite: a 5xx or 409/422 idempotency
 // outcome may have created a sandbox.
 func createError(err error) error {
-	if pe, ok := err.(*sandbox.ProviderError); ok {
+	if pe, ok := errors.AsType[*sandbox.ProviderError](err); ok {
 		switch pe.Status {
 		case http.StatusBadRequest, http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound,
 			http.StatusTooManyRequests:
@@ -231,8 +242,8 @@ func createError(err error) error {
 }
 
 // discard best-effort destroys a sandbox that must not be used, bounded and detached.
-func (a *Adapter) discard(id string) {
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+func (a *Adapter) discard(ctx context.Context, id string) {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 	defer cancel()
 
 	_ = a.Destroy(ctx, id)
@@ -272,13 +283,7 @@ func (d detailResponse) info() sandbox.Info {
 }
 
 func contains(list []string, v string) bool {
-	for _, s := range list {
-		if s == v {
-			return true
-		}
-	}
-
-	return false
+	return slices.Contains(list, v)
 }
 
 // Inspect implements sandbox.Provider.
@@ -307,7 +312,8 @@ func (a *Adapter) Destroy(ctx context.Context, id string) error {
 	}
 
 	err := a.do(ctx, "destroy", http.MethodDelete, "/sandboxes/"+id, nil, nil, nil, http.StatusNoContent, nil)
-	if pe, ok := err.(*sandbox.ProviderError); ok && pe.Status == http.StatusNotFound {
+
+	if pe, ok := errors.AsType[*sandbox.ProviderError](err); ok && pe.Status == http.StatusNotFound {
 		return nil
 	}
 
@@ -408,9 +414,7 @@ func (a *Adapter) doHeader(
 		return nil, &sandbox.ProviderError{Op: op, Class: "internal"}
 	}
 
-	for k, v := range extra {
-		req.Header[k] = v
-	}
+	maps.Copy(req.Header, extra)
 
 	req.Header.Set("X-API-Key", a.apiKey)
 

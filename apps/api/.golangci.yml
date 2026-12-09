@@ -193,6 +193,28 @@ linters:
             - pkg: github.com/aws/aws-sdk-go-v2
               desc: AWS SDK imports belong in internal/storage/s3.
 
+        connect-client:
+          files:
+            - "$all"
+            - "!**/internal/sandbox/e2b/**"
+          deny:
+            - pkg: connectrpc.com/connect
+              desc: The E2B Connect client belongs in internal/sandbox/e2b.
+            - pkg: github.com/Glioh/lambda/apps/api/internal/sandbox/e2b/internal
+              desc: Generated envd code is private to internal/sandbox/e2b.
+
+        sandbox-domain:
+          files:
+            - "**/internal/sandbox/*.go"
+            - "!**/*_test.go"
+          deny:
+            - pkg: github.com/Glioh/lambda/apps/api/internal/sandbox/e2b
+              desc: The sandbox owner depends on the Provider interface, never on a vendor adapter.
+            - pkg: github.com/Glioh/lambda/apps/api/internal/agent
+              desc: agent depends on sandbox, not the reverse.
+            - pkg: github.com/Glioh/lambda/apps/api/internal/httpapi
+              desc: Application domains must not depend on HTTP transport.
+
         workos-sdk:
           files:
             - "$all"

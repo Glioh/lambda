@@ -93,8 +93,8 @@ func (a *Adapter) Exec(ctx context.Context, id string, spec sandbox.ExecSpec) (s
 
 	stream, streamErr := client.Start(execCtx, connect.NewRequest(&process.StartRequest{
 		Process: &process.ProcessConfig{Cmd: "/bin/bash", Args: []string{"-l", "-c", spec.Command}},
-		Tag:     ptr(spec.Tag),
-		Stdin:   ptr(false),
+		Tag:     new(spec.Tag),
+		Stdin:   new(false),
 	}))
 	if streamErr == nil {
 		defer func() { _ = stream.Close() }()
@@ -133,12 +133,12 @@ func (a *Adapter) Exec(ctx context.Context, id string, spec sandbox.ExecSpec) (s
 		return res, nil
 	default:
 		// The stream broke or ended without an exit event: the process state is unknown.
-		res.KillFailed = a.kill(id, spec.Tag) != nil
+		res.KillFailed = a.kill(ctx, id, spec.Tag) != nil
 
 		return res, execError(errors.Join(streamErr, errNoEnd))
 	}
 
-	res.KillFailed = a.kill(id, spec.Tag) != nil
+	res.KillFailed = a.kill(ctx, id, spec.Tag) != nil
 
 	return res, nil
 }
@@ -175,8 +175,8 @@ func (*Adapter) accept(res *sandbox.ExecResult, data *process.ProcessEvent_DataE
 }
 
 // kill sends SIGKILL to the exec's tag on a context that survives cancellation.
-func (a *Adapter) kill(id, tag string) error {
-	ctx, cancel := context.WithTimeout(context.Background(), killTimeout)
+func (a *Adapter) kill(ctx context.Context, id, tag string) error {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), killTimeout)
 	defer cancel()
 
 	return a.Signal(ctx, id, tag, sandbox.SignalKill)

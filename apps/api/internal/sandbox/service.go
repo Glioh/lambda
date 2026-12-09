@@ -557,7 +557,16 @@ func (s *Service) destroy(ctx context.Context, runID uuid.UUID, rs *runState) er
 	if err != nil {
 		class := ErrorClass(err)
 		s.markPending(ctx, row, class)
-		s.logger.ErrorContext(ctx, "sandbox destroy failed", "run_id", runID, "allocation_id", row.ID, "error_class", class)
+		s.logger.ErrorContext(
+			ctx,
+			"sandbox destroy failed",
+			"run_id",
+			runID,
+			"allocation_id",
+			row.ID,
+			"error_class",
+			class,
+		)
 
 		return fmt.Errorf("%w: %s", ErrDestroyFailed, class)
 	}

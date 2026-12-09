@@ -28,7 +28,9 @@ type E2B struct {
 func (e E2B) Enabled() bool { return e.APIKey != "" && e.TemplateID != "" }
 
 // GoString and String keep the key out of accidental %v / %#v output of a Config.
-func (e E2B) String() string   { return fmt.Sprintf("E2B{enabled:%t}", e.Enabled()) }
+func (e E2B) String() string { return fmt.Sprintf("E2B{enabled:%t}", e.Enabled()) }
+
+// GoString mirrors String for %#v.
 func (e E2B) GoString() string { return e.String() }
 
 // LoadE2B reads E2B_API_KEY, E2B_TEMPLATE_ID, E2B_ENV (default "development") and the optional
