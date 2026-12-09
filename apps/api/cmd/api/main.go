@@ -11,6 +11,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/Glioh/lambda/apps/api/internal/agent"
 	"github.com/Glioh/lambda/apps/api/internal/ai/openai"
 	"github.com/Glioh/lambda/apps/api/internal/attachment"
 	"github.com/Glioh/lambda/apps/api/internal/auth/workos"
@@ -76,14 +77,17 @@ func run(logger *slog.Logger, level *slog.LevelVar) error {
 
 	projects := project.NewService(pool, attachments)
 	chats := chat.NewService(pool, projects, credits, attachments)
+	agentRuns := agent.NewService(pool, chats)
 	model := openai.NewModel(http.DefaultClient, cfg.OpenAIKey, cfg.OpenAIBaseURL, cfg.ChatModel)
 	server := httpapi.NewServer(httpapi.Dependencies{
-		Attachments:   attachments,
-		Authenticator: verifier,
-		Users:         user.NewService(pool, directory, logger),
-		Usage:         credits,
-		Projects:      projects,
-		Chats:         chats,
+		Attachments:           attachments,
+		Authenticator:         verifier,
+		Users:                 user.NewService(pool, directory, logger),
+		Usage:                 credits,
+		Projects:              projects,
+		Chats:                 chats,
+		AgentRuns:             agentRuns,
+		AgentEngineeringUsers: cfg.AgentEngineeringUsers,
 		Completions: chat.NewCompletion(
 			chats,
 			model,

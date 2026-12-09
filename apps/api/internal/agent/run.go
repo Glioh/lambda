@@ -79,6 +79,7 @@ type Run struct {
 	GenerationID       uuid.UUID
 	ConfigVersion      string
 	Status             string
+	ExecutionClaimed   bool
 	TerminalResult     json.RawMessage
 	PublicationID      uuid.NullUUID
 }
@@ -627,6 +628,36 @@ func (s *Service) Get(ctx context.Context, u user.User, runID uuid.UUID) (Run, e
 	return fromDB(r), nil
 }
 
+// ValidateExecution rejects a mismatched run/key/request before an HTTP stream commits headers.
+func (s *Service) ValidateExecution(
+	ctx context.Context,
+	u user.User,
+	runID uuid.UUID,
+	key string,
+	request []byte,
+) (Run, error) {
+	if !validKey(key) || len(request) > maxResultBytes {
+		return Run{}, ErrInvalidRequest
+	}
+
+	run, err := s.Get(ctx, u, runID)
+	if err != nil {
+		return Run{}, err
+	}
+
+	start, err := s.q.GetAgentStart(ctx, agentdb.GetAgentStartParams{UserID: u.ID, RequestKey: key})
+	if err != nil {
+		return Run{}, runLookupError(err)
+	}
+
+	fingerprint := startFingerprint(run.ChatID, run.ConfigVersion, request)
+	if !start.RunID.Valid || start.RunID.UUID != runID || !bytes.Equal(start.Fingerprint, fingerprint[:]) {
+		return Run{}, ErrInvalidRequest
+	}
+
+	return run, nil
+}
+
 func validKey(key string) bool {
 	if len(key) < 1 || len(key) > 255 {
 		return false
@@ -731,6 +762,7 @@ func fromDB(r agentdb.AgentRun) Run {
 	return Run{
 		ID: r.ID, UserID: r.UserID, ProjectWorkspaceID: r.ProjectWorkspaceID, ChatID: r.ChatID,
 		GenerationID: r.GenerationID, ConfigVersion: r.ConfigVersion, Status: r.Status,
-		TerminalResult: r.TerminalResult, PublicationID: r.PublicationID,
+		ExecutionClaimed: r.ExecutionClaimed,
+		TerminalResult:   r.TerminalResult, PublicationID: r.PublicationID,
 	}
 }

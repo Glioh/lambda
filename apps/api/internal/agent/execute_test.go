@@ -148,7 +148,7 @@ func execute(
 	model ai.InvocationModel,
 ) (agent.Run, error) {
 	t.Helper()
-	return f.runs.Execute(t.Context(), u, run.ID, key, startRequest(t, prompt), false, model)
+	return f.runs.Execute(t.Context(), u, run.ID, key, startRequest(t, prompt), model)
 }
 
 func TestExecuteZeroAndOneCall(t *testing.T) {
@@ -460,7 +460,6 @@ CREATE TRIGGER fail_agent_attempt BEFORE INSERT ON agent_attempts FOR EACH ROW E
 			run.ID,
 			"execute-owner",
 			startRequest(t, "read"),
-			false,
 			model,
 		); !errors.Is(err, agent.ErrRunNotFound) ||
 			model.calls != 0 {
@@ -481,12 +480,12 @@ func TestExecuteCancellationAndReplay(t *testing.T) {
 		steps:   []func(ai.InvocationRequest) ai.InvocationResult{result(ai.StopFinal, "should not publish")},
 		before:  func(ai.InvocationRequest) { cancel() },
 	}
-	got, err := f.runs.Execute(ctx, u, run.ID, "execute-cancel", startRequest(t, "cancel"), false, model)
+	got, err := f.runs.Execute(ctx, u, run.ID, "execute-cancel", startRequest(t, "cancel"), model)
 	if err != nil || got.Status != "cancelled" || model.calls != 1 {
 		t.Fatalf("run=%+v calls=%d err=%v", got, model.calls, err)
 	}
 
-	replay, err := f.runs.Execute(t.Context(), u, run.ID, "execute-cancel", startRequest(t, "cancel"), true, model)
+	replay, err := f.runs.Execute(t.Context(), u, run.ID, "execute-cancel", startRequest(t, "cancel"), model)
 	if err != nil || replay.Status != "cancelled" || model.calls != 1 {
 		t.Fatalf("replay=%+v calls=%d err=%v", replay, model.calls, err)
 	}
@@ -497,7 +496,6 @@ func TestExecuteCancellationAndReplay(t *testing.T) {
 		run.ID,
 		"execute-cancel",
 		startRequest(t, "different task"),
-		false,
 		model,
 	); !errors.Is(err, agent.ErrInvalidRequest) ||
 		model.calls != 1 {
@@ -521,7 +519,7 @@ func TestExecuteStartReplayDoesNotInvoke(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 
-	got, err := f.runs.Execute(ctx, u, replayed.ID, key, startRequest(t, prompt), isReplay, model)
+	got, err := f.runs.Execute(ctx, u, replayed.ID, key, startRequest(t, prompt), model)
 	if err != nil || got.Status != "running" || model.calls != 0 {
 		t.Fatalf("run=%+v calls=%d err=%v", got, model.calls, err)
 	}
@@ -539,7 +537,7 @@ func TestExecuteMalformedStartedTaskIsTerminal(t *testing.T) {
 	}
 
 	model := &scriptedModel{testing: t}
-	got, err := f.runs.Execute(t.Context(), u, run.ID, "execute-invalid-task", request, false, model)
+	got, err := f.runs.Execute(t.Context(), u, run.ID, "execute-invalid-task", request, model)
 	if err != nil || got.Status != "failed" || model.calls != 0 {
 		t.Fatalf("run=%+v calls=%d err=%v", got, model.calls, err)
 	}
@@ -563,7 +561,6 @@ func TestExecuteDeletedRunDoesNotReachInference(t *testing.T) {
 		run.ID,
 		key,
 		startRequest(t, prompt),
-		false,
 		model,
 	); !errors.Is(err, agent.ErrRunNotFound) ||
 		model.calls != 0 {
@@ -588,7 +585,7 @@ func TestExecuteCleanupWithClosedDatabaseReturns(t *testing.T) {
 	}
 
 	started := time.Now()
-	_, err := f.runs.Execute(ctx, u, run.ID, key, startRequest(t, prompt), false, model)
+	_, err := f.runs.Execute(ctx, u, run.ID, key, startRequest(t, prompt), model)
 	if err == nil || time.Since(started) > time.Second {
 		t.Fatalf("cleanup err=%v elapsed=%s", err, time.Since(started))
 	}
@@ -617,7 +614,7 @@ func TestExecuteClaimAcrossServicesAndAfterFirstAttempt(t *testing.T) {
 	done := make(chan outcome, 1)
 
 	go func() {
-		got, err := f.runs.Execute(t.Context(), u, run.ID, key, startRequest(t, prompt), false, model)
+		got, err := f.runs.Execute(t.Context(), u, run.ID, key, startRequest(t, prompt), model)
 		done <- outcome{got, err}
 	}()
 
@@ -648,7 +645,7 @@ func TestExecuteClaimAcrossServicesAndAfterFirstAttempt(t *testing.T) {
 		t.Fatal("first model call did not start")
 	}
 
-	duplicate, err := other.Execute(t.Context(), u, run.ID, key, startRequest(t, prompt), false, model)
+	duplicate, err := other.Execute(t.Context(), u, run.ID, key, startRequest(t, prompt), model)
 	if err != nil || duplicate.Status != "running" || model.calls.Load() != 1 {
 		t.Fatalf("duplicate=%+v calls=%d err=%v", duplicate, model.calls.Load(), err)
 	}
@@ -662,7 +659,7 @@ func TestExecuteClaimAcrossServicesAndAfterFirstAttempt(t *testing.T) {
 		t.Fatal("second model call did not start after attempt persistence")
 	}
 
-	duplicate, err = other.Execute(t.Context(), u, run.ID, key, startRequest(t, prompt), false, model)
+	duplicate, err = other.Execute(t.Context(), u, run.ID, key, startRequest(t, prompt), model)
 	if err != nil || duplicate.Status != "running" || model.calls.Load() != 2 {
 		t.Fatalf("after-attempt duplicate=%+v calls=%d err=%v", duplicate, model.calls.Load(), err)
 	}
@@ -684,7 +681,7 @@ func TestExecuteClaimAcrossServicesAndAfterFirstAttempt(t *testing.T) {
 		t.Fatalf("model calls=%d, want two", model.calls.Load())
 	}
 
-	duplicate, err = other.Execute(t.Context(), u, run.ID, key, startRequest(t, prompt), false, model)
+	duplicate, err = other.Execute(t.Context(), u, run.ID, key, startRequest(t, prompt), model)
 	if err != nil || duplicate.Status != "succeeded" || model.calls.Load() != 2 {
 		t.Fatalf("post-attempt duplicate=%+v calls=%d err=%v", duplicate, model.calls.Load(), err)
 	}
@@ -706,7 +703,7 @@ func TestCancelStopsOwnedModelBeforeDispatch(t *testing.T) {
 	done := make(chan execution, 1)
 
 	go func() {
-		result, err := f.runs.Execute(t.Context(), u, run.ID, key, startRequest(t, prompt), false, model)
+		result, err := f.runs.Execute(t.Context(), u, run.ID, key, startRequest(t, prompt), model)
 		done <- execution{run: result, err: err}
 	}()
 
@@ -744,7 +741,7 @@ func TestExecuteDeadlineIsPersisted(t *testing.T) {
 	defer cancel()
 
 	model := &deadlineModel{}
-	got, err := f.runs.Execute(ctx, u, run.ID, key, startRequest(t, "wait"), false, model)
+	got, err := f.runs.Execute(ctx, u, run.ID, key, startRequest(t, "wait"), model)
 	if err != nil || got.Status != "failed" || model.calls != 1 {
 		t.Fatalf("run=%+v calls=%d err=%v", got, model.calls, err)
 	}
