@@ -924,3 +924,25 @@ func TestSelectedInputsRespectRunCapsAndReplay(t *testing.T) {
 		t.Fatalf("second distinct input exceeded count cap: %v", err)
 	}
 }
+
+type failedClose struct{ io.Reader }
+
+func (failedClose) Close() error { return errors.New("transfer cleanup unconfirmed") }
+
+func TestPublishRejectsTransferCloseFailure(t *testing.T) {
+	f := newFixture(t, artifact.Limits{})
+	run := f.newRun(t, f.newUser(t))
+	box := f.boxID(t, run)
+	f.fake.SeedDir(box, sandbox.OutputRoot)
+	f.fake.Seed(box, sandbox.OutputRoot+"/a.txt", []byte("data"))
+	f.fake.Stream = func(_, _ string, data []byte) io.Reader {
+		return failedClose{bytes.NewReader(data)}
+	}
+
+	result := f.publishOne(t, run, artifact.Output{Path: "a.txt"})
+	if result.Committed || result.Reason != artifact.ReasonReadFailed {
+		t.Fatalf("failed stream close was published: %+v", result)
+	}
+
+	assertNoReadable(t, f, 0, "")
+}

@@ -220,6 +220,57 @@ func TestTwoSweepersNeverHandleTheSameRow(t *testing.T) {
 	}
 }
 
+func TestRemoteCleanupReleasesLocalOwnership(t *testing.T) {
+	for _, method := range []string{"sweep", "release", "missing allocation"} {
+		t.Run(method, func(t *testing.T) {
+			f := newFixture(t)
+			_, run := f.newRun(t)
+			if _, err := f.svc.Exec(t.Context(), run.ID, exec("x")); err != nil {
+				t.Fatal(err)
+			}
+
+			f.expire(t, run.ID)
+
+			other, err := sandbox.NewService(f.pool, f.fake, sandbox.Config{
+				TemplateID: "tmpl_pinned", ConfigVersion: "e2b-restricted-v1", Env: "test",
+			}, slog.New(slog.DiscardHandler))
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if res, err := other.SweepOnce(t.Context()); err != nil || res.Destroyed != 1 {
+				t.Fatalf("remote cleanup: %+v, %v", res, err)
+			}
+
+			switch method {
+			case "sweep":
+				f.sweep(t)
+			case "missing allocation":
+				if _, err := f.pool.Exec(
+					t.Context(),
+					`DELETE FROM sandbox_allocations WHERE run_id=$1`,
+					run.ID,
+				); err != nil {
+					t.Fatal(err)
+				}
+
+				fallthrough
+			case "release":
+				if err := f.svc.ReleaseRun(t.Context(), run.ID); err != nil {
+					t.Fatal(err)
+				}
+			}
+
+			// With no locally owned sandboxes left, shutdown needs no database work.
+			f.pool.Close()
+
+			if err := f.svc.Shutdown(t.Context()); err != nil {
+				t.Fatalf("shutdown revisited an allocation already cleaned by another instance: %v", err)
+			}
+		})
+	}
+}
+
 func TestSweeperDestroysOrphansByTagAndKeepsLiveAllocations(t *testing.T) {
 	f := newFixture(t)
 	_, live := f.newRun(t)

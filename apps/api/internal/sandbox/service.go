@@ -671,6 +671,8 @@ func (s *Service) destroyWithin(
 
 	row, err := s.q.GetSandboxAllocationForRun(ctx, runID)
 	if errors.Is(err, pgx.ErrNoRows) {
+		s.forgetOwned(runID)
+
 		return nil
 	}
 
@@ -687,6 +689,8 @@ func (s *Service) destroyWithin(
 func (s *Service) teardown(ctx context.Context, row sandboxdb.SandboxAllocation, reason string) error {
 	switch row.State {
 	case "destroyed", "create_failed":
+		s.forgetOwned(row.RunID)
+
 		return nil
 	}
 
@@ -726,11 +730,15 @@ func (s *Service) teardown(ctx context.Context, row sandboxdb.SandboxAllocation,
 		return fmt.Errorf("%w: record", ErrDestroyFailed)
 	}
 
-	s.mu.Lock()
-	delete(s.owned, row.RunID)
-	s.mu.Unlock()
+	s.forgetOwned(row.RunID)
 
 	return nil
+}
+
+func (s *Service) forgetOwned(runID uuid.UUID) {
+	s.mu.Lock()
+	delete(s.owned, runID)
+	s.mu.Unlock()
 }
 
 func fromRow(r sandboxdb.SandboxAllocation) Allocation {

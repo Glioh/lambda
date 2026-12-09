@@ -13,6 +13,7 @@ import (
 
 	"github.com/Glioh/lambda/apps/api/internal/agent"
 	"github.com/Glioh/lambda/apps/api/internal/ai/openai"
+	"github.com/Glioh/lambda/apps/api/internal/artifact"
 	"github.com/Glioh/lambda/apps/api/internal/attachment"
 	"github.com/Glioh/lambda/apps/api/internal/auth/workos"
 	"github.com/Glioh/lambda/apps/api/internal/chat"
@@ -22,6 +23,7 @@ import (
 	"github.com/Glioh/lambda/apps/api/internal/project"
 	"github.com/Glioh/lambda/apps/api/internal/sandbox"
 	"github.com/Glioh/lambda/apps/api/internal/sandbox/e2b"
+	"github.com/Glioh/lambda/apps/api/internal/storage"
 	"github.com/Glioh/lambda/apps/api/internal/storage/s3"
 	"github.com/Glioh/lambda/apps/api/internal/usage"
 	"github.com/Glioh/lambda/apps/api/internal/user"
@@ -64,10 +66,13 @@ func run(logger *slog.Logger, level *slog.LevelVar) error {
 	directory := workos.NewDirectory(cfg.WorkOSAPIKey, workos.BaseURL)
 	credits := usage.NewService(pool)
 
-	var attachments *attachment.Service
+	var (
+		attachments *attachment.Service
+		objects     storage.Store
+	)
 
 	if cfg.R2.AccountID != "" {
-		objects := s3.New(
+		objects = s3.New(
 			&http.Client{Timeout: 30 * time.Second},
 			"https://"+cfg.R2.AccountID+".r2.cloudflarestorage.com",
 			cfg.R2.Bucket,
@@ -154,6 +159,20 @@ func run(logger *slog.Logger, level *slog.LevelVar) error {
 				logger.Error("sandbox shutdown left cleanup pending", "error_class", sandbox.ErrorClass(err))
 			}
 		}()
+	}
+
+	if sandboxes != nil && objects != nil {
+		artifacts, err := artifact.NewService(pool, sandboxes, attachments, objects, artifact.Limits{}, logger)
+		if err != nil {
+			return err
+		}
+
+		sweepCtx, stopSweep := context.WithCancel(ctx)
+
+		sweepDone := make(chan struct{})
+		go func() { defer close(sweepDone); artifacts.RunSweep(sweepCtx) }()
+
+		defer func() { stopSweep(); <-sweepDone }()
 	}
 
 	handler, _ := server.Routes()

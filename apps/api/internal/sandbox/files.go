@@ -7,6 +7,8 @@ import (
 	"io"
 	"path"
 	"strings"
+	"sync"
+	"time"
 	"unicode/utf8"
 
 	"github.com/google/uuid"
@@ -144,8 +146,19 @@ func (s *Service) WriteInput(ctx context.Context, runID uuid.UUID, rel string, d
 		return "", err
 	}
 
+	if !time.Now().Before(alloc.ExpiresAt) {
+		return "", s.expired(ctx, runID, rs)
+	}
+
+	ctx, cancel := context.WithDeadline(ctx, minTime(alloc.ExpiresAt, time.Now().Add(30*time.Second)))
+	defer cancel()
+
 	if err := fp.WriteFile(ctx, alloc.ProviderSandboxID, abs, data); err != nil {
-		return "", fmt.Errorf("sandbox input write failed: %w", err)
+		return "", s.fileError(ctx, runID, rs, err)
+	}
+
+	if err := ctx.Err(); err != nil {
+		return "", s.fileError(ctx, runID, rs, err)
 	}
 
 	return abs, nil
@@ -172,27 +185,102 @@ func (s *Service) OpenOutput(ctx context.Context, runID uuid.UUID, rel string) (
 	}
 
 	rs := s.acquireState(runID)
-	defer s.releaseState(runID, rs)
+
+	opened := false
+	defer func() {
+		if !opened {
+			s.releaseState(runID, rs)
+		}
+	}()
 
 	alloc, err := s.acquire(ctx, runID, rs)
 	if err != nil {
 		return OutputFile{}, err
 	}
 
+	if !time.Now().Before(alloc.ExpiresAt) {
+		return OutputFile{}, s.expired(ctx, runID, rs)
+	}
+
+	ctx, cancel := context.WithDeadline(ctx, minTime(alloc.ExpiresAt, time.Now().Add(30*time.Second)))
+
+	defer func() {
+		if !opened {
+			cancel()
+		}
+	}()
+
 	id := alloc.ProviderSandboxID
 
 	// Stat the root, each parent and the file: a symlinked parent would redirect the read.
 	size, err := s.vetPath(ctx, fp, id, rel)
 	if err != nil {
-		return OutputFile{}, err
+		return OutputFile{}, s.fileError(ctx, runID, rs, err)
 	}
 
 	body, err := fp.OpenFile(ctx, id, abs)
 	if err != nil {
-		return OutputFile{}, fmt.Errorf("sandbox output read failed: %w", err)
+		return OutputFile{}, s.fileError(ctx, runID, rs, err)
 	}
 
-	return OutputFile{Size: size, Body: body}, nil
+	opened = true
+
+	return OutputFile{Size: size, Body: &outputBody{ReadCloser: body, readError: ctx.Err, finish: func() error {
+		defer cancel()
+		defer s.releaseState(runID, rs)
+
+		if err := ctx.Err(); err != nil {
+			return s.fileError(ctx, runID, rs, err)
+		}
+
+		return nil
+	}}}, nil
+}
+
+type outputBody struct {
+	io.ReadCloser
+	once      sync.Once
+	finish    func() error
+	readError func() error
+	err       error
+}
+
+func (b *outputBody) Read(p []byte) (int, error) {
+	if err := b.readError(); err != nil {
+		return 0, err
+	}
+
+	n, err := b.ReadCloser.Read(p)
+	if ctxErr := b.readError(); ctxErr != nil {
+		return n, ctxErr
+	}
+
+	return n, err
+}
+
+func (b *outputBody) Close() error {
+	b.once.Do(func() { b.err = errors.Join(b.ReadCloser.Close(), b.finish()) })
+	return b.err
+}
+
+func minTime(a, b time.Time) time.Time {
+	if a.Before(b) {
+		return a
+	}
+
+	return b
+}
+
+func (s *Service) fileError(ctx context.Context, runID uuid.UUID, rs *runState, err error) error {
+	if ctx.Err() != nil {
+		return errors.Join(ctx.Err(), s.destroy(ctx, runID, rs, EndCommandFailed))
+	}
+
+	if ErrorClass(err) == "no_credential" {
+		return errors.Join(ErrSandboxLost, s.destroy(ctx, runID, rs, EndNoCredential))
+	}
+
+	return err
 }
 
 // vetPath requires the output root and every parent of rel to be a directory and rel itself to

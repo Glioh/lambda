@@ -110,7 +110,12 @@ func (f *FilesFake) OpenFile(_ context.Context, id, path string) (io.ReadCloser,
 	}
 
 	if f.Stream != nil {
-		return io.NopCloser(f.Stream(id, path, e.data)), nil
+		stream := f.Stream(id, path, e.data)
+		if body, ok := stream.(io.ReadCloser); ok {
+			return body, nil
+		}
+
+		return io.NopCloser(stream), nil
 	}
 
 	return io.NopCloser(bytes.NewReader(e.data)), nil

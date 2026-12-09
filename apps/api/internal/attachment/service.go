@@ -363,5 +363,9 @@ func (s *Service) ChatFile(ctx context.Context, userID, chatID, id uuid.UUID) (F
 		return File{}, ErrInvalid
 	}
 
+	if _, _, err := validate(data, a.MimeType, int(a.ByteSize)); err != nil {
+		return File{}, ErrInvalid
+	}
+
 	return File{ID: a.ID, MimeType: a.MimeType, Data: data}, nil
 }

@@ -320,8 +320,12 @@ func (s *Service) readBounded(
 	ctx context.Context,
 	scope artifactdb.GetArtifactRunScopeRow,
 	file sandbox.OutputFile,
-) ([]byte, string) {
-	defer func() { _ = file.Body.Close() }()
+) (data []byte, reason string) {
+	defer func() {
+		if err := file.Body.Close(); err != nil {
+			data, reason = nil, ReasonReadFailed
+		}
+	}()
 
 	limit := s.limits.MaxFileBytes
 	if file.Size > limit {

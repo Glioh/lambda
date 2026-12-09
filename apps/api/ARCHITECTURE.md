@@ -302,9 +302,9 @@ lifecycle must stay unchanged. Artifacts are run-generated, host-pulled, multi-t
 with a different lifecycle (pending/committed/incomplete) and different authorization (persisted
 run state). `artifact` depends on `sandbox` (file transfer), `attachment` (read one authorized
 image) and `storage`; none of them import it. `attachment` gained one additive read,
-`ChatFile`. Nothing wires `artifact` into `cmd/api` or an HTTP route yet: the first consumer
-(a model-facing tool or the UI) adds the wiring, route and generated contract; retrieval is
-service-level (`Get`, `List`, `Read`) and owner-only.
+`ChatFile`. `cmd/api` owns the artifact cleanup loop when R2 and E2B are enabled.
+Retrieval is service-level (`Get`, `List`, `Read`) and owner-only; the first HTTP consumer
+adds its route and generated contract.
 
 - **Sandbox side** (`sandbox/files.go`, optional `FileProvider` on the provider, E2B in
   `e2b/files.go` over envd `/files` and the filesystem `Stat` Connect call). Fixed roots
@@ -353,20 +353,20 @@ service-level (`Get`, `List`, `Read`) and owner-only.
    `storage/`, `auth/` or `config/`.
 6. No existing owner fits: justify a new cohesive package and update this file first.
 
-| Package      | Owns                                                                                                                                                                                  | Does not own                                                                       |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `httpapi`    | Routes, request decoding, HTTP validation, status/errors, response serialization, SSE protocol, transport middleware                                                                  | Product decisions, accounting, provider execution                                  |
-| `chat`       | Chat and Message lifecycle, edit/retry/branch, completion policy, Chat context, title generation, Chat authorization and orchestration                                                | Byte storage, independent file lifecycle, provider protocol                        |
-| `project`    | Project Workspace lifecycle, name and title finalization, settings, project authorization and project rules                                                                           | Internal Chat operations                                                           |
-| `attachment` | Upload/finalization, file metadata, file validation, ownership, retrieval authorization, retention, cleanup, attachment association invariants                                        | Chat history policy, physical storage protocol                                     |
-| `usage`      | Credits, reservations, settlement, idempotent accounting                                                                                                                              | HTTP abuse prevention, provider wire-format decoding                               |
-| `agent`      | Mock-only run lifecycle, canonical run identity, invocation/attempt records and outcomes                                                                                              | Chat authorization/history/publication, Credits, artifacts, provider protocols     |
-| `sandbox`    | Lambda `Provider` interface for disposable run-scoped sandboxes, durable allocation records, run-owned lazy lifecycle, exec/output/concurrency caps, teardown, confined file transfer | Model-facing tools, artifact policy and records, sweeper (AH3.3), vendor protocols |
-| `artifact`   | Run-owned input copy authorization, output validation (caps, checksum, type, archives), artifact rows and R2 objects, owner-only retrieval, artifact sweep                            | Sandbox lifecycle, Attachment upload/validation, provider protocols, Chat history  |
-| `user`       | Canonical Lambda User identity and account lifecycle                                                                                                                                  | External session verification                                                      |
-| `auth`       | External identity verification, session/token mechanics, authenticated principal                                                                                                      | Resource-specific authorization, account business policy                           |
-| `ai`         | Provider invocation, routing, streaming normalization, model capabilities, provider usage metadata                                                                                    | Chat history mutation, Credit accounting policy                                    |
-| `storage`    | Object storage and byte-level operations                                                                                                                                              | Attachment product policy, ownership, file limits                                  |
+| Package      | Owns                                                                                                                                                                                  | Does not own                                                                      |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `httpapi`    | Routes, request decoding, HTTP validation, status/errors, response serialization, SSE protocol, transport middleware                                                                  | Product decisions, accounting, provider execution                                 |
+| `chat`       | Chat and Message lifecycle, edit/retry/branch, completion policy, Chat context, title generation, Chat authorization and orchestration                                                | Byte storage, independent file lifecycle, provider protocol                       |
+| `project`    | Project Workspace lifecycle, name and title finalization, settings, project authorization and project rules                                                                           | Internal Chat operations                                                          |
+| `attachment` | Upload/finalization, file metadata, file validation, ownership, retrieval authorization, retention, cleanup, attachment association invariants                                        | Chat history policy, physical storage protocol                                    |
+| `usage`      | Credits, reservations, settlement, idempotent accounting                                                                                                                              | HTTP abuse prevention, provider wire-format decoding                              |
+| `agent`      | Mock-only run lifecycle, canonical run identity, invocation/attempt records and outcomes                                                                                              | Chat authorization/history/publication, Credits, artifacts, provider protocols    |
+| `sandbox`    | Lambda `Provider` interface for disposable run-scoped sandboxes, durable allocation records, run-owned lazy lifecycle, exec/output/concurrency caps, teardown, confined file transfer | Model-facing tools, artifact policy and records, vendor protocols                 |
+| `artifact`   | Run-owned input copy authorization, output validation (caps, checksum, type, archives), artifact rows and R2 objects, owner-only retrieval, artifact sweep                            | Sandbox lifecycle, Attachment upload/validation, provider protocols, Chat history |
+| `user`       | Canonical Lambda User identity and account lifecycle                                                                                                                                  | External session verification                                                     |
+| `auth`       | External identity verification, session/token mechanics, authenticated principal                                                                                                      | Resource-specific authorization, account business policy                          |
+| `ai`         | Provider invocation, routing, streaming normalization, model capabilities, provider usage metadata                                                                                    | Chat history mutation, Credit accounting policy                                   |
+| `storage`    | Object storage and byte-level operations                                                                                                                                              | Attachment product policy, ownership, file limits                                 |
 
 A table, foreign key, route prefix or endpoint is not a package boundary. Attachments are a
 separate domain because they have an independent lifecycle (upload, validation, storage,

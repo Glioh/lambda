@@ -197,10 +197,47 @@ func (s *Service) SweepOnce(ctx context.Context) (SweepResult, error) {
 		return res, ctx.Err()
 	}
 
+	if err := s.pruneOwned(ctx); err != nil {
+		return res, fmt.Errorf("reconcile local sandbox ownership: %w", err)
+	}
+
 	orphans, destroyed, err := s.sweepOrphans(ctx)
 	res.Orphans, res.OrphansDestroyed = orphans, destroyed
 
 	return res, err
+}
+
+// Another API instance can finish cleanup or a Chat deletion can remove the allocation.
+func (s *Service) pruneOwned(ctx context.Context) error {
+	s.mu.Lock()
+
+	runs := make([]uuid.UUID, 0, len(s.owned))
+	for runID := range s.owned {
+		runs = append(runs, runID)
+	}
+	s.mu.Unlock()
+
+	if len(runs) == 0 {
+		return nil
+	}
+
+	rows, err := s.q.ListSandboxAllocationsForRuns(ctx, runs)
+	if err != nil {
+		return err
+	}
+
+	live := make(map[uuid.UUID]bool, len(rows))
+	for _, row := range rows {
+		live[row.RunID] = row.State != "destroyed" && row.State != "create_failed"
+	}
+
+	for _, runID := range runs {
+		if !live[runID] {
+			s.forgetOwned(runID)
+		}
+	}
+
+	return nil
 }
 
 type sweepOutcome int
