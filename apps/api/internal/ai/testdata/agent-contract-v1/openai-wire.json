@@ -1,0 +1,118 @@
+{
+	"fixture_kind": "representative-provider-wire-not-captured-traffic",
+	"api": "OpenAI Chat Completions streaming",
+	"provenance": "Hand-authored from official API docs retrieved 2026-12-09",
+	"source": "https://developers.openai.com/api/reference/resources/chat/subresources/completions/streaming-events",
+	"scenarios": [
+		{
+			"id": "complete-parallel",
+			"events": [
+				{
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"tool_calls": [
+									{
+										"index": 0,
+										"id": "call-a",
+										"type": "function",
+										"function": { "name": "lookup", "arguments": "{\"q\":" }
+									}
+								]
+							}
+						}
+					]
+				},
+				{
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"tool_calls": [
+									{
+										"index": 1,
+										"id": "call-b",
+										"type": "function",
+										"function": { "name": "lookup", "arguments": "{\"q\":\"y\"}" }
+									}
+								]
+							}
+						}
+					]
+				},
+				{
+					"choices": [
+						{
+							"index": 0,
+							"delta": { "tool_calls": [{ "index": 0, "function": { "arguments": "\"x\"}" } }] },
+							"finish_reason": "tool_calls"
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "partial-no-dispatch",
+			"events": [
+				{
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"tool_calls": [
+									{
+										"index": 0,
+										"id": "call-p",
+										"type": "function",
+										"function": { "name": "lookup", "arguments": "{\"q\":" }
+									}
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "malformed-arguments",
+			"events": [
+				{
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"tool_calls": [
+									{
+										"index": 0,
+										"id": "call-m",
+										"type": "function",
+										"function": { "name": "lookup", "arguments": "{bad" }
+									}
+								]
+							}
+						}
+					]
+				},
+				{ "choices": [{ "index": 0, "delta": {}, "finish_reason": "tool_calls" }] }
+			]
+		},
+		{
+			"id": "terminal-usage",
+			"events": [
+				{ "choices": [{ "index": 0, "delta": { "content": "ok" }, "finish_reason": "stop" }] },
+				{
+					"choices": [],
+					"usage": { "prompt_tokens": 4, "completion_tokens": 1, "total_tokens": 5 }
+				}
+			]
+		},
+		{
+			"id": "usage-absent",
+			"events": [
+				{ "choices": [{ "index": 0, "delta": { "content": "ok" }, "finish_reason": "stop" }] }
+			]
+		}
+	],
+	"note": "OpenAI documents tool_calls finish reason and optional usage on the final chunk when stream_options.include_usage is requested. A fixture omission is not a provider guarantee."
+}

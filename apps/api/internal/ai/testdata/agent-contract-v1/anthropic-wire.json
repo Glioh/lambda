@@ -1,0 +1,105 @@
+{
+	"fixture_kind": "representative-provider-wire-not-captured-traffic",
+	"api": "Anthropic Messages streaming",
+	"provenance": "Hand-authored from official API docs retrieved 2026-12-09",
+	"source": "https://docs.anthropic.com/en/api/messages-streaming",
+	"scenarios": [
+		{
+			"id": "complete-tool-use",
+			"events": [
+				{
+					"type": "content_block_start",
+					"index": 0,
+					"content_block": { "type": "tool_use", "id": "toolu-1", "name": "lookup", "input": {} }
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": { "type": "input_json_delta", "partial_json": "{\"q\":\"x\"}" }
+				},
+				{ "type": "content_block_stop", "index": 0 },
+				{
+					"type": "message_delta",
+					"delta": { "stop_reason": "tool_use" },
+					"usage": { "output_tokens": 8 }
+				}
+			]
+		},
+		{
+			"id": "partial-no-dispatch",
+			"events": [
+				{
+					"type": "content_block_start",
+					"index": 0,
+					"content_block": { "type": "tool_use", "id": "toolu-p", "name": "lookup", "input": {} }
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": { "type": "input_json_delta", "partial_json": "{\"q\":" }
+				}
+			]
+		},
+		{
+			"id": "malformed-arguments",
+			"events": [
+				{
+					"type": "content_block_start",
+					"index": 0,
+					"content_block": { "type": "tool_use", "id": "toolu-m", "name": "lookup", "input": {} }
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": { "type": "input_json_delta", "partial_json": "{bad" }
+				},
+				{ "type": "content_block_stop", "index": 0 },
+				{ "type": "message_delta", "delta": { "stop_reason": "tool_use" } }
+			]
+		},
+		{
+			"id": "parallel-tool-use",
+			"events": [
+				{
+					"type": "content_block_start",
+					"index": 0,
+					"content_block": { "type": "tool_use", "id": "toolu-a", "name": "lookup", "input": {} }
+				},
+				{
+					"type": "content_block_start",
+					"index": 1,
+					"content_block": { "type": "tool_use", "id": "toolu-b", "name": "lookup", "input": {} }
+				},
+				{ "type": "content_block_stop", "index": 0 },
+				{ "type": "content_block_stop", "index": 1 },
+				{ "type": "message_delta", "delta": { "stop_reason": "tool_use" } }
+			]
+		},
+		{
+			"id": "pause-turn",
+			"events": [
+				{
+					"type": "message_delta",
+					"delta": { "stop_reason": "pause_turn" },
+					"usage": { "output_tokens": 9 }
+				}
+			],
+			"continuation": "provider-required message history only; no signed token asserted"
+		},
+		{
+			"id": "terminal-usage",
+			"events": [
+				{
+					"type": "message_delta",
+					"delta": { "stop_reason": "end_turn" },
+					"usage": { "input_tokens": 4, "output_tokens": 1 }
+				}
+			]
+		},
+		{
+			"id": "usage-absent",
+			"events": [{ "type": "message_delta", "delta": { "stop_reason": "end_turn" } }]
+		}
+	],
+	"note": "Anthropic documents tool_use, pause_turn, partial_json deltas and usage fields. These hand-authored examples are not captured traffic or proof of Lambda adapter behavior."
+}

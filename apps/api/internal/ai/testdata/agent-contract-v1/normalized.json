@@ -1,0 +1,100 @@
+{
+	"schema_version": "agent-inference-contract-v1",
+	"provenance": "Synthetic Lambda contract fixture; not provider wire data or conformance evidence.",
+	"cases": [
+		{
+			"id": "complete-single",
+			"stop": "tool_calls",
+			"calls": [{ "id": "call-1", "arguments": { "q": "x" } }],
+			"results": ["call-1"],
+			"dispatch": true,
+			"usage": "final"
+		},
+		{
+			"id": "complete-parallel",
+			"stop": "tool_calls",
+			"calls": [
+				{ "id": "call-a", "arguments": { "n": 1 } },
+				{ "id": "call-b", "arguments": { "n": 2 } }
+			],
+			"results": ["call-a", "call-b"],
+			"dispatch": true,
+			"usage": "final"
+		},
+		{
+			"id": "partial-call",
+			"stop": "incomplete",
+			"calls": [{ "id": "call-partial", "complete": false }],
+			"results": [],
+			"dispatch": false,
+			"usage": "partial"
+		},
+		{
+			"id": "malformed-call",
+			"stop": "failed",
+			"calls": [{ "id": "call-bad", "arguments_raw": "{\"n\":" }],
+			"results": [],
+			"dispatch": false,
+			"usage": "unknown"
+		},
+		{
+			"id": "wrong-pairing",
+			"stop": "failed",
+			"calls": [{ "id": "call-1", "arguments": {} }],
+			"results": ["other-call"],
+			"dispatch": false,
+			"usage": "unknown"
+		},
+		{
+			"id": "final-answer",
+			"stop": "final",
+			"calls": [],
+			"results": [],
+			"dispatch": false,
+			"usage": "final"
+		},
+		{
+			"id": "length-stop",
+			"stop": "length",
+			"calls": [],
+			"results": [],
+			"dispatch": false,
+			"usage": "partial"
+		},
+		{
+			"id": "usage-absent",
+			"stop": "final",
+			"calls": [],
+			"results": [],
+			"dispatch": false,
+			"usage": "unknown"
+		},
+		{
+			"id": "continuation-unverified",
+			"stop": "paused",
+			"calls": [],
+			"results": [],
+			"dispatch": false,
+			"usage": "partial",
+			"continuation": {
+				"provider": "unverified",
+				"value": "<opaque-placeholder-not-a-token>",
+				"usable": false
+			}
+		},
+		{
+			"id": "cancel-wins-race",
+			"race": ["cancel", "complete"],
+			"winner": "cancel",
+			"dispatch": false,
+			"publish": false
+		},
+		{
+			"id": "complete-wins-race",
+			"race": ["complete", "cancel"],
+			"winner": "complete",
+			"dispatch": true,
+			"publish": true
+		}
+	]
+}
