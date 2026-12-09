@@ -472,7 +472,7 @@ func TestFinalizeSupersessionReplayDeletionAndCancelRace(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// A retry after a lost COMMIT acknowledgment returns this same terminal result.
+	// A normal terminal replay returns this result; the lost-ack fault is tested separately.
 	second, err := f.runs.Finalize(t.Context(), u, current.ID, "failed", "different")
 	if err != nil || second.Status != "succeeded" || second.PublicationID != first.PublicationID {
 		t.Fatalf("reconcile=%+v err=%v", second, err)
