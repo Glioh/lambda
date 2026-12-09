@@ -69,7 +69,8 @@ func validateToolMessage(seen map[string]bool, message InvocationMessage) error 
 		return nil
 	}
 
-	if message.Role != RoleTool || message.ToolResult.CallID == "" {
+	if message.Role != RoleTool || message.ToolResult.CallID == "" ||
+		!json.Valid(message.ToolResult.Value) || !ValidJSONValue(message.ToolResult.Value) {
 		return errors.New("invalid tool result")
 	}
 

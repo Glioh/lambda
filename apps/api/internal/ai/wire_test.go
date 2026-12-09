@@ -173,6 +173,9 @@ func TestValidateInvocationRejectsIdentityAndPairingErrors(t *testing.T) {
 		"unknown-result": func(q *ai.InvocationRequest, _ *ai.InvocationResult) {
 			q.Messages = append(q.Messages, ai.InvocationMessage{Role: ai.RoleTool, ToolResult: &ai.ToolResult{CallID: "foreign", Value: json.RawMessage(`null`)}})
 		},
+		"malformed-result": func(q *ai.InvocationRequest, _ *ai.InvocationResult) {
+			q.Messages = append(q.Messages, ai.InvocationMessage{Role: ai.RoleTool, ToolResult: &ai.ToolResult{CallID: "call-1", Value: json.RawMessage(`{broken`)}})
+		},
 		"duplicate-result": func(q *ai.InvocationRequest, _ *ai.InvocationResult) {
 			q.Messages = append(q.Messages, ai.InvocationMessage{Role: ai.RoleTool, ToolResult: &ai.ToolResult{CallID: "call-1", Value: json.RawMessage(`null`)}})
 			q.Messages = append(q.Messages, ai.InvocationMessage{Role: ai.RoleTool, ToolResult: &ai.ToolResult{CallID: "call-1", Value: json.RawMessage(`null`)}})
