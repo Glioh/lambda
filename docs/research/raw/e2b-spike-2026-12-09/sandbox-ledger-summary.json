@@ -1,0 +1,504 @@
+{
+  "pricePerSandboxSecondUSD": 0.00003025,
+  "sandboxCount": 50,
+  "totalSandboxSeconds": 1433,
+  "totalSandboxMinutes": 23.9,
+  "estimatedSpendUSD": 0.0434,
+  "maxConcurrentSdkSandboxes": 3,
+  "sandboxes": [
+    {
+      "sandboxId": "i0hgpct3kyzo873m4y8ty",
+      "exp": "exp0",
+      "created": "2026-12-09T22:01:01.753Z",
+      "timeoutMs": 120000,
+      "ended": "2026-12-09T22:01:02.191Z",
+      "endEvent": "kill",
+      "how": "kill",
+      "lifetimeSec": 0.438
+    },
+    {
+      "sandboxId": "iwi28m7nziqixdz57fqm3",
+      "exp": "exp1-latency",
+      "created": "2026-12-09T22:02:56.665Z",
+      "timeoutMs": 60000,
+      "ended": "2026-12-09T22:02:58.268Z",
+      "endEvent": "kill",
+      "how": "kill",
+      "lifetimeSec": 1.603
+    },
+    {
+      "sandboxId": "io86pywsq98lnok89y7cp",
+      "exp": "exp1-latency",
+      "created": "2026-12-09T22:02:58.528Z",
+      "timeoutMs": 60000,
+      "ended": "2026-12-09T22:02:59.789Z",
+      "endEvent": "kill",
+      "how": "kill",
+      "lifetimeSec": 1.261
+    },
+    {
+      "sandboxId": "iaf58z0asu8z73uty2b28",
+      "exp": "exp1-latency",
+      "created": "2026-12-09T22:03:00.059Z",
+      "timeoutMs": 60000,
+      "ended": "2026-12-09T22:03:01.353Z",
+      "endEvent": "kill",
+      "how": "kill",
+      "lifetimeSec": 1.294
+    },
+    {
+      "sandboxId": "itjvrxznfhlykdgcjs828",
+      "exp": "exp1-latency",
+      "created": "2026-12-09T22:03:01.800Z",
+      "timeoutMs": 60000,
+      "ended": "2026-12-09T22:03:03.049Z",
+      "endEvent": "kill",
+      "how": "kill",
+      "lifetimeSec": 1.249
+    },
+    {
+      "sandboxId": "igu9emdb3oa9piaozxogo",
+      "exp": "exp1-latency",
+      "created": "2026-12-09T22:03:03.278Z",
+      "timeoutMs": 60000,
+      "ended": "2026-12-09T22:03:04.546Z",
+      "endEvent": "kill",
+      "how": "kill",
+      "lifetimeSec": 1.268
+    },
+    {
+      "sandboxId": "i8wx5zo7mvkbgdzsute6f",
+      "exp": "exp1-latency",
+      "created": "2026-12-09T22:03:05.138Z",
+      "timeoutMs": 60000,
+      "ended": "2026-12-09T22:03:06.395Z",
+      "endEvent": "kill",
+      "how": "kill",
+      "lifetimeSec": 1.257
+    },
+    {
+      "sandboxId": "i1lg25y98o05c4ltxgmxk",
+      "exp": "exp1-latency",
+      "created": "2026-12-09T22:03:06.843Z",
+      "timeoutMs": 60000,
+      "ended": "2026-12-09T22:03:08.084Z",
+      "endEvent": "kill",
+      "how": "kill",
+      "lifetimeSec": 1.241
+    },
+    {
+      "sandboxId": "ibii8lrssnhgmj0r4djzb",
+      "exp": "exp1-latency",
+      "created": "2026-12-09T22:03:08.312Z",
+      "timeoutMs": 60000,
+      "ended": "2026-12-09T22:03:09.548Z",
+      "endEvent": "kill",
+      "how": "kill",
+      "lifetimeSec": 1.236
+    },
+    {
+      "sandboxId": "iel7psouoffmo3ewqe9p7",
+      "exp": "exp1-latency",
+      "created": "2026-12-09T22:03:09.822Z",
+      "timeoutMs": 60000,
+      "ended": "2026-12-09T22:03:11.073Z",
+      "endEvent": "kill",
+      "how": "kill",
+      "lifetimeSec": 1.251
+    },
+    {
+      "sandboxId": "i9r5t3zg7a6vvz5amdxqh",
+      "exp": "exp1-latency",
+      "created": "2026-12-09T22:03:11.311Z",
+      "timeoutMs": 60000,
+      "ended": "2026-12-09T22:03:12.546Z",
+      "endEvent": "kill",
+      "how": "kill",
+      "lifetimeSec": 1.235
+    },
+    {
+      "sandboxId": "iq49lkr3xpqap4dbzh5kt",
+      "exp": "exp1-latency",
+      "created": "2026-12-09T22:03:12.964Z",
+      "timeoutMs": 60000,
+      "ended": "2026-12-09T22:03:14.225Z",
+      "endEvent": "kill",
+      "how": "kill",
+      "lifetimeSec": 1.261
+    },
+    {
+      "sandboxId": "ierl8bojy7lccaotghwg6",
+      "exp": "exp1-latency",
+      "created": "2026-12-09T22:03:14.455Z",
+      "timeoutMs": 60000,
+      "ended": "2026-12-09T22:03:15.683Z",
+      "endEvent": "kill",
+      "how": "kill",
+      "lifetimeSec": 1.228
+    },
+    {
+      "sandboxId": "i67pymmym6q2h5liji0cw",
+      "exp": "exp2-timeout",
+      "created": "2026-12-09T22:03:56.641Z",
+      "timeoutMs": 15000,
+      "ended": "2026-12-09T22:04:12.052Z",
+      "endEvent": "ended",
+      "how": "timeout",
+      "lifetimeSec": 15.411
+    },
+    {
+      "sandboxId": "ir5cdo9rdwavxmg6qc3jl",
+      "exp": "exp2-kill",
+      "created": "2026-12-09T22:04:12.237Z",
+      "timeoutMs": 60000,
+      "ended": "2026-12-09T22:04:12.456Z",
+      "endEvent": "kill",
+      "how": "kill",
+      "lifetimeSec": 0.219
+    },
+    {
+      "sandboxId": "imwnrew60f4frgilljv1v",
+      "exp": "exp2-cancel",
+      "created": "2026-12-09T22:04:13.188Z",
+      "timeoutMs": 120000,
+      "ended": "2026-12-09T22:04:26.231Z",
+      "endEvent": "kill",
+      "how": "kill",
+      "lifetimeSec": 13.043
+    },
+    {
+      "sandboxId": "i9khhyq8brhfkbk7noniz",
+      "exp": "exp2-orphan",
+      "created": "2026-12-09T22:04:26.924Z",
+      "timeoutMs": 25000,
+      "ended": "2026-12-09T22:04:51.973Z",
+      "endEvent": "ended",
+      "how": "timeout-after-client-crash",
+      "lifetimeSec": 25.049
+    },
+    {
+      "sandboxId": "itwoae53nvkkqbzecqq11",
+      "exp": "exp2-pause",
+      "created": "2026-12-09T22:04:52.197Z",
+      "timeoutMs": 180000,
+      "ended": "2026-12-09T22:04:58.937Z",
+      "endEvent": "kill",
+      "how": "kill",
+      "lifetimeSec": 6.74
+    },
+    {
+      "sandboxId": "izg965kk43plyit0qfa2x",
+      "exp": "exp3-observed",
+      "created": "2026-12-09T22:05:20.476Z",
+      "timeoutMs": 180000,
+      "ended": "2026-12-09T22:05:21.003Z",
+      "endEvent": "kill",
+      "how": "kill",
+      "lifetimeSec": 0.527
+    },
+    {
+      "sandboxId": "it2q8muprn40bthat0cff",
+      "exp": "exp3-memhog",
+      "created": "2026-12-09T22:05:21.219Z",
+      "timeoutMs": 180000,
+      "ended": "2026-12-09T22:05:22.495Z",
+      "endEvent": "kill",
+      "how": "kill",
+      "lifetimeSec": 1.276
+    },
+    {
+      "sandboxId": "itvijz4zgc6a0hb7fc7d2",
+      "exp": "exp3-forkbomb",
+      "created": "2026-12-09T22:05:22.708Z",
+      "timeoutMs": 180000,
+      "ended": "2026-12-09T22:06:29.675Z",
+      "endEvent": "kill",
+      "how": "kill",
+      "lifetimeSec": 66.967
+    },
+    {
+      "sandboxId": "izme2quv7siqu6933hdlo",
+      "exp": "exp3-cpuspin",
+      "created": "2026-12-09T22:06:30.065Z",
+      "timeoutMs": 180000,
+      "ended": "2026-12-09T22:06:46.337Z",
+      "endEvent": "kill",
+      "how": "kill",
+      "lifetimeSec": 16.272
+    },
+    {
+      "sandboxId": "iubkw6tiw35cafjp6kmbl",
+      "exp": "exp3-diskfill",
+      "created": "2026-12-09T22:06:46.527Z",
+      "timeoutMs": 180000,
+      "ended": "2026-12-09T22:07:22.674Z",
+      "endEvent": "kill",
+      "how": "kill",
+      "lifetimeSec": 36.147
+    },
+    {
+      "sandboxId": "iexoqklbe8lvxx6rf2q45",
+      "exp": "exp4-control-open",
+      "created": "2026-12-09T22:07:55.105Z",
+      "timeoutMs": 150000,
+      "ended": "2026-12-09T22:08:29.033Z",
+      "endEvent": "kill",
+      "how": "kill",
+      "lifetimeSec": 33.928
+    },
+    {
+      "sandboxId": "ive9dvv4mdssrtbq4asx8",
+      "exp": "exp4-allowInternetAccess-false",
+      "created": "2026-12-09T22:07:55.212Z",
+      "timeoutMs": 150000,
+      "ended": "2026-12-09T22:10:16.130Z",
+      "endEvent": "kill",
+      "how": "kill",
+      "lifetimeSec": 140.918
+    },
+    {
+      "sandboxId": "ivy5yarl3z44i093hdsc4",
+      "exp": "exp4-denyOut-all",
+      "created": "2026-12-09T22:07:55.274Z",
+      "timeoutMs": 150000,
+      "ended": "2026-12-09T22:10:16.036Z",
+      "endEvent": "kill",
+      "how": "kill",
+      "lifetimeSec": 140.762
+    },
+    {
+      "sandboxId": "il4ho0eel77lhalvc5eba",
+      "exp": "exp4-denyAll+allow-httpbin.org",
+      "created": "2026-12-09T22:10:16.454Z",
+      "timeoutMs": 150000,
+      "ended": "2026-12-09T22:10:52.050Z",
+      "endEvent": "kill",
+      "how": "kill",
+      "lifetimeSec": 35.596
+    },
+    {
+      "sandboxId": "iss4lx1sfudo4qs2r679f",
+      "exp": "exp4-denyAll+allow-portquiz.net",
+      "created": "2026-12-09T22:10:16.463Z",
+      "timeoutMs": 150000,
+      "ended": "2026-12-09T22:10:51.586Z",
+      "endEvent": "kill",
+      "how": "kill",
+      "lifetimeSec": 35.123
+    },
+    {
+      "sandboxId": "iau850rmehplnrdsam85q",
+      "exp": "exp4-denyAll+allow-google.com",
+      "created": "2026-12-09T22:10:17.075Z",
+      "timeoutMs": 150000,
+      "ended": "2026-12-09T22:10:52.303Z",
+      "endEvent": "kill",
+      "how": "kill",
+      "lifetimeSec": 35.228
+    },
+    {
+      "sandboxId": "igk5xlz7cf9a0fuudwazf",
+      "exp": "exp4-denyOut-all",
+      "created": "2026-12-09T22:11:54.095Z",
+      "timeoutMs": 150000,
+      "ended": "2026-12-09T22:13:59.247Z",
+      "endEvent": "kill",
+      "how": "kill",
+      "lifetimeSec": 125.152
+    },
+    {
+      "sandboxId": "izfhiln5dgmr93mnjd72z",
+      "exp": "exp4-denyAll+allow-IP-1.1.1.1",
+      "created": "2026-12-09T22:11:54.193Z",
+      "timeoutMs": 150000,
+      "ended": "2026-12-09T22:13:55.435Z",
+      "endEvent": "kill",
+      "how": "kill",
+      "lifetimeSec": 121.242
+    },
+    {
+      "sandboxId": "iv4xrna3vv76id1cl0qta",
+      "exp": "exp4-allowInternetAccess-false",
+      "created": "2026-12-09T22:11:54.369Z",
+      "timeoutMs": 150000,
+      "ended": "2026-12-09T22:13:59.635Z",
+      "endEvent": "kill",
+      "how": "kill",
+      "lifetimeSec": 125.266
+    },
+    {
+      "sandboxId": "i3lc75i03cctvf0lm35kg",
+      "exp": "exp4-denyAll+allow-google.com",
+      "created": "2026-12-09T22:14:10.228Z",
+      "timeoutMs": 150000,
+      "ended": "2026-12-09T22:14:28.530Z",
+      "endEvent": "kill",
+      "how": "kill",
+      "lifetimeSec": 18.302
+    },
+    {
+      "sandboxId": "i9ocbqzu401kpwxq27z0t",
+      "exp": "exp4-denyAll+allow-httpbin.org",
+      "created": "2026-12-09T22:14:10.232Z",
+      "timeoutMs": 150000,
+      "ended": "2026-12-09T22:14:24.407Z",
+      "endEvent": "kill",
+      "how": "kill",
+      "lifetimeSec": 14.175
+    },
+    {
+      "sandboxId": "iabig8jxsd40a8zuqjalu",
+      "exp": "exp4-denyAll+allow-portquiz.net",
+      "created": "2026-12-09T22:14:10.259Z",
+      "timeoutMs": 150000,
+      "ended": "2026-12-09T22:14:24.142Z",
+      "endEvent": "kill",
+      "how": "kill",
+      "lifetimeSec": 13.883
+    },
+    {
+      "sandboxId": "iyyrzw3fhbhm7w0tgpal0",
+      "exp": "exp4-open+denyOut-linklocal-169.254.0.0/16",
+      "created": "2026-12-09T22:14:28.971Z",
+      "timeoutMs": 150000,
+      "ended": "2026-12-09T22:14:41.283Z",
+      "endEvent": "kill",
+      "how": "kill",
+      "lifetimeSec": 12.312
+    },
+    {
+      "sandboxId": "ita1flablcvcwopv1zbys",
+      "exp": "exp5-canary",
+      "created": "2026-12-09T22:15:04.187Z",
+      "timeoutMs": 150000,
+      "ended": "2026-12-09T22:15:30.823Z",
+      "endEvent": "kill",
+      "how": "kill",
+      "lifetimeSec": 26.636
+    },
+    {
+      "sandboxId": "iq918awlvntwuu8va7fhw",
+      "exp": "exp5-canary",
+      "created": "2026-12-09T22:15:43.603Z",
+      "timeoutMs": 150000,
+      "ended": "2026-12-09T22:16:07.659Z",
+      "endEvent": "kill",
+      "how": "kill",
+      "lifetimeSec": 24.056
+    },
+    {
+      "sandboxId": "igz0nhfvfv783gfjfbytl",
+      "exp": "exp5b-canary-root",
+      "created": "2026-12-09T22:16:28.715Z",
+      "timeoutMs": 150000,
+      "ended": "2026-12-09T22:16:57.996Z",
+      "endEvent": "kill",
+      "how": "kill",
+      "lifetimeSec": 29.281
+    },
+    {
+      "sandboxId": "iwc57m95s3s44h4lt5jaj",
+      "exp": "exp5b-canary-root",
+      "created": "2026-12-09T22:17:05.339Z",
+      "timeoutMs": 150000,
+      "ended": "2026-12-09T22:17:38.439Z",
+      "endEvent": "kill",
+      "how": "kill",
+      "lifetimeSec": 33.1
+    },
+    {
+      "sandboxId": "i400hxkeok4xs4q53pswc",
+      "exp": "exp6-output-files",
+      "created": "2026-12-09T22:18:02.545Z",
+      "timeoutMs": 290000,
+      "ended": "2026-12-09T22:21:02.563Z",
+      "endEvent": "kill",
+      "how": "kill",
+      "lifetimeSec": 180.018
+    },
+    {
+      "sandboxId": "ivxnufbpgqj0y5xp8lzec",
+      "exp": "exp6b-processes",
+      "created": "2026-12-09T22:21:15.282Z",
+      "timeoutMs": 120000,
+      "ended": "2026-12-09T22:22:20.536Z",
+      "endEvent": "kill",
+      "how": "kill",
+      "lifetimeSec": 65.254
+    },
+    {
+      "sandboxId": "i06ezbh58voqx5wprwzpl",
+      "exp": "exp7-defaults",
+      "created": "2026-12-09T22:23:12.340Z",
+      "timeoutMs": 90000,
+      "ended": "2026-12-09T22:23:16.075Z",
+      "endEvent": "kill",
+      "how": "kill",
+      "lifetimeSec": 3.735
+    },
+    {
+      "sandboxId": "in5y3atsghi17c1r5hzrv",
+      "exp": "exp7-allowPublicTraffic-false",
+      "created": "2026-12-09T22:23:16.591Z",
+      "timeoutMs": 90000,
+      "ended": "2026-12-09T22:23:19.404Z",
+      "endEvent": "kill",
+      "how": "kill",
+      "lifetimeSec": 2.813
+    },
+    {
+      "sandboxId": "is06150azdeegxb4kx0bn",
+      "exp": "exp7-allowPublicTraffic-false+noLocalhostPorts",
+      "created": "2026-12-09T22:23:19.744Z",
+      "timeoutMs": 90000,
+      "ended": "2026-12-09T22:23:22.959Z",
+      "endEvent": "kill",
+      "how": "kill",
+      "lifetimeSec": 3.215
+    },
+    {
+      "sandboxId": "ivr2w2ik3f9mnop4z0nun",
+      "exp": "exp8-envd-unauth",
+      "created": "2026-12-09T22:23:37.106Z",
+      "timeoutMs": 60000,
+      "ended": "2026-12-09T22:23:37.959Z",
+      "endEvent": "kill",
+      "how": "kill",
+      "lifetimeSec": 0.853
+    },
+    {
+      "sandboxId": "idnejaxhs8yogvbvcjw45",
+      "exp": "exp8-dnsServers-empty",
+      "created": "2026-12-09T22:23:38.302Z",
+      "timeoutMs": 90000,
+      "ended": "2026-12-09T22:23:50.174Z",
+      "endEvent": "kill",
+      "how": "kill",
+      "lifetimeSec": 11.872
+    },
+    {
+      "sandboxId": "igy0y73w86zodj6kdoirg",
+      "exp": "go-probe (goprobe-basic.json)",
+      "lifetimeSecApprox": 0.558,
+      "ended": "killed (HTTP 204)",
+      "timeoutMs": 120000,
+      "lifetimeSec": 0.558
+    },
+    {
+      "sandboxId": "ioawxqyw1dd4up99otgps",
+      "exp": "go-probe (goprobe-cap.json)",
+      "lifetimeSecApprox": 0.948,
+      "ended": "killed (HTTP 204)",
+      "timeoutMs": 120000,
+      "lifetimeSec": 0.948
+    },
+    {
+      "sandboxId": "ij4s3lz1rbxvhdstq4lor",
+      "exp": "go-probe (goprobe-stderr.json)",
+      "lifetimeSecApprox": 1.575,
+      "ended": "killed (HTTP 204)",
+      "timeoutMs": 120000,
+      "lifetimeSec": 1.575
+    }
+  ]
+}

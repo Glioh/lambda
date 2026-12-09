@@ -1,0 +1,21 @@
+{
+  "hostEnvVarNameVisibleToSdk": "LAMBDA_CANARY_SECRET (host-only)",
+  "fakeHostCanary": {
+    "label": "fake host-only canary",
+    "envProcHits": "0\nsudo-ok",
+    "fileHits": "none"
+  },
+  "positiveControl": {
+    "label": "canary passed via envs (should be found)",
+    "envProcHits": "6\nsudo-ok",
+    "fileHits": "none"
+  },
+  "keyShapedStringsInSandbox": {
+    "count": 0,
+    "matchesRealKeySha256": false
+  },
+  "sandboxEnvVarNames": "CONTROL_CANARY E2B_EVENTS_ADDRESS E2B_SANDBOX E2B_SANDBOX_ID E2B_TEMPLATE_ID HOME LOGNAME NODE_OPTIONS PATH PS1 PWD SHELL SHLVL USER _",
+  "processList": "USER         PID COMMAND\nroot           1 /sbin/init\nroot           2 [kthreadd]\nroot           3 [rcu_gp]\nroot           4 [rcu_par_gp]\nroot           5 [slub_flushwq]\nroot           6 [netns]\nroot           7 [kworker/0:0-cgroup_release]\nroot           8 [kworker/0:0H-events_highpri]\nroot           9 [kworker/u4:0-flush-254:0]\nroot          10 [mm_percpu_wq]\nroot          11 [rcu_tasks_kthread]\nroot          12 [rcu_tasks_rude_kthread]\nroot          13 [rcu_tasks_trace_kthread]\nroot          14 [ksoftirqd/0]\nroot          15 [rcu_preempt]\nroot          16 [migration/0]\nroot          17 [kworker/0:1-cgroup_free]\nroot          18 [cpuhp/0]\nroot          19 [cpuhp/1]\nroot          20 [migration/1]\nroot          21 [ksoftirqd/1]\nroot          22 [kworker/1:0-events]\nroot          23 [kworker/1:0H-events_highpri]\nroot          25 [kworker/u4:1-flush-254:0]\nroot          26 [kdevtmpfs]\nroot          27 [inet_frag_wq]\nroot          28 [kauditd]\nroot          29 [khungtaskd]\nroot          30 [oom_reaper]\nroot          31 [kworker/u4:2-events_unbound]\nroot          32 [writeback]\nroot          33 [kcompactd0]\nroot          34 [ksmd]\nroot          35 [kintegrityd]\nroot          36 [kblockd]\nroot          37 [blkcg_punt_bio]\nroot          38 [watchdogd]\nroot          39 [quota_events_un]\nroot          40 [kworker/1:1-cgroup_free]\nroot          41 [rpciod]\nroot          42 [kworker/0:1H-kblockd]\nroot          43 [xprtiod]\nroot          44 [kworker/u4:3-flush-254:0]\nroot          53 [kswapd0]\nroot          70 [nfsiod]\nroot          71 [kworker/1:1H-kblockd]\nroot          74 [xfsalloc]\nroot          75 [xfs_mru_cache]\nroot          78 [kthrotld]\nroot          81 [kworker/1:2]\nroot          83 [irq/24-ACPI:Ged]\nroot          84 [irq/25-ACPI:Ged]\nroot         118 [hwrng]\nroot         142 [iscsi_conn_clea]\nroot         169 [mld]\nroot         170 [ipv6_addrconf]\nroot         177 bpfilter_umh\nroot         178 [kstrp]\nroot         183 [zswap-shrink]\nroot         184 [kworker/u5:0]\nroot         261 [jbd2/vda-8]\nroot         262 [ext4-rsv-conver]\nroot         294 /lib/systemd/systemd-journald\nsystemd+     308 /lib/systemd/systemd-networkd\n_rpc         312 /sbin/rpcbind -f -w\nroot         318 /usr/bin/envd\nroot         322 [kworker/0:2-mm_percpu_wq]\nroot         339 sshd: /usr/sbin/sshd -D [listener] 0 of 10-100 startups\nroot         344 [kworker/0:3-events]\n_chrony      347 /usr/sbin/chronyd -F 1\n_chrony      349 /usr/sbin/chronyd -F 1\nroot         352 /sbin/agetty -o -p -- \\u --noclear - linux\nroot         353 /sbin/agetty -o -p -- \\u --noclear - linux\nroot         354 /sbin/agetty -o -p -- \\u --noclear - linux\nroot         355 /sbin/agetty -o -p -- \\u --noclear - linux\nroot         356 /sbin/agetty -o -p -- \\u --noclear - linux\nroot         357 /sbin/agetty -o -p -- \\u --noclear - linux\nroot        1278 [kworker/u4:4-ext4-rsv-conversion]\nuser        1309 /bin/bash -l -c ps -eo user,pid,args | cut -c1-160\nuser        1311 ps -eo user,pid,args\nuser        1312 cut -c1-160\n",
+  "dotfiles": ".bash_logout\n.bashrc\n.profile\n.sudo_as_admin_successful\nls: cannot access '/etc/e2b*': No such file or directory\n-rw-r--r-- 1 root root 107 Dec  7 11:06 /.e2b\n\n/run/e2b:\ntotal 8\ndrwx------ 2 root root   60 Dec  9 22:15 ca\ndrwxr-xr-x 2 root root 6620 Dec  9 22:15 certs\n-rw-r--r-- 1 root root    1 Dec  9 22:15 cpu-target\n-rw------- 1 root root    2 Dec  9 22:15 localhost-forwarding\n",
+  "mmds": "tokenlen=48\n/accessTokenHash len=128 value=<masked>\n/address len=21 value=http://192.0.2.1/logs\n/envID len=20 value=rki5dems9wqfm4r03t7g\n/instanceID len=21 value=iq918awlvntwuu8va7fhw\n"
+}

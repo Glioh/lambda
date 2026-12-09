@@ -1,0 +1,26 @@
+{
+  "cpuCount": 2,
+  "createMs": 262,
+  "envdProtoCommit": "df1dc61a34ef99a4f65f4e3dbb319dba0860388b",
+  "envdVersion": "0.12.1",
+  "firstExecWallMs": 183,
+  "killHTTP": 204,
+  "killMs": 113,
+  "memoryMB": 512,
+  "openapiCommit": "2a6afdcb96a522c57da8598f0e564f348af7cf79",
+  "run": {
+    "pid": 1263,
+    "stdoutBytesKept": 23,
+    "stderrBytesKept": 0,
+    "totalBytesSeen": 23,
+    "capHit": false,
+    "exited": true,
+    "exitCode": 0,
+    "status": "exit status 0",
+    "stdoutHead": "hello-from-go\n6.1.190+\n",
+    "elapsedMs": 183,
+    "firstEventMs": 170,
+    "killAfterCapMs": 0
+  },
+  "sandboxId": "igy0y73w86zodj6kdoirg"
+}

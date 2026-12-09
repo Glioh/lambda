@@ -1,0 +1,96 @@
+{ "t": "2026-12-09T22:01:01.753Z", "event": "create", "sandboxId": "i0hgpct3kyzo873m4y8ty", "timeoutMs": 120000, "exp": "exp0" }
+{ "t": "2026-12-09T22:01:02.191Z", "event": "kill", "sandboxId": "i0hgpct3kyzo873m4y8ty", "exp": "exp0" }
+{ "t": "2026-12-09T22:02:56.665Z", "event": "create", "sandboxId": "iwi28m7nziqixdz57fqm3", "exp": "exp1-latency", "timeoutMs": 60000, "createMs": 767.0935999999999 }
+{ "t": "2026-12-09T22:02:58.268Z", "event": "kill", "sandboxId": "iwi28m7nziqixdz57fqm3", "exp": "exp1-latency", "ok": true, "killMs": 130.80020000000013, "lifetimeMs": 1603 }
+{ "t": "2026-12-09T22:02:58.528Z", "event": "create", "sandboxId": "io86pywsq98lnok89y7cp", "exp": "exp1-latency", "timeoutMs": 60000, "createMs": 259.1176999999998 }
+{ "t": "2026-12-09T22:02:59.789Z", "event": "kill", "sandboxId": "io86pywsq98lnok89y7cp", "exp": "exp1-latency", "ok": true, "killMs": 118.67929999999978, "lifetimeMs": 1261 }
+{ "t": "2026-12-09T22:03:00.059Z", "event": "create", "sandboxId": "iaf58z0asu8z73uty2b28", "exp": "exp1-latency", "timeoutMs": 60000, "createMs": 269.2746000000002 }
+{ "t": "2026-12-09T22:03:01.353Z", "event": "kill", "sandboxId": "iaf58z0asu8z73uty2b28", "exp": "exp1-latency", "ok": true, "killMs": 115.01229999999941, "lifetimeMs": 1294 }
+{ "t": "2026-12-09T22:03:01.800Z", "event": "create", "sandboxId": "itjvrxznfhlykdgcjs828", "exp": "exp1-latency", "timeoutMs": 60000, "createMs": 447.1325999999999 }
+{ "t": "2026-12-09T22:03:03.049Z", "event": "kill", "sandboxId": "itjvrxznfhlykdgcjs828", "exp": "exp1-latency", "ok": true, "killMs": 127.94800000000032, "lifetimeMs": 1249 }
+{ "t": "2026-12-09T22:03:03.278Z", "event": "create", "sandboxId": "igu9emdb3oa9piaozxogo", "exp": "exp1-latency", "timeoutMs": 60000, "createMs": 228.57470000000012 }
+{ "t": "2026-12-09T22:03:04.546Z", "event": "kill", "sandboxId": "igu9emdb3oa9piaozxogo", "exp": "exp1-latency", "ok": true, "killMs": 123.17610000000059, "lifetimeMs": 1268 }
+{ "t": "2026-12-09T22:03:05.138Z", "event": "create", "sandboxId": "i8wx5zo7mvkbgdzsute6f", "exp": "exp1-latency", "timeoutMs": 60000, "createMs": 591.2077000000008 }
+{ "t": "2026-12-09T22:03:06.395Z", "event": "kill", "sandboxId": "i8wx5zo7mvkbgdzsute6f", "exp": "exp1-latency", "ok": true, "killMs": 121.83970000000045, "lifetimeMs": 1257 }
+{ "t": "2026-12-09T22:03:06.843Z", "event": "create", "sandboxId": "i1lg25y98o05c4ltxgmxk", "exp": "exp1-latency", "timeoutMs": 60000, "createMs": 447.95930000000044 }
+{ "t": "2026-12-09T22:03:08.084Z", "event": "kill", "sandboxId": "i1lg25y98o05c4ltxgmxk", "exp": "exp1-latency", "ok": true, "killMs": 119.72730000000047, "lifetimeMs": 1241 }
+{ "t": "2026-12-09T22:03:08.312Z", "event": "create", "sandboxId": "ibii8lrssnhgmj0r4djzb", "exp": "exp1-latency", "timeoutMs": 60000, "createMs": 228.16939999999886 }
+{ "t": "2026-12-09T22:03:09.548Z", "event": "kill", "sandboxId": "ibii8lrssnhgmj0r4djzb", "exp": "exp1-latency", "ok": true, "killMs": 116.85109999999986, "lifetimeMs": 1236 }
+{ "t": "2026-12-09T22:03:09.822Z", "event": "create", "sandboxId": "iel7psouoffmo3ewqe9p7", "exp": "exp1-latency", "timeoutMs": 60000, "createMs": 274.2563000000009 }
+{ "t": "2026-12-09T22:03:11.073Z", "event": "kill", "sandboxId": "iel7psouoffmo3ewqe9p7", "exp": "exp1-latency", "ok": true, "killMs": 121.70579999999973, "lifetimeMs": 1251 }
+{ "t": "2026-12-09T22:03:11.311Z", "event": "create", "sandboxId": "i9r5t3zg7a6vvz5amdxqh", "exp": "exp1-latency", "timeoutMs": 60000, "createMs": 237.0717999999997 }
+{ "t": "2026-12-09T22:03:12.546Z", "event": "kill", "sandboxId": "i9r5t3zg7a6vvz5amdxqh", "exp": "exp1-latency", "ok": true, "killMs": 114.70250000000306, "lifetimeMs": 1235 }
+{ "t": "2026-12-09T22:03:12.964Z", "event": "create", "sandboxId": "iq49lkr3xpqap4dbzh5kt", "exp": "exp1-latency", "timeoutMs": 60000, "createMs": 418.07760000000053 }
+{ "t": "2026-12-09T22:03:14.225Z", "event": "kill", "sandboxId": "iq49lkr3xpqap4dbzh5kt", "exp": "exp1-latency", "ok": true, "killMs": 116.77339999999822, "lifetimeMs": 1261 }
+{ "t": "2026-12-09T22:03:14.455Z", "event": "create", "sandboxId": "ierl8bojy7lccaotghwg6", "exp": "exp1-latency", "timeoutMs": 60000, "createMs": 228.7541999999994 }
+{ "t": "2026-12-09T22:03:15.683Z", "event": "kill", "sandboxId": "ierl8bojy7lccaotghwg6", "exp": "exp1-latency", "ok": true, "killMs": 127.62790000000314, "lifetimeMs": 1228 }
+{ "t": "2026-12-09T22:03:56.641Z", "event": "create", "sandboxId": "i67pymmym6q2h5liji0cw", "exp": "exp2-timeout", "timeoutMs": 15000, "createMs": 542.5747 }
+{ "t": "2026-12-09T22:04:12.052Z", "event": "ended", "sandboxId": "i67pymmym6q2h5liji0cw", "how": "timeout", "lifetimeMs": 15411 }
+{ "t": "2026-12-09T22:04:12.237Z", "event": "create", "sandboxId": "ir5cdo9rdwavxmg6qc3jl", "exp": "exp2-kill", "timeoutMs": 60000, "createMs": 183.92709999999897 }
+{ "t": "2026-12-09T22:04:12.456Z", "event": "kill", "sandboxId": "ir5cdo9rdwavxmg6qc3jl", "exp": "exp2-kill" }
+{ "t": "2026-12-09T22:04:13.188Z", "event": "create", "sandboxId": "imwnrew60f4frgilljv1v", "exp": "exp2-cancel", "timeoutMs": 120000, "createMs": 246.509399999999 }
+{ "t": "2026-12-09T22:04:26.231Z", "event": "kill", "sandboxId": "imwnrew60f4frgilljv1v", "exp": "exp2-cancel", "ok": true, "killMs": 112.87589999999909, "lifetimeMs": 13043 }
+{ "t": "2026-12-09T22:04:26.924Z", "event": "create", "sandboxId": "i9khhyq8brhfkbk7noniz", "exp": "exp2-orphan", "timeoutMs": 25000, "note": "created by child process" }
+{ "t": "2026-12-09T22:04:51.973Z", "event": "ended", "sandboxId": "i9khhyq8brhfkbk7noniz", "how": "timeout-after-client-crash", "lifetimeMs": 25049 }
+{ "t": "2026-12-09T22:04:52.197Z", "event": "create", "sandboxId": "itwoae53nvkkqbzecqq11", "exp": "exp2-pause", "timeoutMs": 180000, "createMs": 223.20539999999892 }
+{ "t": "2026-12-09T22:04:58.937Z", "event": "kill", "sandboxId": "itwoae53nvkkqbzecqq11", "exp": "exp2-pause" }
+{ "t": "2026-12-09T22:04:59.146Z", "event": "kill", "sandboxId": "ir5cdo9rdwavxmg6qc3jl", "exp": "cleanup", "ok": false, "killMs": 107.50979999999981, "lifetimeMs": 46909 }
+{ "t": "2026-12-09T22:04:59.244Z", "event": "kill", "sandboxId": "itwoae53nvkkqbzecqq11", "exp": "cleanup", "ok": false, "killMs": 96.66610000000219, "lifetimeMs": 7047 }
+{ "t": "2026-12-09T22:05:20.476Z", "event": "create", "sandboxId": "izg965kk43plyit0qfa2x", "exp": "exp3-observed", "timeoutMs": 180000, "createMs": 755.7728999999999 }
+{ "t": "2026-12-09T22:05:21.003Z", "event": "kill", "sandboxId": "izg965kk43plyit0qfa2x", "exp": "exp3-observed", "ok": true, "killMs": 117.61810000000014, "lifetimeMs": 527 }
+{ "t": "2026-12-09T22:05:21.219Z", "event": "create", "sandboxId": "it2q8muprn40bthat0cff", "exp": "exp3-memhog", "timeoutMs": 180000, "createMs": 215.69190000000003 }
+{ "t": "2026-12-09T22:05:22.495Z", "event": "kill", "sandboxId": "it2q8muprn40bthat0cff", "exp": "exp3-memhog", "ok": true, "killMs": 124.43129999999974, "lifetimeMs": 1276 }
+{ "t": "2026-12-09T22:05:22.708Z", "event": "create", "sandboxId": "itvijz4zgc6a0hb7fc7d2", "exp": "exp3-forkbomb", "timeoutMs": 180000, "createMs": 212.83849999999984 }
+{ "t": "2026-12-09T22:06:29.675Z", "event": "kill", "sandboxId": "itvijz4zgc6a0hb7fc7d2", "exp": "exp3-forkbomb", "ok": true, "killMs": 242.44029999998747, "lifetimeMs": 66967 }
+{ "t": "2026-12-09T22:06:30.065Z", "event": "create", "sandboxId": "izme2quv7siqu6933hdlo", "exp": "exp3-cpuspin", "timeoutMs": 180000, "createMs": 389.5092999999906 }
+{ "t": "2026-12-09T22:06:46.337Z", "event": "kill", "sandboxId": "izme2quv7siqu6933hdlo", "exp": "exp3-cpuspin", "ok": true, "killMs": 157.4545999999973, "lifetimeMs": 16272 }
+{ "t": "2026-12-09T22:06:46.527Z", "event": "create", "sandboxId": "iubkw6tiw35cafjp6kmbl", "exp": "exp3-diskfill", "timeoutMs": 180000, "createMs": 189.50340000000142 }
+{ "t": "2026-12-09T22:07:22.674Z", "event": "kill", "sandboxId": "iubkw6tiw35cafjp6kmbl", "exp": "exp3-diskfill", "ok": true, "killMs": 304.58570000001055, "lifetimeMs": 36147 }
+{ "t": "2026-12-09T22:07:55.105Z", "event": "create", "sandboxId": "iexoqklbe8lvxx6rf2q45", "exp": "exp4-control-open", "timeoutMs": 150000, "createMs": 956.8584999999999 }
+{ "t": "2026-12-09T22:07:55.212Z", "event": "create", "sandboxId": "ive9dvv4mdssrtbq4asx8", "exp": "exp4-allowInternetAccess-false", "timeoutMs": 150000, "createMs": 1035.3248, "allowInternetAccess": false }
+{ "t": "2026-12-09T22:07:55.274Z", "event": "create", "sandboxId": "ivy5yarl3z44i093hdsc4", "exp": "exp4-denyOut-all", "timeoutMs": 150000, "createMs": 1096.6993, "network": { "denyOut": [ "0.0.0.0/0" ] } }
+{ "t": "2026-12-09T22:08:29.033Z", "event": "kill", "sandboxId": "iexoqklbe8lvxx6rf2q45", "exp": "exp4-control-open", "ok": true, "killMs": 163.3275999999969, "lifetimeMs": 33928 }
+{ "t": "2026-12-09T22:10:16.036Z", "event": "kill", "sandboxId": "ivy5yarl3z44i093hdsc4", "exp": "exp4-denyOut-all", "ok": true, "killMs": 230.86330000002636, "lifetimeMs": 140762 }
+{ "t": "2026-12-09T22:10:16.130Z", "event": "kill", "sandboxId": "ive9dvv4mdssrtbq4asx8", "exp": "exp4-allowInternetAccess-false", "ok": true, "killMs": 350.82730000000447, "lifetimeMs": 140918 }
+{ "t": "2026-12-09T22:10:16.454Z", "event": "create", "sandboxId": "il4ho0eel77lhalvc5eba", "exp": "exp4-denyAll+allow-httpbin.org", "timeoutMs": 150000, "createMs": 323.9239000000234, "network": { "denyOut": [ "0.0.0.0/0" ], "allowOut": [ "httpbin.org" ] } }
+{ "t": "2026-12-09T22:10:16.463Z", "event": "create", "sandboxId": "iss4lx1sfudo4qs2r679f", "exp": "exp4-denyAll+allow-portquiz.net", "timeoutMs": 150000, "createMs": 333.3576999999932, "network": { "denyOut": [ "0.0.0.0/0" ], "allowOut": [ "portquiz.net" ] } }
+{ "t": "2026-12-09T22:10:17.075Z", "event": "create", "sandboxId": "iau850rmehplnrdsam85q", "exp": "exp4-denyAll+allow-google.com", "timeoutMs": 150000, "createMs": 944.449099999998, "network": { "denyOut": [ "0.0.0.0/0" ], "allowOut": [ "google.com" ] } }
+{ "t": "2026-12-09T22:10:51.586Z", "event": "kill", "sandboxId": "iss4lx1sfudo4qs2r679f", "exp": "exp4-denyAll+allow-portquiz.net", "ok": true, "killMs": 159.54269999999087, "lifetimeMs": 35123 }
+{ "t": "2026-12-09T22:10:52.050Z", "event": "kill", "sandboxId": "il4ho0eel77lhalvc5eba", "exp": "exp4-denyAll+allow-httpbin.org", "ok": true, "killMs": 113.65579999997863, "lifetimeMs": 35596 }
+{ "t": "2026-12-09T22:10:52.303Z", "event": "kill", "sandboxId": "iau850rmehplnrdsam85q", "exp": "exp4-denyAll+allow-google.com", "ok": true, "killMs": 116.78919999999925, "lifetimeMs": 35228 }
+{ "t": "2026-12-09T22:11:54.095Z", "event": "create", "sandboxId": "igk5xlz7cf9a0fuudwazf", "exp": "exp4-denyOut-all", "timeoutMs": 150000, "createMs": 438.3479, "network": { "denyOut": [ "0.0.0.0/0" ] } }
+{ "t": "2026-12-09T22:11:54.193Z", "event": "create", "sandboxId": "izfhiln5dgmr93mnjd72z", "exp": "exp4-denyAll+allow-IP-1.1.1.1", "timeoutMs": 150000, "createMs": 536.7235999999999, "network": { "denyOut": [ "0.0.0.0/0" ], "allowOut": [ "1.1.1.1" ] } }
+{ "t": "2026-12-09T22:11:54.369Z", "event": "create", "sandboxId": "iv4xrna3vv76id1cl0qta", "exp": "exp4-allowInternetAccess-false", "timeoutMs": 150000, "createMs": 726.978, "allowInternetAccess": false }
+{ "t": "2026-12-09T22:13:55.435Z", "event": "kill", "sandboxId": "izfhiln5dgmr93mnjd72z", "exp": "exp4-denyAll+allow-IP-1.1.1.1", "ok": true, "killMs": 211.09420000000682, "lifetimeMs": 121242 }
+{ "t": "2026-12-09T22:13:59.247Z", "event": "kill", "sandboxId": "igk5xlz7cf9a0fuudwazf", "exp": "exp4-denyOut-all", "ok": true, "killMs": 120.12789999999222, "lifetimeMs": 125152 }
+{ "t": "2026-12-09T22:13:59.635Z", "event": "kill", "sandboxId": "iv4xrna3vv76id1cl0qta", "exp": "exp4-allowInternetAccess-false", "ok": true, "killMs": 103.44809999999416, "lifetimeMs": 125266 }
+{ "t": "2026-12-09T22:14:10.228Z", "event": "create", "sandboxId": "i3lc75i03cctvf0lm35kg", "exp": "exp4-denyAll+allow-google.com", "timeoutMs": 150000, "createMs": 428.2913, "network": { "denyOut": [ "0.0.0.0/0" ], "allowOut": [ "google.com" ] } }
+{ "t": "2026-12-09T22:14:10.232Z", "event": "create", "sandboxId": "i9ocbqzu401kpwxq27z0t", "exp": "exp4-denyAll+allow-httpbin.org", "timeoutMs": 150000, "createMs": 432.04380000000003, "network": { "denyOut": [ "0.0.0.0/0" ], "allowOut": [ "httpbin.org" ] } }
+{ "t": "2026-12-09T22:14:10.259Z", "event": "create", "sandboxId": "iabig8jxsd40a8zuqjalu", "exp": "exp4-denyAll+allow-portquiz.net", "timeoutMs": 150000, "createMs": 473.58899999999994, "network": { "denyOut": [ "0.0.0.0/0" ], "allowOut": [ "portquiz.net" ] } }
+{ "t": "2026-12-09T22:14:24.142Z", "event": "kill", "sandboxId": "iabig8jxsd40a8zuqjalu", "exp": "exp4-denyAll+allow-portquiz.net", "ok": true, "killMs": 155.5588000000007, "lifetimeMs": 13883 }
+{ "t": "2026-12-09T22:14:24.407Z", "event": "kill", "sandboxId": "i9ocbqzu401kpwxq27z0t", "exp": "exp4-denyAll+allow-httpbin.org", "ok": true, "killMs": 122.50199999999859, "lifetimeMs": 14175 }
+{ "t": "2026-12-09T22:14:28.530Z", "event": "kill", "sandboxId": "i3lc75i03cctvf0lm35kg", "exp": "exp4-denyAll+allow-google.com", "ok": true, "killMs": 215.28120000000126, "lifetimeMs": 18302 }
+{ "t": "2026-12-09T22:14:28.971Z", "event": "create", "sandboxId": "iyyrzw3fhbhm7w0tgpal0", "exp": "exp4-open+denyOut-linklocal-169.254.0.0/16", "timeoutMs": 150000, "createMs": 440.1749999999993, "network": { "denyOut": [ "169.254.0.0/16" ] } }
+{ "t": "2026-12-09T22:14:41.283Z", "event": "kill", "sandboxId": "iyyrzw3fhbhm7w0tgpal0", "exp": "exp4-open+denyOut-linklocal-169.254.0.0/16", "ok": true, "killMs": 155.25960000000123, "lifetimeMs": 12312 }
+{ "t": "2026-12-09T22:15:04.187Z", "event": "create", "sandboxId": "ita1flablcvcwopv1zbys", "exp": "exp5-canary", "timeoutMs": 150000, "createMs": 476.78209999999996 }
+{ "t": "2026-12-09T22:15:30.823Z", "event": "kill", "sandboxId": "ita1flablcvcwopv1zbys", "exp": "exp5-canary", "ok": true, "killMs": 117.15149999999994, "lifetimeMs": 26636 }
+{ "t": "2026-12-09T22:15:43.603Z", "event": "create", "sandboxId": "iq918awlvntwuu8va7fhw", "exp": "exp5-canary", "timeoutMs": 150000, "createMs": 544.1321 }
+{ "t": "2026-12-09T22:16:07.659Z", "event": "kill", "sandboxId": "iq918awlvntwuu8va7fhw", "exp": "exp5-canary", "ok": true, "killMs": 110.08669999999984, "lifetimeMs": 24056 }
+{ "t": "2026-12-09T22:16:28.715Z", "event": "create", "sandboxId": "igz0nhfvfv783gfjfbytl", "exp": "exp5b-canary-root", "timeoutMs": 150000, "createMs": 571.9284 }
+{ "t": "2026-12-09T22:16:57.996Z", "event": "kill", "sandboxId": "igz0nhfvfv783gfjfbytl", "exp": "exp5b-canary-root", "ok": true, "killMs": 161.55169999999998, "lifetimeMs": 29281 }
+{ "t": "2026-12-09T22:17:05.339Z", "event": "create", "sandboxId": "iwc57m95s3s44h4lt5jaj", "exp": "exp5b-canary-root", "timeoutMs": 150000, "createMs": 609.9563 }
+{ "t": "2026-12-09T22:17:38.439Z", "event": "kill", "sandboxId": "iwc57m95s3s44h4lt5jaj", "exp": "exp5b-canary-root", "ok": true, "killMs": 203.29269999999815, "lifetimeMs": 33100 }
+{ "t": "2026-12-09T22:18:02.545Z", "event": "create", "sandboxId": "i400hxkeok4xs4q53pswc", "exp": "exp6-output-files", "timeoutMs": 290000, "createMs": 600.1131 }
+{ "t": "2026-12-09T22:21:02.563Z", "event": "kill", "sandboxId": "i400hxkeok4xs4q53pswc", "exp": "exp6-output-files", "ok": true, "killMs": 208.07970000000205, "lifetimeMs": 180018 }
+{ "t": "2026-12-09T22:21:15.282Z", "event": "create", "sandboxId": "ivxnufbpgqj0y5xp8lzec", "exp": "exp6b-processes", "timeoutMs": 120000, "createMs": 385.80859999999996 }
+{ "t": "2026-12-09T22:22:20.536Z", "event": "kill", "sandboxId": "ivxnufbpgqj0y5xp8lzec", "exp": "exp6b-processes", "ok": true, "killMs": 217.0576000000001, "lifetimeMs": 65254 }
+{ "t": "2026-12-09T22:23:12.340Z", "event": "create", "sandboxId": "i06ezbh58voqx5wprwzpl", "exp": "exp7-defaults", "timeoutMs": 90000, "createMs": 631.4276 }
+{ "t": "2026-12-09T22:23:16.075Z", "event": "kill", "sandboxId": "i06ezbh58voqx5wprwzpl", "exp": "exp7-defaults", "ok": true, "killMs": 117.44729999999981, "lifetimeMs": 3735 }
+{ "t": "2026-12-09T22:23:16.591Z", "event": "create", "sandboxId": "in5y3atsghi17c1r5hzrv", "exp": "exp7-allowPublicTraffic-false", "timeoutMs": 90000, "createMs": 514.8307999999997, "network": { "allowPublicTraffic": false } }
+{ "t": "2026-12-09T22:23:19.404Z", "event": "kill", "sandboxId": "in5y3atsghi17c1r5hzrv", "exp": "exp7-allowPublicTraffic-false", "ok": true, "killMs": 122.33919999999944, "lifetimeMs": 2813 }
+{ "t": "2026-12-09T22:23:19.744Z", "event": "create", "sandboxId": "is06150azdeegxb4kx0bn", "exp": "exp7-allowPublicTraffic-false+noLocalhostPorts", "timeoutMs": 90000, "createMs": 339.10819999999967, "network": { "allowPublicTraffic": false, "exposeLocalhostPorts": false } }
+{ "t": "2026-12-09T22:23:22.959Z", "event": "kill", "sandboxId": "is06150azdeegxb4kx0bn", "exp": "exp7-allowPublicTraffic-false+noLocalhostPorts", "ok": true, "killMs": 343.8850000000002, "lifetimeMs": 3215 }
+{ "t": "2026-12-09T22:23:37.106Z", "event": "create", "sandboxId": "ivr2w2ik3f9mnop4z0nun", "exp": "exp8-envd-unauth", "timeoutMs": 60000, "createMs": 492.67569999999995, "network": { "allowPublicTraffic": false } }
+{ "t": "2026-12-09T22:23:37.959Z", "event": "kill", "sandboxId": "ivr2w2ik3f9mnop4z0nun", "exp": "exp8-envd-unauth", "ok": true, "killMs": 122.51419999999985, "lifetimeMs": 853 }
+{ "t": "2026-12-09T22:23:38.302Z", "event": "create", "sandboxId": "idnejaxhs8yogvbvcjw45", "exp": "exp8-dnsServers-empty", "timeoutMs": 90000, "createMs": 342.0283999999999, "network": { "denyOut": [ "0.0.0.0/0" ], "allowOut": [ "httpbin.org" ], "dnsServers": [] } }
+{ "t": "2026-12-09T22:23:50.174Z", "event": "kill", "sandboxId": "idnejaxhs8yogvbvcjw45", "exp": "exp8-dnsServers-empty", "ok": true, "killMs": 163.823699999999, "lifetimeMs": 11872 }

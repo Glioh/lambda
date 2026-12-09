@@ -1,0 +1,71 @@
+{
+  "timeout": {
+    "configuredMs": 15000,
+    "startedToEndAtMs": 15000,
+    "observedDeadAfterCreateMs": 15081,
+    "deadVsEndAtMs": 81,
+    "execAfterTimeout": {
+      "exit": null,
+      "stdout": "",
+      "stderr": "",
+      "error": "SandboxNotRunningError: [unavailable] The sandbox was not found: The sandbox was killed or reached its timeout. You can modify the sandbox timeout by passing 'timeoutMs' when starting the sandbox or calling '.setTimeout' on the sandbox with the desired timeout."
+    }
+  },
+  "killReconnect": {
+    "killReturnMs": 106.3685000000005,
+    "execUnreachableAfterKillReturnMs": 97.56850000000122,
+    "secondKillResult": false,
+    "reconnectAfterKill": "SandboxNotFoundError: Paused sandbox ir5cdo9rdwavxmg6qc3jl not found",
+    "infoAfter": "err:SandboxNotFoundError",
+    "inRunningList": false
+  },
+  "cancelBackground": {
+    "pgrepBefore": "2",
+    "killReturned": true,
+    "killToProcessGoneMs": 105.21739999999772,
+    "wallMs": 200.15619999999763
+  },
+  "sdkCommandTimeout": {
+    "rejectedAfterMs": 2013.900800000003,
+    "err": "TimeoutError: [deadline_exceeded] the operation timed out: This error is likely due to exceeding 'timeoutMs' — the total time a long running request (like command execution or directory watch) can be active. It can be modified by passing 'timeoutMs' when making the request. Use '0' to disable the timeout.",
+    "sleepProcessesStillRunningAfter": "0"
+  },
+  "abortSignal": {
+    "rejectedAfterMs": 1505.9750999999997,
+    "err": "TimeoutError: [canceled] This operation was aborted: This error is likely due to exceeding 'requestTimeoutMs'. You can pass the request timeout value as an option when making the request.",
+    "sleepProcessesStillRunningAfter": "1"
+  },
+  "clientDisconnectBackgroundProcess": {
+    "heartbeatLinesAfterDisconnect": "3",
+    "threeSecondsLater": "6",
+    "stillRunning": true,
+    "listed": [
+      "1290:/bin/bash -l -c sh -c 'while true; do date +%s >> /tmp/hb; sleep 1; done'"
+    ]
+  },
+  "orphanAfterClientCrash": {
+    "configuredMs": 25000,
+    "stateRightAfterCrash": "running",
+    "deadAfterCreateMs": 25049,
+    "deadAfterCrashMs": 23040
+  },
+  "pauseResume": {
+    "pauseResult": true,
+    "pauseMs": 194.64189999999508,
+    "stateAfterPause": "paused",
+    "resumedMs": 312.9536999999982,
+    "resumeRes": "resumed",
+    "counterBefore": "3",
+    "afterResume": "3\nmarker",
+    "counterLater": "6",
+    "pidAliveAfterResume": "alive",
+    "note": "default SDK pause mode = full (memory) snapshot"
+  },
+  "createSnapshot": {
+    "ms": 627.2567999999956,
+    "snapshotId": "mr1g3n4yivvb5uz6xlcf:default"
+  },
+  "killPaused": {
+    "stateAfterKill": "err:SandboxNotFoundError"
+  }
+}

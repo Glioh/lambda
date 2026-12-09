@@ -1,0 +1,13 @@
+{
+	"name": "e2b-spike",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"description": "AH0.3 E2B feasibility spike harness (not part of the root workspaces)",
+	"scripts": {
+		"spike": "node run.mjs"
+	},
+	"dependencies": {
+		"e2b": "2.67.1"
+	}
+}

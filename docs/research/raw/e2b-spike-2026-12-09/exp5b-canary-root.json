@@ -1,0 +1,14 @@
+{
+  "fakeCanaryAsRoot": {
+    "envAndProcessHits": "0",
+    "fileHits": "none"
+  },
+  "keyShapedAsRoot": {
+    "count": 0,
+    "matchesRealKeySha256": false
+  },
+  "envdEnvironNames": "GOMEMLIMIT GOTRACEBACK HOME INVOCATION_ID JOURNAL_STREAM LANG LOGNAME PATH SHELL SYSTEMD_EXEC_PID USER",
+  "dotE2b": "ENV_ID=rki5dems9wqfm4r03t7g\nTEMPLATE_ID=rki5dems9wqfm4r03t7g\nBUILD_ID=fcb25197-3c57-4c39-bf50-2905612e486c",
+  "runE2b": "/run/e2b:\ntotal 8\ndrwx------ 2 root root   60 Dec  9 22:17 ca\ndrwxr-xr-x 2 root root 6620 Dec  9 22:17 certs\n-rw-r--r-- 1 root root    1 Dec  9 22:17 cpu-target\n-rw------- 1 root root    2 Dec  9 22:17 localhost-forwarding\n\n/run/e2b/ca:\ntotal 4\n-rw------- 1 root root 1509 Dec  9 22:17 state.json\n\n/run/e2b/certs:\ntotal 284\nlrwxrwxrwx 1 root root     23 Dec  7 11:06 002c0b4f.0 -> GlobalSign_Root_R46.pem\nlrwxrwxrwx 1 root root     24 Dec  7 11:06 0179095f.0 -> BJCA_Global_Root_CA1.pem\nlrwxrwxrwx 1 root root     45 Dec  7 11:06 02265526.0 -> Entrust_Root_Certification_Authority_-_G2.pem\nlrwxrwxrwx 1 root root     27 Dec  7 11:06 062cdee6.0 -> GlobalSign_Root_CA_-_R3.pem\nlrwxrwxrwx 1 root root     25 Dec  7 11:06 064e0aa9.0 -> QuoVadis_Root_CA_2_G3.pem\nlrwxrwxrwx 1 root root     50 Dec  7 11:06 06dc52d5.0 -> SSL.com_EV_Root_Certification_Authority_RSA_R2.pem\nlrwxrwxrwx 1 root root     34 Dec  7 11:06 08063a00.0 -> Security_Communication_RootCA3.pem",
+  "isRoot": "uid=0(root) gid=0(root) groups=0(root)"
+}
