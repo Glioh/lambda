@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/Glioh/lambda/apps/api/internal/sandbox/internal/sandboxdb"
@@ -28,8 +29,8 @@ type SweepConfig struct {
 	Concurrency int
 	// CallTimeout bounds one row's provider calls (10 s).
 	CallTimeout time.Duration
-	// Lease is how long a leased row is hidden from other sweepers (60 s). It must cover one
-	// pass's worst case, ceil(Batch/Concurrency) * CallTimeout, so a live sweeper keeps its rows.
+	// Lease is how long a leased row is hidden from other sweepers (40 s). It must cover one
+	// pass's worst case, ceil(Batch/Concurrency) * (CallTimeout + recordTimeout), so a live sweeper keeps its rows.
 	Lease time.Duration
 	// StaleAllocating is how old an allocating row (or a pending row without a provider ID)
 	// must be before its create is presumed dead and swept by tag (2 min).
@@ -76,7 +77,7 @@ func (c SweepConfig) withDefaults() (SweepConfig, error) {
 		return c, errors.New("sandbox sweep config is out of range")
 	}
 
-	worst := time.Duration((c.Batch+c.Concurrency-1)/c.Concurrency) * c.CallTimeout
+	worst := time.Duration((c.Batch+c.Concurrency-1)/c.Concurrency) * (c.CallTimeout + recordTimeout)
 	if c.Lease == 0 {
 		c.Lease = worst + c.CallTimeout
 	}
@@ -358,9 +359,19 @@ func (s *Service) sweepOrphans(ctx context.Context) (found, destroyed int, err e
 func (s *Service) Shutdown(ctx context.Context) error {
 	s.mu.Lock()
 	s.closing = true
-	runIDs := make([]uuid.UUID, 0, len(s.owned))
 
+	runSet := make(map[uuid.UUID]struct{}, len(s.owned)+len(s.runs))
 	for id := range s.owned {
+		runSet[id] = struct{}{}
+	}
+
+	// An allocating run is not in owned yet; shutdown must also fence its create.
+	for id := range s.runs {
+		runSet[id] = struct{}{}
+	}
+
+	runIDs := make([]uuid.UUID, 0, len(runSet))
+	for id := range runSet {
 		runIDs = append(runIDs, id)
 	}
 	s.mu.Unlock()
@@ -384,12 +395,27 @@ func (s *Service) Shutdown(ctx context.Context) error {
 
 			_ = s.signalAll(ctx, runID) // best effort; destroy kills the VM anyway
 
-			limit := teardownTimeout
-			if deadline, ok := ctx.Deadline(); ok {
-				limit = max(min(limit, time.Until(deadline)), time.Millisecond)
+			var err error
+
+			if rs.lifecycle.TryLock() {
+				callCtx, cancel := context.WithTimeout(ctx, teardownTimeout)
+
+				row, getErr := s.q.GetSandboxAllocationForRun(callCtx, runID)
+				if getErr == nil {
+					err = s.teardown(callCtx, row, EndShutdown)
+				} else if !errors.Is(getErr, pgx.ErrNoRows) {
+					err = getErr
+				}
+
+				cancel()
+				rs.lifecycle.Unlock()
+			} else {
+				// Never wait on a provider create while shutting down. Marking its row pending
+				// prevents activation; a late create destroys itself when activation fails.
+				err = ErrDestroyFailed
 			}
 
-			if err := s.destroyWithin(ctx, runID, rs, EndShutdown, limit); err != nil {
+			if err != nil {
 				s.leaveForSweeper(ctx, runID)
 
 				mu.Lock()
@@ -411,7 +437,7 @@ func (s *Service) leaveForSweeper(ctx context.Context, runID uuid.UUID) {
 	defer cancel()
 
 	row, err := s.q.GetSandboxAllocationForRun(recordCtx, runID)
-	if err != nil || row.State != "active" {
+	if err != nil || row.State != "active" && row.State != "allocating" {
 		return
 	}
 

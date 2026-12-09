@@ -309,7 +309,7 @@ func (s *Service) Exec(ctx context.Context, runID uuid.UUID, req ExecRequest) (E
 		res.Outcome = OutcomeStopped
 	}
 
-	if err == nil && res.Outcome != OutcomeCancelled && !res.KillFailed {
+	if err == nil && res.Outcome != OutcomeCancelled && res.Outcome != OutcomeTimeout && !res.KillFailed {
 		return res, nil
 	}
 
@@ -335,6 +335,8 @@ func (s *Service) Exec(ctx context.Context, runID uuid.UUID, req ExecRequest) (E
 		errs = append(errs, fmt.Errorf("sandbox command failed: %w", err))
 	case res.Outcome == OutcomeCancelled:
 		errs = append(errs, cmp.Or(ctx.Err(), context.Canceled))
+	case res.Outcome == OutcomeTimeout:
+		errs = append(errs, context.DeadlineExceeded)
 	}
 
 	return res, errors.Join(append(errs, destroyErr)...)
@@ -451,6 +453,14 @@ func (s *Service) acquire(ctx context.Context, runID uuid.UUID, rs *runState) (A
 	rs.lifecycle.Lock()
 	defer rs.lifecycle.Unlock()
 
+	s.mu.Lock()
+	closing := s.closing
+	s.mu.Unlock()
+
+	if closing {
+		return Allocation{}, ErrShuttingDown
+	}
+
 	scope, err := s.q.GetSandboxRunScope(ctx, runID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -522,6 +532,16 @@ func (s *Service) create(
 	row sandboxdb.SandboxAllocation,
 	timeout time.Duration,
 ) (Allocation, error) {
+	s.mu.Lock()
+	closing := s.closing
+	s.mu.Unlock()
+
+	if closing {
+		s.markPending(ctx, row, "shutdown", EndShutdown)
+
+		return Allocation{}, ErrShuttingDown
+	}
+
 	inst, err := s.provider.Create(ctx, CreateSpec{
 		TemplateID: s.cfg.TemplateID, CPUCount: s.cfg.CPUCount, MemoryMB: s.cfg.MemoryMB, Timeout: timeout,
 		IdempotencyKey: row.ID.String(),

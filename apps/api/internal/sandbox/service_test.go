@@ -357,11 +357,11 @@ func TestUnknownCreateOutcomeLeavesFindableRowAndCleansByTag(t *testing.T) {
 	}
 }
 
-func TestExecOutcomesPassThroughAndKeepSandbox(t *testing.T) {
+func TestOutputCapPassesThroughAndKeepsSandbox(t *testing.T) {
 	f := newFixture(t)
 	_, run := f.newRun(t)
 
-	for _, outcome := range []sandbox.ExecOutcome{sandbox.OutcomeTimeout, sandbox.OutcomeTooLarge} {
+	for _, outcome := range []sandbox.ExecOutcome{sandbox.OutcomeTooLarge} {
 		f.fake.OnExec = func(_ context.Context, _ string, spec sandbox.ExecSpec) (sandbox.ExecResult, error) {
 			if spec.MaxOutputBytes != 32<<10 || spec.Timeout <= 0 || spec.Timeout > 300*time.Second {
 				t.Errorf("exec spec = %+v", spec)
@@ -377,7 +377,7 @@ func TestExecOutcomesPassThroughAndKeepSandbox(t *testing.T) {
 	}
 
 	if alloc, _ := f.svc.Allocation(t.Context(), run.ID); alloc.State != "active" {
-		t.Fatalf("a timeout or cap leaves the sandbox usable: %+v", alloc)
+		t.Fatalf("an output cap leaves the sandbox usable: %+v", alloc)
 	}
 
 	big := sandbox.ExecRequest{Command: "x", MaxOutputBytes: 1 << 30}

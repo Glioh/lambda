@@ -698,3 +698,96 @@ func TestUnknownCreateOutcomeIsCleanedBySweeper(t *testing.T) {
 		t.Fatalf("allocation = %+v live=%v", a, f.fake.Live())
 	}
 }
+
+func TestCommandTimeoutDestroysSandboxAndReportsDeadline(t *testing.T) {
+	f := newFixture(t)
+	_, run := f.newRun(t)
+	f.fake.OnExec = func(context.Context, string, sandbox.ExecSpec) (sandbox.ExecResult, error) {
+		return sandbox.ExecResult{Outcome: sandbox.OutcomeTimeout, Stdout: []byte("partial")}, nil
+	}
+
+	res, err := f.svc.Exec(t.Context(), run.ID, exec("slow"))
+	if res.Outcome != sandbox.OutcomeTimeout || !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("timeout = %+v, %v", res, err)
+	}
+
+	if status, reason, ok := sandbox.RunOutcome(err); !ok || status != "failed" || reason != "deadline" {
+		t.Fatalf("outcome = %q %q %v", status, reason, ok)
+	}
+
+	if a := f.allocation(t, run.ID); a.State != "destroyed" || len(f.fake.Live()) != 0 {
+		t.Fatalf("timed-out command left a sandbox: %+v", a)
+	}
+}
+
+type blockedCreateProvider struct {
+	sandbox.Provider
+	started chan struct{}
+	release chan struct{}
+}
+
+func (p *blockedCreateProvider) Create(ctx context.Context, spec sandbox.CreateSpec) (sandbox.Instance, error) {
+	close(p.started)
+	<-p.release
+
+	return p.Provider.Create(ctx, spec)
+}
+
+func TestShutdownFencesAnInProgressCreateWithoutWaiting(t *testing.T) {
+	f := newFixture(t)
+	_, run := f.newRun(t)
+	p := &blockedCreateProvider{Provider: f.fake, started: make(chan struct{}), release: make(chan struct{})}
+
+	svc, err := sandbox.NewService(f.pool, p, sandbox.Config{
+		TemplateID: "tmpl_pinned", ConfigVersion: "e2b-restricted-v1", Env: "test",
+	}, slog.New(slog.DiscardHandler))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	f.svc = svc
+
+	var releaseOnce sync.Once
+
+	release := func() { releaseOnce.Do(func() { close(p.release) }) }
+	defer release()
+
+	execDone := make(chan error, 1)
+
+	go func() { _, err := svc.Exec(t.Context(), run.ID, exec("work")); execDone <- err }()
+
+	<-p.started
+
+	shutdownCtx, cancel := context.WithTimeout(t.Context(), time.Second)
+	defer cancel()
+
+	if err := svc.Shutdown(shutdownCtx); !errors.Is(err, sandbox.ErrDestroyFailed) {
+		t.Fatalf("shutdown must leave the in-progress create explicitly pending: %v", err)
+	}
+
+	if a := f.allocation(t, run.ID); a.State != "cleanup_pending" || a.EndReason != sandbox.EndShutdown {
+		t.Fatalf("create was not fenced: %+v", a)
+	}
+
+	release()
+
+	if err := <-execDone; !errors.Is(err, sandbox.ErrSandboxUnavailable) {
+		t.Fatalf("a late create must never become usable: %v", err)
+	}
+
+	if a := f.allocation(t, run.ID); a.State != "destroyed" || len(f.fake.Live()) != 0 {
+		t.Fatalf("a create that finished after shutdown leaked: %+v", a)
+	}
+}
+
+func TestCleanupLeaseIncludesRecordingTime(t *testing.T) {
+	f := newFixture(t)
+
+	_, err := sandbox.NewService(f.pool, f.fake, sandbox.Config{
+		TemplateID: "tmpl_pinned", ConfigVersion: "e2b-restricted-v1", Env: "test",
+		Sweep: sandbox.SweepConfig{Batch: 10, Concurrency: 5, CallTimeout: 10 * time.Second, Lease: 25 * time.Second},
+	}, slog.New(slog.DiscardHandler))
+	if err == nil {
+		t.Fatal("lease must cover provider calls plus recording for every batch")
+	}
+}

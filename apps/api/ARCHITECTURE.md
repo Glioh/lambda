@@ -249,7 +249,8 @@ are both set and registers it as the run releaser.
   `create_not_recorded`, `shutdown`) are durable. `Service.RunSweeper` is an in-process loop (no job
   queue; every API instance may run one) on a 30 s jittered interval. `ClaimDueSandboxAllocations`
   is one statement (`FOR UPDATE SKIP LOCKED` plus a `next_cleanup_at` lease), so no transaction is
-  open during a provider call and two sweepers never hold the same row. It leases `cleanup_pending`
+  open during a provider call. The lease covers the bounded provider call and outcome recording
+  for each batch, preventing concurrent sweepers from handling the same row. It leases `cleanup_pending`
   rows whose backoff elapsed, `active` rows past `expires_at` or whose run is no longer `running`
   (a missed release), and `allocating` rows (or provider-less pending rows) older than 2 min. Each
   is destroyed with a bounded call; `destroyed` is recorded only on confirmed 204/404, otherwise
@@ -265,7 +266,8 @@ are both set and registers it as the run releaser.
   running returns `ErrSandboxLost`, destroys the remnant and records the reason. A later command on
   that run gets `ErrSandboxLost` or `ErrSandboxExpired` (an expired sandbox is destroyed by the
   sweeper or on use), never a new sandbox: a run's one sandbox is never replaced, resumed or
-  snapshot-restored. Exec timeout and output-cap outcomes are explicit `ExecOutcome`s, and a
+  snapshot-restored. A command timeout destroys the sandbox and returns a deadline error alongside
+  its partial `ExecOutcome`; an output cap remains an explicit `too_large` outcome. A
   cancelled run's in-flight command is `stopped`/`cancelled`, never `completed`. `RunOutcome(err)`
   maps these errors to the run terminal write the caller should make: cancellation → `cancelled`;
   deadline/budget → `failed`/`deadline`; lost or expired → `incomplete`/`sandbox_lost`; failed
@@ -276,6 +278,8 @@ are both set and registers it as the run releaser.
 - **Shutdown.** `cmd/api` cancels and joins the sweeper after the HTTP server drains (in-flight
   commands are cancelled and destroy their own sandbox), then `Service.Shutdown(ctx)` (20 s) stops
   admission, kills running commands and destroys the sandboxes this process created and still owns.
+  In-progress creates are fenced as cleanup-pending without waiting for their provider call; a
+  late response cannot activate that allocation and destroys the sandbox instead.
   A sandbox not confirmed gone stays `cleanup_pending` and due immediately for the next start's
   sweeper; the pool is closed afterwards.
 - **Caps.** Wall time `min(remaining run budget, 300 s)` at create and per command; stdout+stderr
