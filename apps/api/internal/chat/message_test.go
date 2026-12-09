@@ -732,8 +732,12 @@ func TestOnlyCommitChangeSpendsCreditsAndWritesHistory(t *testing.T) {
 		"AppendMessage":        {"appendPrompt.apply", "Completion.save"},
 		"UpdateMessageContent": {"editPrompt.apply"},
 		"TruncateMessages":     {"editPrompt.apply", "answerAgain.apply"},
-		"HoldTx":               {"Service.changeHistory"},
-		"TouchTx":              {"Service.changeHistory"},
+		"HoldTx": {
+			"Service.changeHistory",
+			"Service.BeginAgentGenerationTx",
+			"Service.LockAgentPublicationTx",
+		},
+		"TouchTx": {"Service.changeHistory"},
 	}
 
 	files, err := filepath.Glob("*.go")

@@ -11,10 +11,34 @@ import (
 	"github.com/google/uuid"
 )
 
+const appendAgentResult = `-- name: AppendAgentResult :exec
+INSERT INTO messages (chat_id, position, role, type, content, generation_id, completion_status)
+SELECT $1, coalesce(max(position), 0) + 1, 'assistant', 'result',
+    $2, $3, $4
+FROM messages WHERE chat_id = $1
+`
+
+type AppendAgentResultParams struct {
+	ChatID           uuid.UUID
+	Content          string
+	GenerationID     uuid.NullUUID
+	CompletionStatus string
+}
+
+func (q *Queries) AppendAgentResult(ctx context.Context, arg AppendAgentResultParams) error {
+	_, err := q.db.Exec(ctx, appendAgentResult,
+		arg.ChatID,
+		arg.Content,
+		arg.GenerationID,
+		arg.CompletionStatus,
+	)
+	return err
+}
+
 const createChat = `-- name: CreateChat :one
 INSERT INTO chats (project_workspace_id)
 VALUES ($1)
-RETURNING id, project_workspace_id, created_at, updated_at, pending_generation_id, claimed_generation_id
+RETURNING id, project_workspace_id, created_at, updated_at, pending_generation_id, claimed_generation_id, pending_agent_generation_id
 `
 
 func (q *Queries) CreateChat(ctx context.Context, projectWorkspaceID uuid.UUID) (Chat, error) {
@@ -27,8 +51,38 @@ func (q *Queries) CreateChat(ctx context.Context, projectWorkspaceID uuid.UUID) 
 		&i.UpdatedAt,
 		&i.PendingGenerationID,
 		&i.ClaimedGenerationID,
+		&i.PendingAgentGenerationID,
 	)
 	return i, err
+}
+
+const finishAgentGeneration = `-- name: FinishAgentGeneration :execrows
+UPDATE chats SET pending_agent_generation_id = NULL
+WHERE id = $1 AND pending_agent_generation_id = $2
+`
+
+type FinishAgentGenerationParams struct {
+	ChatID       uuid.UUID
+	GenerationID uuid.NullUUID
+}
+
+func (q *Queries) FinishAgentGeneration(ctx context.Context, arg FinishAgentGenerationParams) (int64, error) {
+	result, err := q.db.Exec(ctx, finishAgentGeneration, arg.ChatID, arg.GenerationID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const getAgentGeneration = `-- name: GetAgentGeneration :one
+SELECT pending_agent_generation_id FROM chats WHERE id = $1
+`
+
+func (q *Queries) GetAgentGeneration(ctx context.Context, id uuid.UUID) (uuid.NullUUID, error) {
+	row := q.db.QueryRow(ctx, getAgentGeneration, id)
+	var pending_agent_generation_id uuid.NullUUID
+	err := row.Scan(&pending_agent_generation_id)
+	return pending_agent_generation_id, err
 }
 
 const getOwnedChat = `-- name: GetOwnedChat :one
@@ -80,8 +134,26 @@ func (q *Queries) LockOwnedChat(ctx context.Context, arg LockOwnedChatParams) (L
 	return i, err
 }
 
+const startAgentGeneration = `-- name: StartAgentGeneration :execrows
+UPDATE chats SET pending_agent_generation_id = $1
+WHERE id = $2 AND pending_generation_id IS NULL
+`
+
+type StartAgentGenerationParams struct {
+	GenerationID uuid.NullUUID
+	ChatID       uuid.UUID
+}
+
+func (q *Queries) StartAgentGeneration(ctx context.Context, arg StartAgentGenerationParams) (int64, error) {
+	result, err := q.db.Exec(ctx, startAgentGeneration, arg.GenerationID, arg.ChatID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const startGeneration = `-- name: StartGeneration :exec
-UPDATE chats SET pending_generation_id = gen_random_uuid() WHERE id = $1
+UPDATE chats SET pending_generation_id = gen_random_uuid(), pending_agent_generation_id = NULL WHERE id = $1
 `
 
 func (q *Queries) StartGeneration(ctx context.Context, id uuid.UUID) error {

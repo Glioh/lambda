@@ -1,0 +1,79 @@
+-- name: DeleteExpiredAgentStartRequests :exec
+WITH own AS (
+    SELECT id FROM agent_start_requests
+    WHERE agent_start_requests.user_id = sqlc.arg(user_id) AND agent_start_requests.request_key = sqlc.arg(request_key)
+      AND created_at < now() - interval '24 hours'
+    FOR UPDATE SKIP LOCKED
+), oldest AS (
+    SELECT id FROM agent_start_requests
+    WHERE created_at < now() - interval '24 hours'
+    ORDER BY created_at LIMIT 100 FOR UPDATE SKIP LOCKED
+)
+DELETE FROM agent_start_requests WHERE id IN (SELECT id FROM own UNION ALL SELECT id FROM oldest);
+
+-- name: ClaimAgentStart :execrows
+INSERT INTO agent_start_requests (user_id, request_key, fingerprint)
+VALUES (sqlc.arg(user_id), sqlc.arg(request_key), sqlc.arg(fingerprint))
+ON CONFLICT (user_id, request_key) DO NOTHING;
+
+-- name: GetAgentStart :one
+SELECT fingerprint, chat_id, run_id FROM agent_start_requests
+WHERE user_id = sqlc.arg(user_id) AND request_key = sqlc.arg(request_key) FOR UPDATE;
+
+-- name: CompleteAgentStart :exec
+UPDATE agent_start_requests SET chat_id = sqlc.arg(chat_id), run_id = sqlc.arg(run_id)
+WHERE user_id = sqlc.arg(user_id) AND request_key = sqlc.arg(request_key) AND run_id IS NULL;
+
+-- name: CreateAgentRun :one
+INSERT INTO agent_runs (id, user_id, project_workspace_id, chat_id, generation_id, config_version, status)
+VALUES (sqlc.arg(id), sqlc.arg(user_id), sqlc.arg(project_workspace_id), sqlc.arg(chat_id), sqlc.arg(generation_id), sqlc.arg(config_version), 'running')
+RETURNING *;
+
+-- name: GetAgentRun :one
+SELECT r.* FROM agent_runs r
+JOIN chats c ON c.id = r.chat_id
+JOIN project_workspaces p ON p.id = r.project_workspace_id
+WHERE r.id = sqlc.arg(id) AND r.user_id = sqlc.arg(user_id)
+  AND c.project_workspace_id = r.project_workspace_id AND p.user_id = sqlc.arg(user_id);
+
+-- name: GetAgentRunForUpdate :one
+SELECT r.* FROM agent_runs r
+JOIN chats c ON c.id = r.chat_id
+JOIN project_workspaces p ON p.id = r.project_workspace_id
+WHERE r.id = sqlc.arg(id) AND r.user_id = sqlc.arg(user_id)
+  AND c.project_workspace_id = r.project_workspace_id AND p.user_id = sqlc.arg(user_id) FOR UPDATE OF r;
+
+-- name: FinishAgentRun :execrows
+UPDATE agent_runs SET status = sqlc.arg(status), terminal_result = sqlc.arg(terminal_result),
+    publication_id = sqlc.arg(publication_id), updated_at = clock_timestamp()
+WHERE id = sqlc.arg(id) AND status = 'running';
+
+-- name: CreateAgentStep :one
+INSERT INTO agent_steps (run_id, step_number, invocation_id, request_fingerprint)
+VALUES (sqlc.arg(run_id), sqlc.arg(step_number), sqlc.arg(invocation_id), sqlc.arg(request_fingerprint))
+ON CONFLICT DO NOTHING
+RETURNING *;
+
+-- name: GetAgentStep :one
+SELECT * FROM agent_steps WHERE run_id = sqlc.arg(run_id) AND invocation_id = sqlc.arg(invocation_id);
+
+-- name: GetAgentStepByNumber :one
+SELECT * FROM agent_steps WHERE run_id = sqlc.arg(run_id) AND step_number = sqlc.arg(step_number);
+
+-- name: CreateAgentAttempt :execrows
+INSERT INTO agent_attempts (id, run_id, generation_id, step_id, outcome, result, failure_code,
+    usage_certainty, usage_input, usage_output)
+VALUES (sqlc.arg(id), sqlc.arg(run_id), sqlc.arg(generation_id), sqlc.arg(step_id),
+    sqlc.arg(outcome), sqlc.arg(result), sqlc.arg(failure_code), sqlc.arg(usage_certainty), sqlc.arg(usage_input), sqlc.arg(usage_output))
+ON CONFLICT DO NOTHING;
+
+-- name: GetAgentAttempt :one
+SELECT * FROM agent_attempts WHERE run_id = sqlc.arg(run_id) AND id = sqlc.arg(id);
+
+-- name: CountAgentAttempts :one
+SELECT count(*)::int FROM agent_attempts WHERE run_id = sqlc.arg(run_id);
+
+-- name: CountAgentToolCalls :one
+SELECT coalesce(sum(CASE WHEN jsonb_typeof(result->'ToolCalls') = 'array'
+    THEN jsonb_array_length(result->'ToolCalls') ELSE 0 END), 0)::int
+FROM agent_attempts WHERE run_id = sqlc.arg(run_id) AND result IS NOT NULL;

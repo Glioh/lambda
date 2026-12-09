@@ -45,6 +45,39 @@ touches the Workspace. `Completion.save` alone writes terminal answers and check
 | 4   | `credit_usage` row                             | `usage.ChargeTx`, in `commitChange` | the User's other Credit-spending changes             |
 | 5   | `messages` rows, `chats.pending_generation_id` | the change, in `commitChange`       | nothing new: the Chat lock covers them               |
 | 6   | `project_workspaces` row, `FOR NO KEY UPDATE`  | `project.TouchTx`, last             | other changes in this Workspace, a rename            |
+| 7   | `agent_runs` row                               | `agent`, after Workspace and Chat   | finalization/attempt recording for the same run      |
+
+### Agent runs and Chat publication (accepted for internal mock-only AH1)
+
+`agent` owns run, step, invocation/attempt and authoritative invocation-result rows.
+`chat` owns Chat authorization, publication generations and assistant Messages. To avoid
+an import cycle, `agent` is the initiating service and depends on `chat`; it begins the
+transaction, calls narrow Chat-owned `...Tx` operations, then performs its own writes with
+agent queries bound to that same transaction. Chat never imports `agent`, and neither
+owner writes the other's tables. This is the accepted initiating-owner transaction pattern,
+not a generic transaction abstraction.
+
+Agent start and final publication take locks in this order: a newly inserted
+`agent_start_requests` row (only while uncommitted, with `chat_id` unset), Project Workspace
+`FOR KEY SHARE`, owned Chat `FOR UPDATE`, then the run row. A duplicate start locks/reads its
+committed request only to replay and takes no later lock. The Chat operation authorizes the
+canonical User and Chat and captures or compares the current publication generation before
+agent writes. Existing send/edit/retry locks the Workspace then Chat and clears the active
+agent generation fence; a later run operation records the stale run as `superseded`. Agent
+must never lock a run and then request a Chat lock. Workspace deletion
+cascades through Chat to every run and child record. Start-key replay first locks/reads the
+existing request without taking later locks; a deleted Chat has deleted its dedupe record,
+so replay cannot recreate it. No run-owned content survives Chat deletion.
+
+Agent generations are publication fences only: starting one neither inserts a prompt
+Message, claims an ordinary completion, nor charges Credits. Finalization is the one
+cross-owner transaction: agent locks Workspace and Chat through the Chat operation, then
+locks the run, conditionally records its sole terminal outcome/publication identity and asks
+Chat to append one result only if the captured generation is current. Stale finalization
+records `superseded` without a Message. A retry after uncertain COMMIT checks the stable
+run/generation publication identity and returns the committed result; it does not append
+again. Model/tool calls and all other external I/O remain outside transactions. A result
+that is absent or cannot be reconciled remains explicitly incomplete/unknown.
 
 Foreign-key checks take `FOR KEY SHARE` on the referenced row: inserting a Message on the
 Chat (already locked at step 3), the first Credit charge and a new key record on the
@@ -106,17 +139,18 @@ first page after any change they make or observe, and key merged pages by `id` (
    `storage/`, `auth/` or `config/`.
 6. No existing owner fits: justify a new cohesive package and update this file first.
 
-| Package      | Owns                                                                                                                                           | Does not own                                                |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| `httpapi`    | Routes, request decoding, HTTP validation, status/errors, response serialization, SSE protocol, transport middleware                           | Product decisions, accounting, provider execution           |
-| `chat`       | Chat and Message lifecycle, edit/retry/branch, completion policy, Chat context, title generation, Chat authorization and orchestration         | Byte storage, independent file lifecycle, provider protocol |
-| `project`    | Project Workspace lifecycle, name and title finalization, settings, project authorization and project rules                                    | Internal Chat operations                                    |
-| `attachment` | Upload/finalization, file metadata, file validation, ownership, retrieval authorization, retention, cleanup, attachment association invariants | Chat history policy, physical storage protocol              |
-| `usage`      | Credits, reservations, settlement, idempotent accounting                                                                                       | HTTP abuse prevention, provider wire-format decoding        |
-| `user`       | Canonical Lambda User identity and account lifecycle                                                                                           | External session verification                               |
-| `auth`       | External identity verification, session/token mechanics, authenticated principal                                                               | Resource-specific authorization, account business policy    |
-| `ai`         | Provider invocation, routing, streaming normalization, model capabilities, provider usage metadata                                             | Chat history mutation, Credit accounting policy             |
-| `storage`    | Object storage and byte-level operations                                                                                                       | Attachment product policy, ownership, file limits           |
+| Package      | Owns                                                                                                                                           | Does not own                                                                   |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `httpapi`    | Routes, request decoding, HTTP validation, status/errors, response serialization, SSE protocol, transport middleware                           | Product decisions, accounting, provider execution                              |
+| `chat`       | Chat and Message lifecycle, edit/retry/branch, completion policy, Chat context, title generation, Chat authorization and orchestration         | Byte storage, independent file lifecycle, provider protocol                    |
+| `project`    | Project Workspace lifecycle, name and title finalization, settings, project authorization and project rules                                    | Internal Chat operations                                                       |
+| `attachment` | Upload/finalization, file metadata, file validation, ownership, retrieval authorization, retention, cleanup, attachment association invariants | Chat history policy, physical storage protocol                                 |
+| `usage`      | Credits, reservations, settlement, idempotent accounting                                                                                       | HTTP abuse prevention, provider wire-format decoding                           |
+| `agent`      | Mock-only run lifecycle, canonical run identity, invocation/attempt records and outcomes                                                       | Chat authorization/history/publication, Credits, artifacts, provider protocols |
+| `user`       | Canonical Lambda User identity and account lifecycle                                                                                           | External session verification                                                  |
+| `auth`       | External identity verification, session/token mechanics, authenticated principal                                                               | Resource-specific authorization, account business policy                       |
+| `ai`         | Provider invocation, routing, streaming normalization, model capabilities, provider usage metadata                                             | Chat history mutation, Credit accounting policy                                |
+| `storage`    | Object storage and byte-level operations                                                                                                       | Attachment product policy, ownership, file limits                              |
 
 A table, foreign key, route prefix or endpoint is not a package boundary. Attachments are a
 separate domain because they have an independent lifecycle (upload, validation, storage,
