@@ -53,15 +53,26 @@ func (w lockedWriter) Write(p []byte) (int, error) {
 func newFixture(t *testing.T) *fixture {
 	t.Helper()
 
+	return newFixtureWith(t, nil)
+}
+
+func newFixtureWith(t *testing.T, tune func(*sandbox.Config)) *fixture {
+	t.Helper()
+
 	pool := databasetest.New(t)
 	projects, credits := project.NewService(pool), usage.NewService(pool)
 	chats := chat.NewService(pool, projects, credits)
 	fake := &sandboxtest.Fake{}
 	logs, mu := &bytes.Buffer{}, &sync.Mutex{}
 
-	svc, err := sandbox.NewService(pool, fake, sandbox.Config{
-		TemplateID: "tmpl_pinned", ConfigVersion: "e2b-restricted-v1", Env: "test",
-	}, slog.New(slog.NewJSONHandler(lockedWriter{mu, logs}, &slog.HandlerOptions{Level: slog.LevelDebug})))
+	cfg := sandbox.Config{TemplateID: "tmpl_pinned", ConfigVersion: "e2b-restricted-v1", Env: "test"}
+	if tune != nil {
+		tune(&cfg)
+	}
+
+	logger := slog.New(slog.NewJSONHandler(lockedWriter{mu, logs}, &slog.HandlerOptions{Level: slog.LevelDebug}))
+
+	svc, err := sandbox.NewService(pool, fake, cfg, logger)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -566,11 +577,15 @@ func TestLostSandboxIsReportedAndDestroyed(t *testing.T) {
 	}
 
 	_, err := f.svc.Exec(t.Context(), run.ID, exec("y"))
-	if !errors.Is(err, sandbox.ErrNotFound) {
-		t.Fatalf("a vanished sandbox must be an explicit error: %v", err)
+	if !errors.Is(err, sandbox.ErrSandboxLost) || !errors.Is(err, sandbox.ErrNotFound) {
+		t.Fatalf("a vanished sandbox must be an explicit loss: %v", err)
 	}
 
-	if alloc, _ := f.svc.Allocation(t.Context(), run.ID); alloc.State != "destroyed" {
+	if alloc, _ := f.svc.Allocation(
+		t.Context(),
+		run.ID,
+	); alloc.State != "destroyed" ||
+		alloc.EndReason != sandbox.EndLost {
 		t.Fatalf("allocation = %+v", alloc)
 	}
 }

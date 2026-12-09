@@ -49,6 +49,25 @@ var (
 	ErrTooManyExecs = errors.New("too many concurrent sandbox commands for this run")
 	// ErrDestroyFailed means a sandbox may still exist. It stays recorded as cleanup_pending.
 	ErrDestroyFailed = errors.New("sandbox destroy failed; cleanup pending")
+	// ErrSandboxLost means the run's sandbox disappeared or became unusable mid-run (the provider
+	// no longer has it, it stopped, or this process lost its access token after a restart). The
+	// command's result is unknown and the sandbox is never replaced or resumed.
+	ErrSandboxLost = errors.New("sandbox lost")
+	// ErrShuttingDown means the service no longer admits commands.
+	ErrShuttingDown = errors.New("sandbox service is shutting down")
+)
+
+// Reasons a teardown began, stored in sandbox_allocations.end_reason. They are fixed labels, never
+// provider text.
+const (
+	EndReleased       = "released"
+	EndCommandFailed  = "command_failed"
+	EndLost           = "sandbox_lost"
+	EndNoCredential   = "no_credential" //nolint:gosec // an end-reason label, not a credential
+	EndExpired        = "expired"
+	EndCreateUnknown  = "create_unknown"
+	EndCreateNotSaved = "create_not_recorded"
+	EndShutdown       = "shutdown"
 )
 
 // Config pins what Lambda asks the provider for. ConfigVersion is recorded on every
@@ -69,9 +88,18 @@ type Config struct {
 	// (defaults 32 KiB and 64 KiB).
 	DefaultOutputBytes int
 	MaxOutputBytes     int
+	// Sweep tunes the cleanup sweeper; zero values use the defaults in sweep.go.
+	Sweep SweepConfig
 }
 
 func (c Config) withDefaults() (Config, error) {
+	sweep, err := c.Sweep.withDefaults()
+	if err != nil {
+		return c, err
+	}
+
+	c.Sweep = sweep
+
 	if c.TemplateID == "" || c.ConfigVersion == "" || c.Env == "" {
 		return c, errors.New("sandbox config requires template, config version and environment")
 	}
@@ -123,6 +151,10 @@ type Allocation struct {
 	ExpiresAt         time.Time
 	DestroyedAt       time.Time
 	LastErrorClass    string
+	// EndReason says why teardown began (End* constants); empty while the sandbox is in use.
+	EndReason       string
+	CleanupAttempts int
+	NextCleanupAt   time.Time
 }
 
 // ExecRequest is one command. The run, User and sandbox come from persisted state, never from
@@ -146,8 +178,10 @@ type Service struct {
 	cfg      Config
 	logger   *slog.Logger
 
-	mu   sync.Mutex
-	runs map[uuid.UUID]*runState
+	mu      sync.Mutex
+	runs    map[uuid.UUID]*runState
+	owned   map[uuid.UUID]struct{} // runs whose sandbox this process created and has not destroyed
+	closing bool
 }
 
 type runState struct {
@@ -171,7 +205,7 @@ func NewService(pool *pgxpool.Pool, provider Provider, cfg Config, logger *slog.
 
 	return &Service{
 		pool: pool, q: sandboxdb.New(pool), provider: provider, cfg: cfg, logger: logger,
-		runs: make(map[uuid.UUID]*runState),
+		runs: make(map[uuid.UUID]*runState), owned: make(map[uuid.UUID]struct{}),
 	}, nil
 }
 
@@ -209,13 +243,21 @@ func (s *Service) Exec(ctx context.Context, runID uuid.UUID, req ExecRequest) (E
 		return ExecResult{}, ErrInvalidRequest
 	}
 
+	s.mu.Lock()
+	closing := s.closing
+	s.mu.Unlock()
+
+	if closing {
+		return ExecResult{}, ErrShuttingDown
+	}
+
 	rs := s.acquireState(runID)
 	defer s.releaseState(runID, rs)
 
 	alloc, err := s.acquire(ctx, runID, rs)
 	if errors.Is(err, ErrRunNotActive) {
 		// A run that ended must not keep a sandbox; retry a release that failed earlier.
-		return ExecResult{}, errors.Join(err, s.destroy(ctx, runID, rs))
+		return ExecResult{}, errors.Join(err, s.destroy(ctx, runID, rs, EndReleased))
 	}
 
 	if err != nil {
@@ -272,19 +314,55 @@ func (s *Service) Exec(ctx context.Context, runID uuid.UUID, req ExecRequest) (E
 	}
 
 	// A cancelled, unconfirmed or failed command leaves unknown process state in a
-	// disposable sandbox, so the sandbox goes with it.
-	destroyErr := s.destroy(context.WithoutCancel(ctx), runID, rs)
+	// disposable sandbox, so the sandbox goes with it. A provider that no longer has the
+	// sandbox, or a process that lost its access token, is a loss, never a command result.
+	reason, lost := EndCommandFailed, false
+
+	if err != nil {
+		if r, ok := s.classifyLoss(ctx, alloc.ProviderSandboxID, err); ok {
+			reason, lost = r, true
+		}
+	}
+
+	destroyErr := s.destroy(context.WithoutCancel(ctx), runID, rs, reason)
+
+	var errs []error
 
 	switch {
-	case destroyErr != nil:
-		return res, errors.Join(err, destroyErr)
+	case lost:
+		errs = append(errs, fmt.Errorf("%w: %s: %w", ErrSandboxLost, reason, err))
 	case err != nil:
-		return res, fmt.Errorf("sandbox command failed: %w", err)
+		errs = append(errs, fmt.Errorf("sandbox command failed: %w", err))
 	case res.Outcome == OutcomeCancelled:
-		return res, cmp.Or(ctx.Err(), context.Canceled)
-	default:
-		return res, nil
+		errs = append(errs, cmp.Or(ctx.Err(), context.Canceled))
 	}
+
+	return res, errors.Join(append(errs, destroyErr)...)
+}
+
+// classifyLoss reports whether a failed command means the sandbox is gone or unusable. A caller
+// that cancelled is not a loss.
+func (s *Service) classifyLoss(ctx context.Context, id string, err error) (string, bool) {
+	switch ErrorClass(err) {
+	case "no_credential":
+		return EndNoCredential, true
+	case "not_found":
+		return EndLost, true
+	}
+
+	if ctx.Err() != nil {
+		return "", false
+	}
+
+	inspectCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), recordTimeout)
+	defer cancel()
+
+	info, ierr := s.provider.Inspect(inspectCtx, id)
+	if errors.Is(ierr, ErrNotFound) || (ierr == nil && !info.Running) {
+		return EndLost, true
+	}
+
+	return "", false
 }
 
 // Stop signals every running command of the run to exit (SIGKILL) without destroying the sandbox.
@@ -336,7 +414,7 @@ func (s *Service) ReleaseRun(ctx context.Context, runID uuid.UUID) error {
 		s.logger.WarnContext(ctx, "sandbox command signal failed during release", "run_id", runID)
 	}
 
-	return s.destroy(ctx, runID, rs)
+	return s.destroy(ctx, runID, rs, EndReleased)
 }
 
 // Allocation returns the durable record for a run.
@@ -414,7 +492,24 @@ func (s *Service) acquire(ctx context.Context, runID uuid.UUID, rs *runState) (A
 	}
 
 	// The persisted owner must match; a mismatch is never served.
-	if existing.UserID != scope.UserID || existing.State != "active" || !existing.ProviderSandboxID.Valid {
+	if existing.UserID != scope.UserID {
+		return Allocation{}, ErrSandboxUnavailable
+	}
+
+	switch existing.State {
+	case "active":
+		if !existing.ProviderSandboxID.Valid {
+			return Allocation{}, ErrSandboxUnavailable
+		}
+	default:
+		// The run is still running but its one sandbox is gone: report why, never replace it.
+		switch existing.EndReason.String {
+		case EndExpired:
+			return Allocation{}, ErrSandboxExpired
+		case EndLost, EndNoCredential:
+			return Allocation{}, ErrSandboxLost
+		}
+
 		return Allocation{}, ErrSandboxUnavailable
 	}
 
@@ -450,15 +545,21 @@ func (s *Service) create(
 		defer cancelDestroy()
 
 		if derr := s.provider.Destroy(destroyCtx, inst.ID); derr != nil {
-			s.markPending(destroyCtx, row, ErrorClass(derr))
+			s.markPending(destroyCtx, row, ErrorClass(derr), EndCreateNotSaved)
 
 			return Allocation{}, errors.Join(ErrDestroyFailed, ErrSandboxUnavailable)
 		}
 
-		_, _ = s.q.MarkSandboxDestroyed(destroyCtx, row.ID)
+		_, _ = s.q.MarkSandboxDestroyed(destroyCtx, sandboxdb.MarkSandboxDestroyedParams{
+			ID: row.ID, EndReason: pgtype.Text{String: EndCreateNotSaved, Valid: true},
+		})
 
 		return Allocation{}, ErrSandboxUnavailable
 	}
+
+	s.mu.Lock()
+	s.owned[row.RunID] = struct{}{}
+	s.mu.Unlock()
 
 	row.State, row.ProviderSandboxID = "active", pgtype.Text{String: inst.ID, Valid: true}
 
@@ -486,7 +587,7 @@ func (s *Service) createFailed(ctx context.Context, row sandboxdb.SandboxAllocat
 	// cleanup_pending for the sweeper either way.
 	cleanErr := s.destroyByTag(recordCtx, row.RunID)
 
-	s.markPending(recordCtx, row, class)
+	s.markPending(recordCtx, row, class, EndCreateUnknown)
 
 	if cleanErr != nil {
 		return errors.Join(err, ErrDestroyFailed)
@@ -495,9 +596,13 @@ func (s *Service) createFailed(ctx context.Context, row sandboxdb.SandboxAllocat
 	return err
 }
 
-func (s *Service) markPending(ctx context.Context, row sandboxdb.SandboxAllocation, class string) {
+func (s *Service) markPending(ctx context.Context, row sandboxdb.SandboxAllocation, class, reason string) {
+	next := s.now().Add(min(jitter(backoff(int(row.CleanupAttempts), s.cfg.Sweep)), s.cfg.Sweep.BackoffCap))
+
 	if _, err := s.q.MarkSandboxCleanupPending(ctx, sandboxdb.MarkSandboxCleanupPendingParams{
 		ID: row.ID, ErrorClass: pgtype.Text{String: class, Valid: class != ""},
+		NextCleanupAt: pgtype.Timestamptz{Time: next, Valid: true},
+		EndReason:     pgtype.Text{String: reason, Valid: reason != ""},
 	}); err != nil {
 		s.logger.ErrorContext(ctx, "sandbox cleanup record failed", "run_id", row.RunID, "allocation_id", row.ID)
 	}
@@ -518,7 +623,7 @@ func (s *Service) destroyByTag(ctx context.Context, runID uuid.UUID) error {
 }
 
 func (s *Service) expired(ctx context.Context, runID uuid.UUID, rs *runState) error {
-	if err := s.destroy(context.WithoutCancel(ctx), runID, rs); err != nil {
+	if err := s.destroy(context.WithoutCancel(ctx), runID, rs, EndExpired); err != nil {
 		return errors.Join(ErrSandboxExpired, err)
 	}
 
@@ -527,11 +632,21 @@ func (s *Service) expired(ctx context.Context, runID uuid.UUID, rs *runState) er
 
 // destroy tears down the run's sandbox and records the outcome. Success is recorded only after
 // the provider confirms the sandbox is gone.
-func (s *Service) destroy(ctx context.Context, runID uuid.UUID, rs *runState) error {
+func (s *Service) destroy(ctx context.Context, runID uuid.UUID, rs *runState, reason string) error {
+	return s.destroyWithin(ctx, runID, rs, reason, teardownTimeout)
+}
+
+func (s *Service) destroyWithin(
+	ctx context.Context,
+	runID uuid.UUID,
+	rs *runState,
+	reason string,
+	limit time.Duration,
+) error {
 	rs.lifecycle.Lock()
 	defer rs.lifecycle.Unlock()
 
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), teardownTimeout)
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), limit)
 	defer cancel()
 
 	row, err := s.q.GetSandboxAllocationForRun(ctx, runID)
@@ -543,39 +658,57 @@ func (s *Service) destroy(ctx context.Context, runID uuid.UUID, rs *runState) er
 		return err
 	}
 
+	return s.teardown(ctx, row, reason)
+}
+
+// teardown destroys one allocation's sandbox at the provider and records the result. The caller
+// holds the run's lifecycle lock. The row is marked destroyed only after the provider confirms
+// (204/404); a failure keeps it cleanup_pending with a backed-off retry time.
+func (s *Service) teardown(ctx context.Context, row sandboxdb.SandboxAllocation, reason string) error {
 	switch row.State {
 	case "destroyed", "create_failed":
 		return nil
 	}
 
+	var err error
 	if row.ProviderSandboxID.Valid {
 		err = s.provider.Destroy(ctx, row.ProviderSandboxID.String)
 	} else {
-		err = s.destroyByTag(ctx, runID)
+		err = s.destroyByTag(ctx, row.RunID)
 	}
+
+	// Recording must survive the caller's cancellation, or a cancelled sweep would lose the
+	// outcome of a destroy it already made.
+	recordCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), recordTimeout)
+	defer cancel()
 
 	if err != nil {
 		class := ErrorClass(err)
-		s.markPending(ctx, row, class)
-		s.logger.ErrorContext(
-			ctx,
-			"sandbox destroy failed",
-			"run_id",
-			runID,
-			"allocation_id",
-			row.ID,
-			"error_class",
-			class,
-		)
+		attempts := int(row.CleanupAttempts) + 1
+
+		s.markPending(recordCtx, row, class, reason)
+		s.logger.ErrorContext(recordCtx, "sandbox destroy failed", "run_id", row.RunID, "allocation_id", row.ID,
+			"error_class", class, "cleanup_attempts", attempts)
+
+		if attempts >= s.cfg.Sweep.AlertAfterAttempts {
+			s.logger.ErrorContext(recordCtx, "sandbox cleanup alert: teardown keeps failing", "alert", true,
+				"run_id", row.RunID, "allocation_id", row.ID, "error_class", class, "cleanup_attempts", attempts)
+		}
 
 		return fmt.Errorf("%w: %s", ErrDestroyFailed, class)
 	}
 
-	if _, err := s.q.MarkSandboxDestroyed(ctx, row.ID); err != nil {
-		s.logger.ErrorContext(ctx, "sandbox destroy record failed", "run_id", runID, "allocation_id", row.ID)
+	if _, err := s.q.MarkSandboxDestroyed(recordCtx, sandboxdb.MarkSandboxDestroyedParams{
+		ID: row.ID, EndReason: pgtype.Text{String: reason, Valid: reason != ""},
+	}); err != nil {
+		s.logger.ErrorContext(recordCtx, "sandbox destroy record failed", "run_id", row.RunID, "allocation_id", row.ID)
 
 		return fmt.Errorf("%w: record", ErrDestroyFailed)
 	}
+
+	s.mu.Lock()
+	delete(s.owned, row.RunID)
+	s.mu.Unlock()
 
 	return nil
 }
@@ -585,5 +718,8 @@ func fromRow(r sandboxdb.SandboxAllocation) Allocation {
 		ID: r.ID, RunID: r.RunID, UserID: r.UserID, Provider: r.Provider, ProviderSandboxID: r.ProviderSandboxID.String,
 		TemplateID: r.TemplateID, ConfigVersion: r.ConfigVersion, State: r.State, CreatedAt: r.CreatedAt,
 		ExpiresAt: r.ExpiresAt, DestroyedAt: r.DestroyedAt.Time, LastErrorClass: r.LastErrorClass.String,
+		EndReason: r.EndReason.String, CleanupAttempts: int(r.CleanupAttempts), NextCleanupAt: r.NextCleanupAt.Time,
 	}
 }
+
+func (s *Service) now() time.Time { return s.cfg.Sweep.Now() }

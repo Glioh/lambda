@@ -32,12 +32,87 @@ func (q *Queries) ActivateSandboxAllocation(ctx context.Context, arg ActivateSan
 	return result.RowsAffected(), nil
 }
 
+const claimDueSandboxAllocations = `-- name: ClaimDueSandboxAllocations :many
+WITH due AS (
+    SELECT a.id
+    FROM sandbox_allocations a
+    WHERE (a.next_cleanup_at IS NULL OR a.next_cleanup_at <= $2::timestamptz)
+      AND ((a.state = 'cleanup_pending'
+            AND (a.provider_sandbox_id IS NOT NULL OR a.created_at <= $3::timestamptz))
+        OR (a.state = 'active' AND (a.expires_at <= $2::timestamptz
+            OR NOT EXISTS (SELECT 1 FROM agent_runs r WHERE r.id = a.run_id AND r.status = 'running')))
+        OR (a.state = 'allocating' AND a.created_at <= $3::timestamptz))
+    ORDER BY a.expires_at, a.id
+    LIMIT $4::int
+    FOR UPDATE OF a SKIP LOCKED
+)
+UPDATE sandbox_allocations s
+SET next_cleanup_at = $1::timestamptz, updated_at = clock_timestamp()
+FROM due
+WHERE s.id = due.id
+RETURNING s.id, s.run_id, s.user_id, s.provider, s.provider_sandbox_id, s.template_id, s.config_version, s.state, s.created_at, s.expires_at, s.destroyed_at, s.last_error_class, s.updated_at, s.cleanup_attempts, s.next_cleanup_at, s.end_reason
+`
+
+type ClaimDueSandboxAllocationsParams struct {
+	LeaseUntil  time.Time
+	Now         time.Time
+	StaleBefore time.Time
+	Batch       int32
+}
+
+// Leases at most batch rows that need teardown: pending retries whose backoff elapsed, active
+// rows past their expiry or whose run is no longer running (a missed release), and allocating
+// rows too old to still be creating. SKIP LOCKED plus the lease in next_cleanup_at keeps
+// concurrent sweepers on different rows; the statement is the whole transaction, so no lock is
+// held across a provider call.
+func (q *Queries) ClaimDueSandboxAllocations(ctx context.Context, arg ClaimDueSandboxAllocationsParams) ([]SandboxAllocation, error) {
+	rows, err := q.db.Query(ctx, claimDueSandboxAllocations,
+		arg.LeaseUntil,
+		arg.Now,
+		arg.StaleBefore,
+		arg.Batch,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []SandboxAllocation
+	for rows.Next() {
+		var i SandboxAllocation
+		if err := rows.Scan(
+			&i.ID,
+			&i.RunID,
+			&i.UserID,
+			&i.Provider,
+			&i.ProviderSandboxID,
+			&i.TemplateID,
+			&i.ConfigVersion,
+			&i.State,
+			&i.CreatedAt,
+			&i.ExpiresAt,
+			&i.DestroyedAt,
+			&i.LastErrorClass,
+			&i.UpdatedAt,
+			&i.CleanupAttempts,
+			&i.NextCleanupAt,
+			&i.EndReason,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const createSandboxAllocation = `-- name: CreateSandboxAllocation :one
 INSERT INTO sandbox_allocations (id, run_id, user_id, provider, template_id, config_version, state, expires_at)
 VALUES ($1, $2, $3, $4, $5,
     $6, 'allocating', $7)
 ON CONFLICT DO NOTHING
-RETURNING id, run_id, user_id, provider, provider_sandbox_id, template_id, config_version, state, created_at, expires_at, destroyed_at, last_error_class, updated_at
+RETURNING id, run_id, user_id, provider, provider_sandbox_id, template_id, config_version, state, created_at, expires_at, destroyed_at, last_error_class, updated_at, cleanup_attempts, next_cleanup_at, end_reason
 `
 
 type CreateSandboxAllocationParams struct {
@@ -75,6 +150,9 @@ func (q *Queries) CreateSandboxAllocation(ctx context.Context, arg CreateSandbox
 		&i.DestroyedAt,
 		&i.LastErrorClass,
 		&i.UpdatedAt,
+		&i.CleanupAttempts,
+		&i.NextCleanupAt,
+		&i.EndReason,
 	)
 	return i, err
 }
@@ -100,7 +178,7 @@ func (q *Queries) FailSandboxAllocation(ctx context.Context, arg FailSandboxAllo
 }
 
 const getSandboxAllocationByProviderID = `-- name: GetSandboxAllocationByProviderID :one
-SELECT id, run_id, user_id, provider, provider_sandbox_id, template_id, config_version, state, created_at, expires_at, destroyed_at, last_error_class, updated_at FROM sandbox_allocations WHERE provider = $1 AND provider_sandbox_id = $2
+SELECT id, run_id, user_id, provider, provider_sandbox_id, template_id, config_version, state, created_at, expires_at, destroyed_at, last_error_class, updated_at, cleanup_attempts, next_cleanup_at, end_reason FROM sandbox_allocations WHERE provider = $1 AND provider_sandbox_id = $2
 `
 
 type GetSandboxAllocationByProviderIDParams struct {
@@ -125,12 +203,15 @@ func (q *Queries) GetSandboxAllocationByProviderID(ctx context.Context, arg GetS
 		&i.DestroyedAt,
 		&i.LastErrorClass,
 		&i.UpdatedAt,
+		&i.CleanupAttempts,
+		&i.NextCleanupAt,
+		&i.EndReason,
 	)
 	return i, err
 }
 
 const getSandboxAllocationForRun = `-- name: GetSandboxAllocationForRun :one
-SELECT id, run_id, user_id, provider, provider_sandbox_id, template_id, config_version, state, created_at, expires_at, destroyed_at, last_error_class, updated_at FROM sandbox_allocations WHERE run_id = $1
+SELECT id, run_id, user_id, provider, provider_sandbox_id, template_id, config_version, state, created_at, expires_at, destroyed_at, last_error_class, updated_at, cleanup_attempts, next_cleanup_at, end_reason FROM sandbox_allocations WHERE run_id = $1
 `
 
 func (q *Queries) GetSandboxAllocationForRun(ctx context.Context, runID uuid.UUID) (SandboxAllocation, error) {
@@ -150,6 +231,9 @@ func (q *Queries) GetSandboxAllocationForRun(ctx context.Context, runID uuid.UUI
 		&i.DestroyedAt,
 		&i.LastErrorClass,
 		&i.UpdatedAt,
+		&i.CleanupAttempts,
+		&i.NextCleanupAt,
+		&i.EndReason,
 	)
 	return i, err
 }
@@ -176,20 +260,71 @@ func (q *Queries) GetSandboxRunScope(ctx context.Context, runID uuid.UUID) (GetS
 	return i, err
 }
 
+const listSandboxAllocationsForRuns = `-- name: ListSandboxAllocationsForRuns :many
+SELECT id, run_id, user_id, provider, provider_sandbox_id, template_id, config_version, state, created_at, expires_at, destroyed_at, last_error_class, updated_at, cleanup_attempts, next_cleanup_at, end_reason FROM sandbox_allocations WHERE run_id = ANY($1::uuid[])
+`
+
+func (q *Queries) ListSandboxAllocationsForRuns(ctx context.Context, runIds []uuid.UUID) ([]SandboxAllocation, error) {
+	rows, err := q.db.Query(ctx, listSandboxAllocationsForRuns, runIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []SandboxAllocation
+	for rows.Next() {
+		var i SandboxAllocation
+		if err := rows.Scan(
+			&i.ID,
+			&i.RunID,
+			&i.UserID,
+			&i.Provider,
+			&i.ProviderSandboxID,
+			&i.TemplateID,
+			&i.ConfigVersion,
+			&i.State,
+			&i.CreatedAt,
+			&i.ExpiresAt,
+			&i.DestroyedAt,
+			&i.LastErrorClass,
+			&i.UpdatedAt,
+			&i.CleanupAttempts,
+			&i.NextCleanupAt,
+			&i.EndReason,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const markSandboxCleanupPending = `-- name: MarkSandboxCleanupPending :execrows
 UPDATE sandbox_allocations
-SET state = 'cleanup_pending', last_error_class = $1, updated_at = clock_timestamp()
-WHERE id = $2 AND state IN ('allocating', 'active', 'cleanup_pending')
+SET state = 'cleanup_pending', last_error_class = $1,
+    cleanup_attempts = cleanup_attempts + 1, next_cleanup_at = $2,
+    end_reason = COALESCE(end_reason, $3), updated_at = clock_timestamp()
+WHERE id = $4 AND state IN ('allocating', 'active', 'cleanup_pending')
 `
 
 type MarkSandboxCleanupPendingParams struct {
-	ErrorClass pgtype.Text
-	ID         uuid.UUID
+	ErrorClass    pgtype.Text
+	NextCleanupAt pgtype.Timestamptz
+	EndReason     pgtype.Text
+	ID            uuid.UUID
 }
 
-// Keeps the row findable for a retry when the sandbox may still exist.
+// Keeps the row findable for a retry when the sandbox may still exist. Each call counts one
+// failed attempt and schedules the next one; the first end_reason is kept.
 func (q *Queries) MarkSandboxCleanupPending(ctx context.Context, arg MarkSandboxCleanupPendingParams) (int64, error) {
-	result, err := q.db.Exec(ctx, markSandboxCleanupPending, arg.ErrorClass, arg.ID)
+	result, err := q.db.Exec(ctx, markSandboxCleanupPending,
+		arg.ErrorClass,
+		arg.NextCleanupAt,
+		arg.EndReason,
+		arg.ID,
+	)
 	if err != nil {
 		return 0, err
 	}
@@ -198,12 +333,18 @@ func (q *Queries) MarkSandboxCleanupPending(ctx context.Context, arg MarkSandbox
 
 const markSandboxDestroyed = `-- name: MarkSandboxDestroyed :execrows
 UPDATE sandbox_allocations
-SET state = 'destroyed', destroyed_at = clock_timestamp(), last_error_class = NULL, updated_at = clock_timestamp()
-WHERE id = $1 AND state IN ('allocating', 'active', 'cleanup_pending')
+SET state = 'destroyed', destroyed_at = clock_timestamp(), last_error_class = NULL, next_cleanup_at = NULL,
+    end_reason = COALESCE(end_reason, $1), updated_at = clock_timestamp()
+WHERE id = $2 AND state IN ('allocating', 'active', 'cleanup_pending')
 `
 
-func (q *Queries) MarkSandboxDestroyed(ctx context.Context, id uuid.UUID) (int64, error) {
-	result, err := q.db.Exec(ctx, markSandboxDestroyed, id)
+type MarkSandboxDestroyedParams struct {
+	EndReason pgtype.Text
+	ID        uuid.UUID
+}
+
+func (q *Queries) MarkSandboxDestroyed(ctx context.Context, arg MarkSandboxDestroyedParams) (int64, error) {
+	result, err := q.db.Exec(ctx, markSandboxDestroyed, arg.EndReason, arg.ID)
 	if err != nil {
 		return 0, err
 	}

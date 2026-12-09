@@ -83,13 +83,15 @@ func run(logger *slog.Logger, level *slog.LevelVar) error {
 
 	// The sandbox boundary is service-level only: it is wired so a terminal run releases its
 	// sandbox, but no tool, route or model-facing path can create one yet.
+	var sandboxes *sandbox.Service
+
 	if cfg.E2B.Enabled() {
 		provider, err := e2b.New(e2b.Options{APIKey: cfg.E2B.APIKey, APIBaseURL: cfg.E2B.APIBaseURL})
 		if err != nil {
 			return err
 		}
 
-		sandboxes, err := sandbox.NewService(pool, provider, sandbox.Config{
+		sandboxes, err = sandbox.NewService(pool, provider, sandbox.Config{
 			TemplateID: cfg.E2B.TemplateID, ConfigVersion: "e2b-restricted-v1", Env: cfg.E2B.Env,
 		}, logger)
 		if err != nil {
@@ -133,7 +135,31 @@ func run(logger *slog.Logger, level *slog.LevelVar) error {
 		defer func() { stopSweep(); <-sweepDone }()
 	}
 
+	if sandboxes != nil {
+		// The sweeper retries failed teardowns and finds orphans; it is cancelled and joined before
+		// sandboxes are shut down, and both finish before the pool closes.
+		sandboxCtx, stopSandboxes := context.WithCancel(ctx)
+
+		sandboxDone := make(chan struct{})
+		go func() { defer close(sandboxDone); sandboxes.RunSweeper(sandboxCtx) }()
+
+		defer func() {
+			stopSandboxes()
+			<-sandboxDone
+
+			shutdownCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), sandboxShutdownTimeout)
+			defer cancel()
+
+			if err := sandboxes.Shutdown(shutdownCtx); err != nil {
+				logger.Error("sandbox shutdown left cleanup pending", "error_class", sandbox.ErrorClass(err))
+			}
+		}()
+	}
+
 	handler, _ := server.Routes()
 
 	return httpapi.Serve(ctx, listener, handler, logger)
 }
+
+// sandboxShutdownTimeout bounds the final destroy of in-flight sandboxes after the server drains.
+const sandboxShutdownTimeout = 20 * time.Second

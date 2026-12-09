@@ -28,15 +28,47 @@ SET state = 'create_failed', last_error_class = sqlc.arg(error_class), updated_a
 WHERE id = sqlc.arg(id) AND state = 'allocating';
 
 -- name: MarkSandboxCleanupPending :execrows
--- Keeps the row findable for a retry when the sandbox may still exist.
+-- Keeps the row findable for a retry when the sandbox may still exist. Each call counts one
+-- failed attempt and schedules the next one; the first end_reason is kept.
 UPDATE sandbox_allocations
-SET state = 'cleanup_pending', last_error_class = sqlc.arg(error_class), updated_at = clock_timestamp()
+SET state = 'cleanup_pending', last_error_class = sqlc.arg(error_class),
+    cleanup_attempts = cleanup_attempts + 1, next_cleanup_at = sqlc.arg(next_cleanup_at),
+    end_reason = COALESCE(end_reason, sqlc.narg(end_reason)), updated_at = clock_timestamp()
 WHERE id = sqlc.arg(id) AND state IN ('allocating', 'active', 'cleanup_pending');
 
 -- name: MarkSandboxDestroyed :execrows
 UPDATE sandbox_allocations
-SET state = 'destroyed', destroyed_at = clock_timestamp(), last_error_class = NULL, updated_at = clock_timestamp()
+SET state = 'destroyed', destroyed_at = clock_timestamp(), last_error_class = NULL, next_cleanup_at = NULL,
+    end_reason = COALESCE(end_reason, sqlc.narg(end_reason)), updated_at = clock_timestamp()
 WHERE id = sqlc.arg(id) AND state IN ('allocating', 'active', 'cleanup_pending');
+
+-- name: ClaimDueSandboxAllocations :many
+-- Leases at most batch rows that need teardown: pending retries whose backoff elapsed, active
+-- rows past their expiry or whose run is no longer running (a missed release), and allocating
+-- rows too old to still be creating. SKIP LOCKED plus the lease in next_cleanup_at keeps
+-- concurrent sweepers on different rows; the statement is the whole transaction, so no lock is
+-- held across a provider call.
+WITH due AS (
+    SELECT a.id
+    FROM sandbox_allocations a
+    WHERE (a.next_cleanup_at IS NULL OR a.next_cleanup_at <= sqlc.arg(now)::timestamptz)
+      AND ((a.state = 'cleanup_pending'
+            AND (a.provider_sandbox_id IS NOT NULL OR a.created_at <= sqlc.arg(stale_before)::timestamptz))
+        OR (a.state = 'active' AND (a.expires_at <= sqlc.arg(now)::timestamptz
+            OR NOT EXISTS (SELECT 1 FROM agent_runs r WHERE r.id = a.run_id AND r.status = 'running')))
+        OR (a.state = 'allocating' AND a.created_at <= sqlc.arg(stale_before)::timestamptz))
+    ORDER BY a.expires_at, a.id
+    LIMIT sqlc.arg(batch)::int
+    FOR UPDATE OF a SKIP LOCKED
+)
+UPDATE sandbox_allocations s
+SET next_cleanup_at = sqlc.arg(lease_until)::timestamptz, updated_at = clock_timestamp()
+FROM due
+WHERE s.id = due.id
+RETURNING s.*;
+
+-- name: ListSandboxAllocationsForRuns :many
+SELECT * FROM sandbox_allocations WHERE run_id = ANY(sqlc.arg(run_ids)::uuid[]);
 
 -- name: GetSandboxAllocationByProviderID :one
 SELECT * FROM sandbox_allocations WHERE provider = sqlc.arg(provider) AND provider_sandbox_id = sqlc.arg(provider_sandbox_id);

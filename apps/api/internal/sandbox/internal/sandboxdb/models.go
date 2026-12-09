@@ -25,4 +25,7 @@ type SandboxAllocation struct {
 	DestroyedAt       pgtype.Timestamptz
 	LastErrorClass    pgtype.Text
 	UpdatedAt         time.Time
+	CleanupAttempts   int32
+	NextCleanupAt     pgtype.Timestamptz
+	EndReason         pgtype.Text
 }
