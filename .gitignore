@@ -57,6 +57,7 @@ next-env.d.ts
 !docs/adr/*.md
 !docs/research/*.md
 !docs/agents/*.md
+!docs/product/*.md
 !apps/api/ARCHITECTURE.md
 !apps/api/internal/chat/compaction.md
 !loadtest/README.md
