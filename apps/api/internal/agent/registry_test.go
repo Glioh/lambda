@@ -131,3 +131,25 @@ func TestDiscoveredMetadataIsDeepCopied(t *testing.T) {
 		t.Fatalf("shared policy mutated: page=%+v err=%v", next, err)
 	}
 }
+
+func TestAuthorizedCatalogUsesIdentityInsteadOfPosition(t *testing.T) {
+	catalog := fixedToolCatalog()
+	catalog[0], catalog[1] = catalog[1], catalog[0]
+
+	allowed := authorizedCatalog(catalog, "mock-v1")
+	if len(allowed) != 1 || allowed[0].Name != mockToolName {
+		t.Fatalf("reordered catalog changed authority: %+v", allowed)
+	}
+
+	catalog[1].Capability = "github.issue.read"
+	if len(authorizedCatalog(catalog, "mock-v1")) != 0 {
+		t.Fatal("wrong capability was authorized")
+	}
+}
+
+func TestDiscoverPageRejectsSilentTruncation(t *testing.T) {
+	catalog := []toolDescriptor{testTool("a"), testTool("b"), testTool("c")}
+	if _, err := discoverPage(catalog, "run-a", "", 1); err == nil {
+		t.Fatal("page size silently omitted tools after two pages")
+	}
+}

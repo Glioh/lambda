@@ -314,7 +314,16 @@ func authorizedCatalog(catalog []toolDescriptor, configVersion string) []toolDes
 		return nil
 	}
 
-	return catalog[:1]
+	var allowed []toolDescriptor
+
+	for _, tool := range catalog {
+		if tool.Name == mockToolName && tool.Version == "1" && tool.Backend == "native_mock" &&
+			tool.Capability == "mock.read" && tool.Effect == "read" {
+			allowed = append(allowed, cloneTool(tool))
+		}
+	}
+
+	return allowed
 }
 
 func cloneTool(tool toolDescriptor) toolDescriptor {
@@ -324,6 +333,10 @@ func cloneTool(tool toolDescriptor) toolDescriptor {
 
 func discoverPage(catalog []toolDescriptor, runID, cursor string, limit int) (toolPage, error) {
 	if limit < 1 || limit > maxDiscoveryPage {
+		return toolPage{}, ErrInvalidRequest
+	}
+
+	if len(catalog) > 2*limit {
 		return toolPage{}, ErrInvalidRequest
 	}
 
@@ -403,7 +416,7 @@ func (s *Service) DiscoverTools(
 
 	current, err := s.chats.LockAgentPublicationTx(ctx, tx, u.ID, run.ChatID)
 	if err != nil {
-		return toolPage{}, ErrRunNotFound
+		return toolPage{}, err
 	}
 
 	r, err = s.q.WithTx(tx).GetAgentRunForUpdate(ctx, agentdb.GetAgentRunForUpdateParams{ID: runID, UserID: u.ID})
