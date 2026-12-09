@@ -87,3 +87,14 @@ sql:
         omit_unused_structs: true
         emit_enum_valid_method: true
         emit_all_enum_values: true
+  - engine: postgresql
+    schema: migrations
+    queries: internal/database/queries/artifact
+    gen:
+      go:
+        package: artifactdb
+        out: internal/artifact/internal/artifactdb
+        sql_package: pgx/v5
+        omit_unused_structs: true
+        emit_enum_valid_method: true
+        emit_all_enum_values: true

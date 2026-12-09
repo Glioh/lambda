@@ -48,3 +48,10 @@ SELECT a.* FROM attachments a JOIN messages m ON m.id=a.message_id
 JOIN chats c ON c.id=m.chat_id JOIN project_workspaces p ON p.id=c.project_workspace_id
 WHERE p.user_id=sqlc.arg(user_id) AND a.message_id=ANY(sqlc.arg(message_ids)::uuid[]) AND a.status='ready'
 ORDER BY m.position DESC,a.id LIMIT 4;
+
+-- name: GetChatAttachment :one
+-- A ready Attachment of the User that is linked to a Message of the given Chat.
+SELECT a.* FROM attachments a JOIN messages m ON m.id=a.message_id
+JOIN chats c ON c.id=m.chat_id JOIN project_workspaces p ON p.id=c.project_workspace_id
+WHERE a.id=sqlc.arg(id) AND a.user_id=sqlc.arg(user_id) AND p.user_id=sqlc.arg(user_id)
+AND c.id=sqlc.arg(chat_id) AND a.status='ready';

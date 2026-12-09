@@ -329,3 +329,36 @@ func (s *Service) RunSweep(ctx context.Context) {
 }
 
 func invalid(reason string) error { return fmt.Errorf("%w: %s", ErrInvalid, reason) }
+
+// File is a ready Attachment's validated bytes, for a consumer that was authorized by the
+// caller (for example a run copying a Chat's image into its sandbox).
+type File struct {
+	ID       uuid.UUID
+	MimeType string
+	Data     []byte
+}
+
+// ChatFile returns the bytes of a ready Attachment that belongs to userID and is linked to a
+// Message of chatID. Anything else, including another User's Attachment or one that is pending
+// or unlinked, is ErrNotFound. The caller derives userID and chatID from persisted state.
+func (s *Service) ChatFile(ctx context.Context, userID, chatID, id uuid.UUID) (File, error) {
+	a, err := s.queries.GetChatAttachment(ctx, attachmentdb.GetChatAttachmentParams{ID: id, UserID: userID, ChatID: chatID})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return File{}, ErrNotFound
+	}
+
+	if err != nil {
+		return File{}, err
+	}
+
+	data, err := s.store.Get(ctx, a.ObjectKey, MaxBytes)
+	if err != nil {
+		return File{}, err
+	}
+
+	if int64(len(data)) != int64(a.ByteSize) {
+		return File{}, ErrInvalid
+	}
+
+	return File{ID: a.ID, MimeType: a.MimeType, Data: data}, nil
+}

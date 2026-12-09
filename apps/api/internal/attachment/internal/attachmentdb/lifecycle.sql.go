@@ -171,6 +171,39 @@ func (q *Queries) GetAttachment(ctx context.Context, id uuid.UUID) (Attachment, 
 	return i, err
 }
 
+const getChatAttachment = `-- name: GetChatAttachment :one
+SELECT a.id, a.user_id, a.message_id, a.status, a.object_key, a.mime_type, a.byte_size, a.width, a.height, a.created_at, a.updated_at FROM attachments a JOIN messages m ON m.id=a.message_id
+JOIN chats c ON c.id=m.chat_id JOIN project_workspaces p ON p.id=c.project_workspace_id
+WHERE a.id=$1 AND a.user_id=$2 AND p.user_id=$2
+AND c.id=$3 AND a.status='ready'
+`
+
+type GetChatAttachmentParams struct {
+	ID     uuid.UUID
+	UserID uuid.UUID
+	ChatID uuid.UUID
+}
+
+// A ready Attachment of the User that is linked to a Message of the given Chat.
+func (q *Queries) GetChatAttachment(ctx context.Context, arg GetChatAttachmentParams) (Attachment, error) {
+	row := q.db.QueryRow(ctx, getChatAttachment, arg.ID, arg.UserID, arg.ChatID)
+	var i Attachment
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.MessageID,
+		&i.Status,
+		&i.ObjectKey,
+		&i.MimeType,
+		&i.ByteSize,
+		&i.Width,
+		&i.Height,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const getOwnedAttachment = `-- name: GetOwnedAttachment :one
 SELECT id, user_id, message_id, status, object_key, mime_type, byte_size, width, height, created_at, updated_at FROM attachments WHERE id=$1 AND user_id=$2
 `
