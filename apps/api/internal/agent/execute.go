@@ -476,7 +476,17 @@ func (s *Service) dispatchCalls(
 		seen[fingerprint] = true
 
 		dispatched, err := s.DispatchTool(runCtx, u, runID, invocationID, attemptID, call)
+		//nolint:nestif // Preserve distinct cancellation, uncertain, superseded and definite failure outcomes.
 		if err != nil {
+			if runCtx.Err() != nil {
+				run, finishErr := s.finishInterrupted(requestCtx, u, runID, runCtx.Err())
+				return nil, &run, 0, finishErr
+			}
+
+			if errors.Is(err, ErrCommitUnconfirmed) || errors.Is(err, ErrToolInProgress) {
+				return nil, nil, 0, fmt.Errorf("tool_execution_unconfirmed: %w", err)
+			}
+
 			if errors.Is(err, ErrSuperseded) || errors.Is(err, ErrRunTerminal) {
 				run, getErr := s.Get(requestCtx, u, runID)
 				return nil, &run, 0, getErr
@@ -825,8 +835,12 @@ func (s *Service) dispatchTrusted(
 	toolCtx, cancel := context.WithTimeout(ctx, time.Duration(tool.TimeoutMillis)*time.Millisecond)
 	defer cancel()
 
-	encoded, err := dispatchMock(toolCtx, scope, call)
+	encoded, err := s.mockBackend(toolCtx, scope, call)
 	if err != nil {
+		return MockResource{}, "", "", err
+	}
+
+	if err := toolCtx.Err(); err != nil {
 		return MockResource{}, "", "", err
 	}
 
@@ -839,7 +853,15 @@ func (s *Service) dispatchTrusted(
 		return MockResource{}, "", "", ErrInvalidRequest
 	}
 
-	if err := s.completeToolExecution(ctx, scope, invocationID, call, tool, digestBytes, encoded); err != nil {
+	if err := toolCtx.Err(); err != nil {
+		return MockResource{}, "", "", err
+	}
+
+	if err := s.completeToolExecution(toolCtx, scope, invocationID, call, tool, digestBytes, encoded); err != nil {
+		return MockResource{}, "", "", err
+	}
+
+	if err := toolCtx.Err(); err != nil {
 		return MockResource{}, "", "", err
 	}
 
@@ -905,7 +927,7 @@ func (s *Service) reserveToolExecution(
 		return nil, false, ErrToolBudgetExceeded
 	}
 	if err := tx.Commit(ctx); err != nil {
-		return nil, false, fmt.Errorf("tool admission commit: %w", err)
+		return nil, false, fmt.Errorf("tool admission commit: %w: %w", ErrCommitUnconfirmed, err)
 	}
 	return nil, false, nil
 }
@@ -948,7 +970,7 @@ func (s *Service) completeToolExecution(
 		return ErrCommitUnconfirmed
 	}
 	if err := tx.Commit(ctx); err != nil {
-		return fmt.Errorf("tool result commit: %w", err)
+		return fmt.Errorf("tool result commit: %w: %w", ErrCommitUnconfirmed, err)
 	}
 	return nil
 }

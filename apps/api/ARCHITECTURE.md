@@ -84,6 +84,16 @@ calls only read the current run; they cannot take over a claimed execution. A pr
 after the claim leaves the run unrecoverable in this mock-only slice; there is no automatic
 retry or lease expiry.
 
+Native read-only mock tool dispatch uses a second, per-run admission cap and a durable
+`reserved`/`completed` result record keyed by the committed invocation and logical call.
+Admission commits before backend work; result commits after output validation. A lost
+admission acknowledgement leaves a reservation that is never reclaimed, because backend
+work may have started. A lost result acknowledgement returns an unconfirmed outcome; an
+authorized exact call can replay a committed result without rerunning the backend. This is
+bounded local admission for the read-only mock, not an external-effect journal, retry engine,
+or crash-recovery guarantee. Expired tool contexts cannot publish output. MCP adapters must
+reuse this boundary when introduced; external writes remain disabled.
+
 Foreign-key checks take `FOR KEY SHARE` on the referenced row: inserting a Message on the
 Chat (already locked at step 3), the first Credit charge and a new key record on the
 `users` row. A Project Workspace delete locks the Workspace, then cascades to its Chats,

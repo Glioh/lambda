@@ -91,11 +91,12 @@ type Run struct {
 // Service stores request-owned agent run state. No provider or tool call runs in a
 // transaction; this service only records their outcomes.
 type Service struct {
-	pool       *pgxpool.Pool
-	chats      *chat.Service
-	q          *agentdb.Queries
-	activeMu   sync.Mutex
-	activeRuns map[uuid.UUID]*activeExecution
+	pool        *pgxpool.Pool
+	chats       *chat.Service
+	q           *agentdb.Queries
+	mockBackend func(context.Context, runScope, ai.ToolCall) (json.RawMessage, error)
+	activeMu    sync.Mutex
+	activeRuns  map[uuid.UUID]*activeExecution
 }
 
 type activeExecution struct {
@@ -104,7 +105,10 @@ type activeExecution struct {
 
 // NewService binds run storage to its Chat owner.
 func NewService(pool *pgxpool.Pool, chats *chat.Service) *Service {
-	return &Service{pool: pool, chats: chats, q: agentdb.New(pool), activeRuns: make(map[uuid.UUID]*activeExecution)}
+	return &Service{
+		pool: pool, chats: chats, q: agentdb.New(pool), mockBackend: dispatchMock,
+		activeRuns: make(map[uuid.UUID]*activeExecution),
+	}
 }
 
 // Start admits a mock-only run against an existing Chat. Agent runs never spend Credits,

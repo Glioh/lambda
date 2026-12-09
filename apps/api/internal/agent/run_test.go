@@ -959,12 +959,18 @@ func TestAttemptIdentityAndLosslessJSONReplay(t *testing.T) {
 type lostCommitConn struct {
 	net.Conn
 	drop     *atomic.Bool
+	commits  *atomic.Int32
+	ordinal  int32
 	awaiting bool
 }
 
 func (c *lostCommitConn) Write(p []byte) (int, error) {
-	if bytes.Contains(bytes.ToLower(p), []byte("commit")) && c.drop.CompareAndSwap(false, true) {
-		c.awaiting = true
+	if bytes.Contains(bytes.ToLower(p), []byte("commit")) {
+		if c.ordinal > 0 {
+			c.awaiting = c.commits.Add(1) == c.ordinal
+		} else {
+			c.awaiting = c.drop.CompareAndSwap(false, true)
+		}
 	}
 
 	return c.Conn.Write(p)

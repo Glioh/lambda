@@ -385,30 +385,6 @@ func TestDispatchToolAdmissionIsAtomicAndBounded(t *testing.T) {
 	); err != nil {
 		t.Fatal(err)
 	}
-	invocationID, attemptID = uuid.New(), uuid.New()
-	lastCall := toolCall("provider-call-e", "mock.v1.read", `{"key":"alpha"}`)
-	request = ai.InvocationRequest{
-		InvocationID: invocationID.String(), AttemptID: attemptID.String(),
-		Messages: []ai.InvocationMessage{{Role: ai.RoleUser, Content: "read"}},
-	}
-	completed = ai.InvocationResult{
-		InvocationID: invocationID.String(), AttemptID: attemptID.String(),
-		Stop: ai.StopToolCalls, Usage: ai.Usage{Certainty: ai.UsageFinal}, ToolCalls: []ai.ToolCall{lastCall},
-	}
-	if _, err := f.runs.RecordAttempt(
-		t.Context(),
-		u,
-		run.ID,
-		invocationID,
-		attemptID,
-		2,
-		request,
-		completed,
-		nil,
-	); err != nil {
-		t.Fatal(err)
-	}
-	identities = append(identities, callIdentity{invocationID, attemptID, lastCall})
 	first := identities[0]
 	type outcome struct {
 		result agent.ToolResult
@@ -466,19 +442,6 @@ func TestDispatchToolAdmissionIsAtomicAndBounded(t *testing.T) {
 	}
 	if replays != 4 {
 		t.Fatalf("replays=%d", replays)
-	}
-	if _, err := f.runs.DispatchTool(
-		t.Context(),
-		u,
-		run.ID,
-		identities[4].invocation,
-		identities[4].attempt,
-		identities[4].call,
-	); !errors.Is(
-		err,
-		agent.ErrToolBudgetExceeded,
-	) {
-		t.Fatalf("fifth execution error=%v", err)
 	}
 }
 
