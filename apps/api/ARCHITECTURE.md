@@ -94,6 +94,22 @@ bounded local admission for the read-only mock, not an external-effect journal, 
 or crash-recovery guarantee. Expired tool contexts cannot publish output. MCP adapters must
 reuse this boundary when introduced; external writes remain disabled.
 
+Policy corpus (AH2.4, local). `internal/agent/policy_*_test.go` holds one table of adversarial
+rows that `TestPolicyCorpus` runs against both the native mock and the local MCP fixture
+connector (`TestMCPFixtureServer` modes) through `DispatchTool`. Rows cover spoofed
+user/run/invocation/attempt/call/scope identities, uncommitted or digest-mismatched calls,
+revoked or superseded runs, wrong config versions and foreign tools, model-supplied
+owner/repo/ref/path, malformed/duplicate/NUL/oversized input and output, malicious MCP
+metadata and paging, fan-out and deadline/budget limits. Every row asserts fail-closed errors,
+the backend invocation count, no completed execution row for a denial, and no credential
+canary or payload in logs, errors or stored results; discovery, disabled effect classes and
+concurrent admission have their own tests. A later entry point (Code Mode bridge, durable
+activity) assigns `policyScenario.entry` and reuses the rows unchanged. Known limits: backend
+output is released as received, so a native backend that emits duplicate JSON keys is
+accepted (MCP output is re-encoded); a reservation consumed before a metadata or budget
+denial is not reclaimed. The real-connector row is DEFERRED until an authorized #94 live
+smoke; nothing here contacts GitHub or uses credentials.
+
 Foreign-key checks take `FOR KEY SHARE` on the referenced row: inserting a Message on the
 Chat (already locked at step 3), the first Credit charge and a new key record on the
 `users` row. A Project Workspace delete locks the Workspace, then cascades to its Chats,
