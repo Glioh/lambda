@@ -635,6 +635,11 @@ func TestFailedAttemptKeepsSafeOutcomeWithoutSerializingError(t *testing.T) {
 	if outcome != "failed" || failure != "provider_error" || persisted != nil {
 		t.Fatalf("outcome=%s failure=%s result=%s", outcome, failure, persisted)
 	}
+
+	if replay, err := f.runs.RecordAttempt(t.Context(), u, run.ID, invocationID, attemptID, 1,
+		request, result, result.Err); err != nil || !replay {
+		t.Fatalf("failed attempt replay: replay=%v err=%v", replay, err)
+	}
 }
 
 func recordToolAttempt(

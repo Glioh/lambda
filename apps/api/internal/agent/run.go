@@ -670,6 +670,10 @@ func validRequestSize(r ai.InvocationRequest) bool {
 }
 
 func sameJSON(a, b []byte) bool {
+	if bytes.Equal(a, b) {
+		return true
+	}
+
 	decode := func(value []byte) ([]byte, error) {
 		decoder := json.NewDecoder(bytes.NewReader(value))
 		decoder.UseNumber()
