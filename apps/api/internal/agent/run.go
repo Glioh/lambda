@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"unicode/utf8"
 
 	"github.com/google/uuid"
@@ -85,14 +86,20 @@ type Run struct {
 // Service stores request-owned agent run state. No provider or tool call runs in a
 // transaction; this service only records their outcomes.
 type Service struct {
-	pool  *pgxpool.Pool
-	chats *chat.Service
-	q     *agentdb.Queries
+	pool       *pgxpool.Pool
+	chats      *chat.Service
+	q          *agentdb.Queries
+	activeMu   sync.Mutex
+	activeRuns map[uuid.UUID]*activeExecution
+}
+
+type activeExecution struct {
+	cancel context.CancelFunc
 }
 
 // NewService binds run storage to its Chat owner.
 func NewService(pool *pgxpool.Pool, chats *chat.Service) *Service {
-	return &Service{pool: pool, chats: chats, q: agentdb.New(pool)}
+	return &Service{pool: pool, chats: chats, q: agentdb.New(pool), activeRuns: make(map[uuid.UUID]*activeExecution)}
 }
 
 // Start admits a mock-only run against an existing Chat. Agent runs never spend Credits,
@@ -109,17 +116,7 @@ func (s *Service) Start(
 		return Run{}, false, ErrInvalidRequest
 	}
 
-	canonical, err := json.Marshal(struct {
-		Operation     string    `json:"operation"`
-		ChatID        uuid.UUID `json:"chat_id"`
-		ConfigVersion string    `json:"config_version"`
-		Request       []byte    `json:"request"`
-	}{"agent-start", chatID, configVersion, request})
-	if err != nil {
-		return Run{}, false, ErrInvalidRequest
-	}
-
-	fingerprint := sha256.Sum256(canonical)
+	fingerprint := startFingerprint(chatID, configVersion, request)
 
 	if err := s.q.DeleteExpiredAgentStartRequests(
 		ctx,
@@ -146,6 +143,10 @@ func (s *Service) Start(
 
 	if claimed == 0 {
 		return replayStart(ctx, tx, q, u.ID, key, fingerprint)
+	}
+
+	if configVersion != "mock-v1" {
+		return Run{}, false, ErrInvalidRequest
 	}
 
 	generationID, runID := uuid.New(), uuid.New()
@@ -175,6 +176,17 @@ func (s *Service) Start(
 	}
 
 	return fromDB(r), false, nil
+}
+
+func startFingerprint(chatID uuid.UUID, configVersion string, request []byte) [32]byte {
+	canonical, _ := json.Marshal(struct {
+		Operation     string    `json:"operation"`
+		ChatID        uuid.UUID `json:"chat_id"`
+		ConfigVersion string    `json:"config_version"`
+		Request       []byte    `json:"request"`
+	}{"agent-start", chatID, configVersion, request})
+
+	return sha256.Sum256(canonical)
 }
 
 func replayStart(
@@ -467,9 +479,17 @@ func (s *Service) RecordAttempt(
 
 // Finalize persists one terminal outcome and, for the current generation, one Chat result.
 // Repeating after an uncertain commit returns the stored terminal outcome.
-//
-//nolint:gocognit // Chat publication and the run terminal write must remain visibly atomic.
 func (s *Service) Finalize(ctx context.Context, u user.User, runID uuid.UUID, status, content string) (Run, error) {
+	return s.finalize(ctx, u, runID, status, content, "")
+}
+
+//nolint:gocognit // Chat publication and the run terminal write must remain visibly atomic.
+func (s *Service) finalize(
+	ctx context.Context,
+	u user.User,
+	runID uuid.UUID,
+	status, content, reason string,
+) (Run, error) {
 	if !terminal(status) || !utf8.ValidString(content) || strings.ContainsRune(content, 0) ||
 		len(content) > maxContentBytes {
 		return Run{}, ErrInvalidRequest
@@ -536,7 +556,8 @@ func (s *Service) Finalize(ctx context.Context, u user.User, runID uuid.UUID, st
 	terminal, _ := json.Marshal(struct {
 		Outcome string `json:"outcome"`
 		Content string `json:"content,omitempty"`
-	}{status, content})
+		Reason  string `json:"reason,omitempty"`
+	}{status, content, reason})
 	if len(terminal) > maxResultBytes {
 		return Run{}, ErrInvalidRequest
 	}
@@ -587,6 +608,12 @@ func publicationID(run agentdb.AgentRun) uuid.UUID {
 
 // Cancel records an idempotent cancellation terminal state for the owning User.
 func (s *Service) Cancel(ctx context.Context, u user.User, runID uuid.UUID) (Run, error) {
+	if _, err := s.Get(ctx, u, runID); err != nil {
+		return Run{}, err
+	}
+
+	s.cancelExecution(runID)
+
 	return s.Finalize(ctx, u, runID, "cancelled", "")
 }
 

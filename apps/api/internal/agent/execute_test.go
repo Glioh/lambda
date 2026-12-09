@@ -1,0 +1,561 @@
+package agent_test
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/Glioh/lambda/apps/api/internal/agent"
+	"github.com/Glioh/lambda/apps/api/internal/ai"
+	"github.com/Glioh/lambda/apps/api/internal/user"
+)
+
+type scriptedModel struct {
+	testing *testing.T
+	steps   []func(ai.InvocationRequest) ai.InvocationResult
+	before  func(ai.InvocationRequest)
+	calls   int
+}
+
+func (m *scriptedModel) Invoke(_ context.Context, request ai.InvocationRequest) (ai.InvocationResult, error) {
+	m.testing.Helper()
+
+	if m.calls >= len(m.steps) {
+		m.testing.Fatalf("unexpected model invocation %d", m.calls+1)
+	}
+
+	step := m.steps[m.calls]
+	m.calls++
+	if m.before != nil {
+		m.before(request)
+	}
+
+	result := step(request)
+	result.InvocationID, result.AttemptID = request.InvocationID, request.AttemptID
+	if result.Usage.Certainty == "" {
+		result.Usage.Certainty = ai.UsageUnknown
+	}
+
+	return result, result.Err
+}
+
+type deadlineModel struct{ calls int }
+
+func (m *deadlineModel) Invoke(ctx context.Context, request ai.InvocationRequest) (ai.InvocationResult, error) {
+	m.calls++
+
+	<-ctx.Done()
+
+	return ai.InvocationResult{
+		InvocationID: request.InvocationID, AttemptID: request.AttemptID,
+		Stop: ai.StopCancelled, Usage: ai.Usage{Certainty: ai.UsageUnknown}, Err: ctx.Err(), Cancelled: true,
+	}, ctx.Err()
+}
+
+type waitForCancelModel struct{ entered chan struct{} }
+
+func (m waitForCancelModel) Invoke(ctx context.Context, request ai.InvocationRequest) (ai.InvocationResult, error) {
+	close(m.entered)
+	<-ctx.Done()
+	result := ai.InvocationResult{
+		InvocationID: request.InvocationID, AttemptID: request.AttemptID,
+		Stop:      ai.StopCancelled,
+		ToolCalls: []ai.ToolCall{toolCall("cancelled-call", "mock.v1.read", `{"key":"alpha"}`)},
+		Usage:     ai.Usage{Certainty: ai.UsageUnknown}, Err: ctx.Err(), Cancelled: true,
+	}
+
+	return result, ctx.Err()
+}
+
+func result(stop ai.StopReason, content string, calls ...ai.ToolCall) func(ai.InvocationRequest) ai.InvocationResult {
+	return func(ai.InvocationRequest) ai.InvocationResult {
+		return ai.InvocationResult{
+			Stop: stop, Content: []ai.ContentBlock{{Text: content}}, ToolCalls: calls,
+			Usage: ai.Usage{Certainty: ai.UsageUnknown},
+		}
+	}
+}
+
+func toolCall(id, name, args string) ai.ToolCall {
+	return ai.ToolCall{ID: id, Name: name, Arguments: json.RawMessage(args)}
+}
+
+func startRequest(t *testing.T, prompt string) []byte {
+	t.Helper()
+
+	request, err := json.Marshal(map[string]string{"task": prompt})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return request
+}
+
+func startRun(t *testing.T, f fixture, u user.User, wChatID uuid.UUID, key, prompt string) agent.Run {
+	t.Helper()
+
+	run, replay, err := f.runs.Start(t.Context(), u, wChatID, key, "mock-v1", startRequest(t, prompt))
+	if err != nil || replay {
+		t.Fatalf("Start: replay=%v err=%v", replay, err)
+	}
+
+	return run
+}
+
+func execute(
+	t *testing.T,
+	f fixture,
+	u user.User,
+	run agent.Run,
+	key, prompt string,
+	model ai.InvocationModel,
+) (agent.Run, error) {
+	t.Helper()
+	return f.runs.Execute(t.Context(), u, run.ID, key, startRequest(t, prompt), false, model)
+}
+
+func TestExecuteZeroAndOneCall(t *testing.T) {
+	t.Run("zero", func(t *testing.T) {
+		f := newFixture(t)
+		u := f.newUser(t)
+		w := f.newChat(t, u)
+		run := startRun(t, f, u, w.ChatID, "execute-zero", "do nothing")
+		model := &scriptedModel{
+			testing: t,
+			steps:   []func(ai.InvocationRequest) ai.InvocationResult{result(ai.StopFinal, "done")},
+		}
+
+		got, err := execute(t, f, u, run, "execute-zero", "do nothing", model)
+		if err != nil || got.Status != "succeeded" || model.calls != 1 {
+			t.Fatalf("run=%+v calls=%d err=%v", got, model.calls, err)
+		}
+	})
+
+	t.Run("one tool", func(t *testing.T) {
+		f := newFixture(t)
+		u := f.newUser(t)
+		w := f.newChat(t, u)
+		run := startRun(t, f, u, w.ChatID, "execute-one", "read alpha")
+		model := &scriptedModel{testing: t, steps: []func(ai.InvocationRequest) ai.InvocationResult{
+			result(ai.StopToolCalls, "", toolCall("call-1", "mock.v1.read", `{"key":"alpha"}`)),
+			func(request ai.InvocationRequest) ai.InvocationResult {
+				if len(request.Messages) != 3 || request.Messages[2].ToolResult == nil ||
+					request.Messages[2].ToolResult.CallID != "call-1" {
+					t.Fatalf("tool result did not pair to call: %+v", request.Messages)
+				}
+
+				var value struct {
+					UserID uuid.UUID `json:"user_id"`
+					ChatID uuid.UUID `json:"chat_id"`
+					RunID  uuid.UUID `json:"run_id"`
+					Value  string    `json:"value"`
+				}
+				if err := json.Unmarshal(
+					request.Messages[2].ToolResult.Value,
+					&value,
+				); err != nil || value.UserID != u.ID || value.ChatID != w.ChatID || value.RunID != run.ID ||
+					value.Value != "mock alpha" {
+					t.Fatalf("scope/value=%+v err=%v", value, err)
+				}
+
+				return ai.InvocationResult{
+					Stop:    ai.StopFinal,
+					Content: []ai.ContentBlock{{Text: "read"}},
+					Usage:   ai.Usage{Certainty: ai.UsageUnknown},
+				}
+			},
+		}}
+
+		got, err := execute(t, f, u, run, "execute-one", "read alpha", model)
+		if err != nil || got.Status != "succeeded" || model.calls != 2 {
+			t.Fatalf("run=%+v calls=%d err=%v", got, model.calls, err)
+		}
+	})
+}
+
+func TestExecuteBatchAndInvalidCalls(t *testing.T) {
+	t.Run("multiple calls", func(t *testing.T) {
+		f := newFixture(t)
+		u := f.newUser(t)
+		w := f.newChat(t, u)
+		run := startRun(t, f, u, w.ChatID, "execute-batch", "read both")
+
+		model := &scriptedModel{testing: t, steps: []func(ai.InvocationRequest) ai.InvocationResult{
+			result(
+				ai.StopToolCalls,
+				"",
+				toolCall("call-a", "mock.v1.read", `{"key":"alpha"}`),
+				toolCall("call-b", "mock.v1.read", `{"key":"beta"}`),
+			),
+			result(ai.StopFinal, "both"),
+		}}
+		got, err := execute(t, f, u, run, "execute-batch", "read both", model)
+		if err != nil || got.Status != "succeeded" || model.calls != 2 {
+			t.Fatalf("run=%+v calls=%d err=%v", got, model.calls, err)
+		}
+	})
+
+	for _, tc := range []struct {
+		name string
+		call ai.ToolCall
+	}{
+		{"unknown tool", toolCall("id", "other", `{"key":"alpha"}`)},
+		{"malformed args", toolCall("id", "mock.v1.read", `{"key":`)},
+		{"extra field", toolCall("id", "mock.v1.read", `{"key":"alpha","user_id":"other"}`)},
+		{"wrong type", toolCall("id", "mock.v1.read", `{"key":2}`)},
+		{"missing field", toolCall("id", "mock.v1.read", `{}`)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := newFixture(t)
+			u := f.newUser(t)
+			w := f.newChat(t, u)
+			key := "execute-invalid-" + strings.ReplaceAll(tc.name, " ", "-")
+			run := startRun(t, f, u, w.ChatID, key, "invalid")
+
+			model := &scriptedModel{
+				testing: t,
+				steps:   []func(ai.InvocationRequest) ai.InvocationResult{result(ai.StopToolCalls, "", tc.call)},
+			}
+			got, err := execute(t, f, u, run, key, "invalid", model)
+			if err != nil || got.Status != "failed" {
+				t.Fatalf("run=%+v err=%v", got, err)
+			}
+		})
+	}
+}
+
+func TestExecuteBudgetsNoProgressAndTerminalStops(t *testing.T) {
+	t.Run("input preflight", func(t *testing.T) {
+		f := newFixture(t)
+		u := f.newUser(t)
+		w := f.newChat(t, u)
+		prompt := strings.Repeat("x", 9000)
+		run := startRun(t, f, u, w.ChatID, "execute-input-cap", prompt)
+
+		model := &scriptedModel{testing: t}
+		got, err := execute(t, f, u, run, "execute-input-cap", prompt, model)
+		if err != nil || got.Status != "budget_exhausted" || model.calls != 0 {
+			t.Fatalf("run=%+v calls=%d err=%v", got, model.calls, err)
+		}
+	})
+
+	t.Run("output preflight", func(t *testing.T) {
+		f := newFixture(t)
+		u := f.newUser(t)
+		w := f.newChat(t, u)
+		run := startRun(t, f, u, w.ChatID, "execute-output-cap", "large result")
+
+		model := &scriptedModel{
+			testing: t,
+			steps:   []func(ai.InvocationRequest) ai.InvocationResult{result(ai.StopFinal, strings.Repeat("x", 5000))},
+		}
+		got, err := execute(t, f, u, run, "execute-output-cap", "large result", model)
+		if err != nil || got.Status != "budget_exhausted" || model.calls != 1 {
+			t.Fatalf("run=%+v calls=%d err=%v", got, model.calls, err)
+		}
+	})
+
+	t.Run("invocation exhaustion", func(t *testing.T) {
+		f := newFixture(t)
+		u := f.newUser(t)
+		w := f.newChat(t, u)
+		run := startRun(t, f, u, w.ChatID, "execute-invocation-cap", "read")
+
+		model := &scriptedModel{testing: t, steps: []func(ai.InvocationRequest) ai.InvocationResult{
+			result(ai.StopToolCalls, "", toolCall("first", "mock.v1.read", `{"key":"alpha"}`)),
+			result(ai.StopToolCalls, "", toolCall("second", "mock.v1.read", `{"key":"beta"}`)),
+		}}
+		got, err := execute(t, f, u, run, "execute-invocation-cap", "read", model)
+		if err != nil || got.Status != "budget_exhausted" || model.calls != 2 {
+			t.Fatalf("run=%+v calls=%d err=%v", got, model.calls, err)
+		}
+	})
+
+	t.Run("terminal race prevents dispatch", func(t *testing.T) {
+		f := newFixture(t)
+		u := f.newUser(t)
+		w := f.newChat(t, u)
+		run := startRun(t, f, u, w.ChatID, "execute-terminal-race", "race")
+
+		model := &scriptedModel{
+			testing: t,
+			steps: []func(ai.InvocationRequest) ai.InvocationResult{
+				result(ai.StopToolCalls, "", toolCall("never", "mock.v1.read", `{"key":"alpha"}`)),
+			},
+			before: func(ai.InvocationRequest) {
+				if _, err := f.runs.Cancel(t.Context(), u, run.ID); err != nil {
+					t.Fatal(err)
+				}
+			},
+		}
+		got, err := execute(t, f, u, run, "execute-terminal-race", "race", model)
+		if err != nil || got.Status != "cancelled" || model.calls != 1 {
+			t.Fatalf("run=%+v calls=%d err=%v", got, model.calls, err)
+		}
+
+		var attempts int
+		if err := f.pool.QueryRow(t.Context(), `SELECT count(*) FROM agent_attempts WHERE run_id = $1`, run.ID).
+			Scan(&attempts); err != nil ||
+			attempts != 0 {
+			t.Fatalf("persisted attempts=%d err=%v", attempts, err)
+		}
+	})
+
+	t.Run("attempt persistence failure prevents dispatch", func(t *testing.T) {
+		f := newFixture(t)
+		u := f.newUser(t)
+		w := f.newChat(t, u)
+		key := "execute-persistence-failure"
+
+		run := startRun(t, f, u, w.ChatID, key, "persist")
+		if _, err := f.pool.Exec(
+			t.Context(),
+			`CREATE FUNCTION fail_agent_attempt() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'injected attempt failure'; END $$;
+CREATE TRIGGER fail_agent_attempt BEFORE INSERT ON agent_attempts FOR EACH ROW EXECUTE FUNCTION fail_agent_attempt()`,
+		); err != nil {
+			t.Fatal(err)
+		}
+
+		model := &scriptedModel{
+			testing: t,
+			steps: []func(ai.InvocationRequest) ai.InvocationResult{
+				result(ai.StopToolCalls, "", toolCall("never", "mock.v1.read", `{"key":"alpha"}`)),
+			},
+		}
+		got, err := execute(t, f, u, run, key, "persist", model)
+		if err != nil || got.Status != "failed" || model.calls != 1 {
+			t.Fatalf("run=%+v calls=%d err=%v", got, model.calls, err)
+		}
+
+		var attempts int
+		if err := f.pool.QueryRow(t.Context(), `SELECT count(*) FROM agent_attempts WHERE run_id = $1`, run.ID).
+			Scan(&attempts); err != nil ||
+			attempts != 0 {
+			t.Fatalf("persisted attempts=%d err=%v", attempts, err)
+		}
+	})
+
+	t.Run("supersession during inference prevents dispatch", func(t *testing.T) {
+		f := newFixture(t)
+		u := f.newUser(t)
+		w := f.newChat(t, u)
+		run := startRun(t, f, u, w.ChatID, "execute-supersession-race", "stale")
+
+		model := &scriptedModel{
+			testing: t,
+			steps: []func(ai.InvocationRequest) ai.InvocationResult{
+				result(ai.StopToolCalls, "", toolCall("stale", "mock.v1.read", `{"key":"alpha"}`)),
+			},
+			before: func(ai.InvocationRequest) {
+				if _, err := f.pool.Exec(
+					t.Context(),
+					`UPDATE chats SET pending_agent_generation_id = $1 WHERE id = $2`,
+					uuid.New(),
+					w.ChatID,
+				); err != nil {
+					t.Fatal(err)
+				}
+			},
+		}
+		got, err := execute(t, f, u, run, "execute-supersession-race", "stale", model)
+		if err != nil || got.Status != "superseded" || model.calls != 1 {
+			t.Fatalf("run=%+v calls=%d err=%v", got, model.calls, err)
+		}
+
+		var attempts int
+		if err := f.pool.QueryRow(t.Context(), `SELECT count(*) FROM agent_attempts WHERE run_id = $1`, run.ID).
+			Scan(&attempts); err != nil ||
+			attempts != 0 {
+			t.Fatalf("persisted attempts=%d err=%v", attempts, err)
+		}
+	})
+
+	t.Run("no progress", func(t *testing.T) {
+		f := newFixture(t)
+		u := f.newUser(t)
+		w := f.newChat(t, u)
+		run := startRun(t, f, u, w.ChatID, "execute-no-progress", "repeat")
+		call := toolCall("repeat", "mock.v1.read", `{"key":"alpha"}`)
+
+		model := &scriptedModel{testing: t, steps: []func(ai.InvocationRequest) ai.InvocationResult{
+			result(ai.StopToolCalls, "", call), result(ai.StopToolCalls, "", call),
+		}}
+		got, err := execute(t, f, u, run, "execute-no-progress", "repeat", model)
+		if err != nil || got.Status != "incomplete" || model.calls != 2 {
+			t.Fatalf("run=%+v calls=%d err=%v", got, model.calls, err)
+		}
+	})
+
+	for _, stop := range []struct {
+		reason ai.StopReason
+		status string
+	}{{ai.StopRefusal, "failed"}, {ai.StopLength, "incomplete"}} {
+		t.Run(string(stop.reason), func(t *testing.T) {
+			f := newFixture(t)
+			u := f.newUser(t)
+			w := f.newChat(t, u)
+			key := "execute-stop-" + string(stop.reason)
+			run := startRun(t, f, u, w.ChatID, key, "stop")
+
+			model := &scriptedModel{
+				testing: t,
+				steps:   []func(ai.InvocationRequest) ai.InvocationResult{result(stop.reason, "partial")},
+			}
+			got, err := execute(t, f, u, run, key, "stop", model)
+			if err != nil || got.Status != stop.status {
+				t.Fatalf("run=%+v err=%v", got, err)
+			}
+		})
+	}
+
+	t.Run("unowned run does not invoke", func(t *testing.T) {
+		f := newFixture(t)
+		u, other := f.newUser(t), f.newUser(t)
+		w := f.newChat(t, u)
+
+		run := startRun(t, f, u, w.ChatID, "execute-owner", "read")
+		model := &scriptedModel{testing: t}
+		if _, err := f.runs.Execute(
+			t.Context(),
+			other,
+			run.ID,
+			"execute-owner",
+			startRequest(t, "read"),
+			false,
+			model,
+		); !errors.Is(err, agent.ErrRunNotFound) ||
+			model.calls != 0 {
+			t.Fatalf("calls=%d err=%v", model.calls, err)
+		}
+	})
+}
+
+func TestExecuteCancellationAndReplay(t *testing.T) {
+	f := newFixture(t)
+	u := f.newUser(t)
+	w := f.newChat(t, u)
+	run := startRun(t, f, u, w.ChatID, "execute-cancel", "cancel")
+	ctx, cancel := context.WithCancel(t.Context())
+
+	model := &scriptedModel{
+		testing: t,
+		steps:   []func(ai.InvocationRequest) ai.InvocationResult{result(ai.StopFinal, "should not publish")},
+		before:  func(ai.InvocationRequest) { cancel() },
+	}
+	got, err := f.runs.Execute(ctx, u, run.ID, "execute-cancel", startRequest(t, "cancel"), false, model)
+	if err != nil || got.Status != "cancelled" || model.calls != 1 {
+		t.Fatalf("run=%+v calls=%d err=%v", got, model.calls, err)
+	}
+
+	replay, err := f.runs.Execute(t.Context(), u, run.ID, "execute-cancel", startRequest(t, "cancel"), true, model)
+	if err != nil || replay.Status != "cancelled" || model.calls != 1 {
+		t.Fatalf("replay=%+v calls=%d err=%v", replay, model.calls, err)
+	}
+
+	if _, err := f.runs.Execute(
+		t.Context(),
+		u,
+		run.ID,
+		"execute-cancel",
+		startRequest(t, "different task"),
+		false,
+		model,
+	); !errors.Is(err, agent.ErrInvalidRequest) ||
+		model.calls != 1 {
+		t.Fatalf("mismatched start request invoked model: calls=%d err=%v", model.calls, err)
+	}
+}
+
+func TestExecuteStartReplayDoesNotInvoke(t *testing.T) {
+	f := newFixture(t)
+	u := f.newUser(t)
+	w := f.newChat(t, u)
+	key, prompt := "execute-start-replay", "replay"
+
+	run := startRun(t, f, u, w.ChatID, key, prompt)
+	replayed, isReplay, err := f.runs.Start(t.Context(), u, w.ChatID, key, "mock-v1", startRequest(t, prompt))
+	if err != nil || !isReplay || replayed.ID != run.ID {
+		t.Fatalf("replay=%v run=%+v err=%v", isReplay, replayed, err)
+	}
+
+	model := &scriptedModel{testing: t}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+
+	got, err := f.runs.Execute(ctx, u, replayed.ID, key, startRequest(t, prompt), isReplay, model)
+	if err != nil || got.Status != "running" || model.calls != 0 {
+		t.Fatalf("run=%+v calls=%d err=%v", got, model.calls, err)
+	}
+}
+
+func TestCancelStopsOwnedModelBeforeDispatch(t *testing.T) {
+	f := newFixture(t)
+	u := f.newUser(t)
+	w := f.newChat(t, u)
+	key, prompt := "execute-cancel-in-flight", "cancel in flight"
+	run := startRun(t, f, u, w.ChatID, key, prompt)
+	model := waitForCancelModel{entered: make(chan struct{})}
+
+	type execution struct {
+		run agent.Run
+		err error
+	}
+
+	done := make(chan execution, 1)
+
+	go func() {
+		result, err := f.runs.Execute(t.Context(), u, run.ID, key, startRequest(t, prompt), false, model)
+		done <- execution{run: result, err: err}
+	}()
+
+	select {
+	case <-model.entered:
+	case <-time.After(time.Second):
+		t.Fatal("model invocation did not start")
+	}
+
+	if _, err := f.runs.Cancel(t.Context(), u, run.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	result := <-done
+	if result.err != nil || result.run.Status != "cancelled" {
+		t.Fatalf("run=%+v err=%v", result.run, result.err)
+	}
+
+	var messages int
+	if err := f.pool.QueryRow(t.Context(), `SELECT count(*) FROM messages WHERE chat_id = $1`, w.ChatID).
+		Scan(&messages); err != nil ||
+		messages != 1 {
+		t.Fatalf("messages=%d err=%v; cancelled invocation was published", messages, err)
+	}
+}
+
+func TestExecuteDeadlineIsPersisted(t *testing.T) {
+	f := newFixture(t)
+	u := f.newUser(t)
+	w := f.newChat(t, u)
+	key := "execute-deadline"
+	run := startRun(t, f, u, w.ChatID, key, "wait")
+
+	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Millisecond)
+	defer cancel()
+
+	model := &deadlineModel{}
+	got, err := f.runs.Execute(ctx, u, run.ID, key, startRequest(t, "wait"), false, model)
+	if err != nil || got.Status != "failed" || model.calls != 1 {
+		t.Fatalf("run=%+v calls=%d err=%v", got, model.calls, err)
+	}
+
+	var result struct {
+		Reason string `json:"reason"`
+	}
+	if err := json.Unmarshal(got.TerminalResult, &result); err != nil || result.Reason != "deadline" {
+		t.Fatalf("terminal=%s reason=%q err=%v", got.TerminalResult, result.Reason, err)
+	}
+}
