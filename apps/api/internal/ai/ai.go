@@ -4,18 +4,22 @@ package ai
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"iter"
+	"time"
 )
 
 // Role is who wrote a Message in a model's input.
 type Role string
 
 // The roles a model accepts.
+// Normalized model stop reasons.
 const (
 	RoleSystem    Role = "system"
 	RoleUser      Role = "user"
 	RoleAssistant Role = "assistant"
+	RoleTool      Role = "tool"
 )
 
 // Message is one turn of a model's input.
@@ -31,6 +35,114 @@ type Request struct {
 	Messages []Message
 	// MaxTokens caps the response's length in tokens; zero leaves it to the model.
 	MaxTokens int
+}
+
+// InvocationRequest is one complete, identity-bearing semantic model request.
+// InvocationID remains stable across retries; AttemptID changes for each call.
+type InvocationRequest struct {
+	InvocationID string
+	AttemptID    string
+	Messages     []InvocationMessage
+	Tools        []ToolDefinition
+	MaxTokens    int
+	Deadline     time.Time
+	Continuation *Continuation
+}
+
+// InvocationMessage is a typed model input, including tool results paired by call ID.
+type InvocationMessage struct {
+	Role       Role
+	Content    string
+	ToolCalls  []ToolCall
+	ToolResult *ToolResult
+}
+
+// ToolDefinition describes a tool without granting the model authority to execute it.
+type ToolDefinition struct {
+	Name        string
+	Description string
+	Parameters  json.RawMessage
+}
+
+// ToolCall is a complete provider call. Arguments must be one complete JSON value.
+type ToolCall struct {
+	ID        string
+	Name      string
+	Arguments json.RawMessage
+}
+
+// ToolResult pairs one local result to its originating provider call.
+type ToolResult struct {
+	CallID string
+	Value  json.RawMessage
+}
+
+// StopReason is the normalized provider termination reason.
+type StopReason string
+
+// Provider usage confidence levels.
+// Normalized model stop reasons.
+const (
+	StopFinal      StopReason = "final"
+	StopToolCalls  StopReason = "tool_calls"
+	StopLength     StopReason = "length"
+	StopRefusal    StopReason = "refusal"
+	StopPaused     StopReason = "paused"
+	StopCancelled  StopReason = "cancelled"
+	StopFailed     StopReason = "failed"
+	StopIncomplete StopReason = "incomplete"
+	StopUnknown    StopReason = "unknown"
+)
+
+// UsageCertainty says whether usage is complete, provisional, or unavailable.
+type UsageCertainty string
+
+// Provider usage confidence levels.
+const (
+	UsageFinal   UsageCertainty = "final"
+	UsagePartial UsageCertainty = "partial"
+	UsageUnknown UsageCertainty = "unknown"
+)
+
+// Usage is provider-reported metadata; unknown usage is never treated as zero.
+type Usage struct {
+	Certainty UsageCertainty
+	Input     int64
+	Output    int64
+	Provider  string
+	Raw       json.RawMessage
+}
+
+// Continuation stores provider bytes opaquely. Callers must not interpret or replay them
+// without an accepted provider contract.
+type Continuation struct {
+	Provider string
+	Version  string
+	Bytes    []byte
+}
+
+// InvocationResult is the complete semantic result of one attempt.
+type InvocationResult struct {
+	InvocationID string
+	AttemptID    string
+	Content      []ContentBlock
+	ToolCalls    []ToolCall
+	Stop         StopReason
+	RawStop      string
+	Usage        Usage
+	Continuation *Continuation
+	Err          error
+	Cancelled    bool
+}
+
+// ContentBlock is an ordered text result block.
+type ContentBlock struct {
+	Text string
+}
+
+// InvocationModel produces one complete semantic result. It does not execute tools.
+type InvocationModel interface {
+	Invoke(ctx context.Context, request InvocationRequest) (InvocationResult, error)
 }
 
 // ErrIncomplete reports that the provider's stream ended before the response finished,

@@ -5,29 +5,63 @@
 	"source": "https://docs.anthropic.com/en/api/messages-streaming",
 	"scenarios": [
 		{
-			"id": "complete-tool-use",
+			"id": "complete-parallel",
 			"events": [
+				{
+					"type": "message_start",
+					"message": {
+						"id": "msg-1",
+						"type": "message",
+						"role": "assistant",
+						"content": [],
+						"model": "fixture",
+						"usage": { "input_tokens": 4, "output_tokens": 0 }
+					}
+				},
 				{
 					"type": "content_block_start",
 					"index": 0,
-					"content_block": { "type": "tool_use", "id": "toolu-1", "name": "lookup", "input": {} }
+					"content_block": { "type": "tool_use", "id": "toolu-a", "name": "lookup", "input": {} }
 				},
 				{
 					"type": "content_block_delta",
 					"index": 0,
 					"delta": { "type": "input_json_delta", "partial_json": "{\"q\":\"x\"}" }
 				},
+				{
+					"type": "content_block_start",
+					"index": 1,
+					"content_block": { "type": "tool_use", "id": "toolu-b", "name": "lookup", "input": {} }
+				},
+				{
+					"type": "content_block_delta",
+					"index": 1,
+					"delta": { "type": "input_json_delta", "partial_json": "{\"q\":\"y\"}" }
+				},
 				{ "type": "content_block_stop", "index": 0 },
+				{ "type": "content_block_stop", "index": 1 },
 				{
 					"type": "message_delta",
-					"delta": { "stop_reason": "tool_use" },
+					"delta": { "stop_reason": "tool_use", "stop_sequence": null },
 					"usage": { "output_tokens": 8 }
-				}
+				},
+				{ "type": "message_stop" }
 			]
 		},
 		{
-			"id": "partial-no-dispatch",
+			"id": "partial-interrupted",
 			"events": [
+				{
+					"type": "message_start",
+					"message": {
+						"id": "msg-2",
+						"type": "message",
+						"role": "assistant",
+						"content": [],
+						"model": "fixture",
+						"usage": { "input_tokens": 4, "output_tokens": 0 }
+					}
+				},
 				{
 					"type": "content_block_start",
 					"index": 0,
@@ -44,6 +78,17 @@
 			"id": "malformed-arguments",
 			"events": [
 				{
+					"type": "message_start",
+					"message": {
+						"id": "msg-3",
+						"type": "message",
+						"role": "assistant",
+						"content": [],
+						"model": "fixture",
+						"usage": { "input_tokens": 4, "output_tokens": 0 }
+					}
+				},
+				{
 					"type": "content_block_start",
 					"index": 0,
 					"content_block": { "type": "tool_use", "id": "toolu-m", "name": "lookup", "input": {} }
@@ -54,52 +99,201 @@
 					"delta": { "type": "input_json_delta", "partial_json": "{bad" }
 				},
 				{ "type": "content_block_stop", "index": 0 },
-				{ "type": "message_delta", "delta": { "stop_reason": "tool_use" } }
+				{
+					"type": "message_delta",
+					"delta": { "stop_reason": "tool_use" },
+					"usage": { "output_tokens": 2 }
+				},
+				{ "type": "message_stop" }
 			]
 		},
 		{
-			"id": "parallel-tool-use",
+			"id": "missing-id",
 			"events": [
+				{
+					"type": "message_start",
+					"message": {
+						"id": "msg-4",
+						"type": "message",
+						"role": "assistant",
+						"content": [],
+						"model": "fixture",
+						"usage": { "input_tokens": 4, "output_tokens": 0 }
+					}
+				},
 				{
 					"type": "content_block_start",
 					"index": 0,
-					"content_block": { "type": "tool_use", "id": "toolu-a", "name": "lookup", "input": {} }
+					"content_block": { "type": "tool_use", "name": "lookup", "input": {} }
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": { "type": "input_json_delta", "partial_json": "{}" }
+				},
+				{ "type": "content_block_stop", "index": 0 },
+				{
+					"type": "message_delta",
+					"delta": { "stop_reason": "tool_use" },
+					"usage": { "output_tokens": 2 }
+				},
+				{ "type": "message_stop" }
+			]
+		},
+		{
+			"id": "duplicate-id",
+			"events": [
+				{
+					"type": "message_start",
+					"message": {
+						"id": "msg-9",
+						"type": "message",
+						"role": "assistant",
+						"content": [],
+						"model": "fixture",
+						"usage": { "input_tokens": 4, "output_tokens": 0 }
+					}
+				},
+				{
+					"type": "content_block_start",
+					"index": 0,
+					"content_block": { "type": "tool_use", "id": "same", "name": "lookup", "input": {} }
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": { "type": "input_json_delta", "partial_json": "{}" }
 				},
 				{
 					"type": "content_block_start",
 					"index": 1,
-					"content_block": { "type": "tool_use", "id": "toolu-b", "name": "lookup", "input": {} }
+					"content_block": { "type": "tool_use", "id": "same", "name": "lookup", "input": {} }
+				},
+				{
+					"type": "content_block_delta",
+					"index": 1,
+					"delta": { "type": "input_json_delta", "partial_json": "{}" }
 				},
 				{ "type": "content_block_stop", "index": 0 },
 				{ "type": "content_block_stop", "index": 1 },
-				{ "type": "message_delta", "delta": { "stop_reason": "tool_use" } }
+				{
+					"type": "message_delta",
+					"delta": { "stop_reason": "tool_use" },
+					"usage": { "output_tokens": 2 }
+				},
+				{ "type": "message_stop" }
 			]
 		},
 		{
 			"id": "pause-turn",
 			"events": [
 				{
+					"type": "message_start",
+					"message": {
+						"id": "msg-5",
+						"type": "message",
+						"role": "assistant",
+						"content": [],
+						"model": "fixture",
+						"usage": { "input_tokens": 4, "output_tokens": 0 }
+					}
+				},
+				{
 					"type": "message_delta",
 					"delta": { "stop_reason": "pause_turn" },
 					"usage": { "output_tokens": 9 }
-				}
+				},
+				{ "type": "message_stop" }
 			],
-			"continuation": "provider-required message history only; no signed token asserted"
+			"continuation": {
+				"provider": "anthropic",
+				"version": "fixture-v1",
+				"bytes": "opaque-placeholder-not-a-token"
+			}
 		},
 		{
-			"id": "terminal-usage",
+			"id": "length-stop",
 			"events": [
 				{
+					"type": "message_start",
+					"message": {
+						"id": "msg-6",
+						"type": "message",
+						"role": "assistant",
+						"content": [],
+						"model": "fixture",
+						"usage": { "input_tokens": 4, "output_tokens": 0 }
+					}
+				},
+				{
 					"type": "message_delta",
-					"delta": { "stop_reason": "end_turn" },
-					"usage": { "input_tokens": 4, "output_tokens": 1 }
-				}
+					"delta": { "stop_reason": "max_tokens" },
+					"usage": { "output_tokens": 9 }
+				},
+				{ "type": "message_stop" }
 			]
 		},
 		{
-			"id": "usage-absent",
-			"events": [{ "type": "message_delta", "delta": { "stop_reason": "end_turn" } }]
+			"id": "refusal-stop",
+			"events": [
+				{
+					"type": "message_start",
+					"message": {
+						"id": "msg-7",
+						"type": "message",
+						"role": "assistant",
+						"content": [],
+						"model": "fixture",
+						"usage": { "input_tokens": 4, "output_tokens": 0 }
+					}
+				},
+				{
+					"type": "message_delta",
+					"delta": { "stop_reason": "refusal" },
+					"usage": { "output_tokens": 1 }
+				},
+				{ "type": "message_stop" }
+			]
+		},
+		{
+			"id": "unsupported-stop",
+			"events": [
+				{
+					"type": "message_start",
+					"message": {
+						"id": "msg-10",
+						"type": "message",
+						"role": "assistant",
+						"content": [],
+						"model": "fixture",
+						"usage": { "input_tokens": 4, "output_tokens": 0 }
+					}
+				},
+				{
+					"type": "message_delta",
+					"delta": { "stop_reason": "future_reason" },
+					"usage": { "output_tokens": 1 }
+				},
+				{ "type": "message_stop" }
+			]
+		},
+		{
+			"id": "usage-unknown",
+			"events": [
+				{
+					"type": "message_start",
+					"message": {
+						"id": "msg-8",
+						"type": "message",
+						"role": "assistant",
+						"content": [],
+						"model": "fixture"
+					}
+				},
+				{ "type": "message_delta", "delta": { "stop_reason": "end_turn" } },
+				{ "type": "message_stop" }
+			]
 		}
 	],
-	"note": "Anthropic documents tool_use, pause_turn, partial_json deltas and usage fields. These hand-authored examples are not captured traffic or proof of Lambda adapter behavior."
+	"note": "Hand-authored offline streams with message_start and message_stop envelopes. They test Lambda's decoder, not captured traffic or evidence of a live adapter. Provider-hosted continuation is not resumed."
 }
