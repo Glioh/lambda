@@ -342,7 +342,10 @@ type File struct {
 // Message of chatID. Anything else, including another User's Attachment or one that is pending
 // or unlinked, is ErrNotFound. The caller derives userID and chatID from persisted state.
 func (s *Service) ChatFile(ctx context.Context, userID, chatID, id uuid.UUID) (File, error) {
-	a, err := s.queries.GetChatAttachment(ctx, attachmentdb.GetChatAttachmentParams{ID: id, UserID: userID, ChatID: chatID})
+	a, err := s.queries.GetChatAttachment(
+		ctx,
+		attachmentdb.GetChatAttachmentParams{ID: id, UserID: userID, ChatID: chatID},
+	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return File{}, ErrNotFound
 	}

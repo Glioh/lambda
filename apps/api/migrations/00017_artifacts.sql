@@ -42,5 +42,18 @@ AFTER UPDATE OF run_id ON artifacts
 FOR EACH ROW WHEN (OLD.run_id IS DISTINCT FROM NEW.run_id)
 EXECUTE FUNCTION reject_immutable_column_update('run_id');
 
+-- Explicit owner-selected inputs, recorded before transfer. Failed transfers consume their
+-- admission so retries cannot bypass the per-run file and byte caps.
+CREATE TABLE artifact_inputs (
+    run_id uuid NOT NULL,
+    user_id uuid NOT NULL,
+    attachment_id uuid NOT NULL,
+    byte_size bigint NOT NULL CHECK (byte_size > 0),
+    sha256 bytea NOT NULL CHECK (octet_length(sha256) = 32),
+    PRIMARY KEY (run_id, attachment_id),
+    FOREIGN KEY (run_id, user_id) REFERENCES agent_runs(id, user_id) ON DELETE CASCADE
+);
+
 -- +goose Down
+DROP TABLE artifact_inputs;
 DROP TABLE artifacts;

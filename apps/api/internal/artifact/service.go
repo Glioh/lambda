@@ -13,7 +13,6 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
-	"path"
 	"strings"
 	"time"
 
@@ -35,7 +34,7 @@ const (
 	DefaultMaxFiles     = 10
 	DefaultMaxRunBytes  = 50 << 20
 
-	keyPrefix   = "a/"
+	keyPrefix   = "u/"
 	staleAfter  = time.Hour
 	objectGrace = 24 * time.Hour
 	opTimeout   = 30 * time.Second
@@ -117,12 +116,13 @@ func NewService(
 func (s *Service) Limits() Limits { return s.limits }
 
 // CopyInput copies one ready Attachment into the run's sandbox input root and returns its
-// sandbox path. The User and Chat come from the persisted running run, so the Attachment must
+// sandbox path. userID is the authenticated owner explicitly selecting this Attachment; never
+// call this from a model-selected ID or automatically enumerate Chat history. The Attachment must
 // belong to that User and be linked to a Message of that Chat; the destination name is derived
 // from the Attachment ID and type, never supplied. The bytes are read host-side from object
 // storage and written through the sandbox provider; no URL or credential enters the sandbox.
-func (s *Service) CopyInput(ctx context.Context, runID, attachmentID uuid.UUID) (string, error) {
-	if runID == uuid.Nil || attachmentID == uuid.Nil {
+func (s *Service) CopyInput(ctx context.Context, userID, runID, attachmentID uuid.UUID) (string, error) {
+	if userID == uuid.Nil || runID == uuid.Nil || attachmentID == uuid.Nil {
 		return "", ErrInvalid
 	}
 
@@ -133,6 +133,10 @@ func (s *Service) CopyInput(ctx context.Context, runID, attachmentID uuid.UUID) 
 
 	if err != nil {
 		return "", err
+	}
+
+	if scope.UserID != userID {
+		return "", ErrNotFound
 	}
 
 	file, err := s.attachments.ChatFile(ctx, scope.UserID, scope.ChatID, attachmentID)
@@ -149,7 +153,65 @@ func (s *Service) CopyInput(ctx context.Context, runID, attachmentID uuid.UUID) 
 		return "", ErrInvalid
 	}
 
+	if err := s.admitInput(ctx, scope, file); err != nil {
+		return "", err
+	}
+
 	return s.sandbox.WriteInput(ctx, runID, file.ID.String()+ext, file.Data)
+}
+
+func (s *Service) admitInput(ctx context.Context, scope artifactdb.GetArtifactRunScopeRow, file attachment.File) error {
+	if int64(len(file.Data)) > s.limits.MaxFileBytes {
+		return ErrInvalid
+	}
+
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	q := s.q.WithTx(tx)
+	if _, err := q.LockRunningRun(ctx, scope.RunID); err != nil {
+		return ErrRunNotActive
+	}
+
+	sum := sha256.Sum256(file.Data)
+
+	existing, err := q.GetRunInput(ctx, artifactdb.GetRunInputParams{RunID: scope.RunID, AttachmentID: file.ID})
+	if err == nil {
+		if existing.ByteSize != int64(len(file.Data)) || subtle.ConstantTimeCompare(existing.Sha256, sum[:]) != 1 {
+			return ErrInvalid
+		}
+
+		return nil
+	}
+
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return err
+	}
+
+	totals, err := q.RunInputTotals(ctx, scope.RunID)
+	if err != nil {
+		return err
+	}
+
+	if totals.Files >= int64(s.limits.MaxFiles) || totals.Bytes+int64(len(file.Data)) > s.limits.MaxRunBytes {
+		return ErrInvalid
+	}
+
+	if err := q.RecordRunInput(ctx, artifactdb.RecordRunInputParams{
+		RunID:        scope.RunID,
+		UserID:       scope.UserID,
+		AttachmentID: file.ID,
+		ByteSize:     int64(len(file.Data)),
+		Sha256:       sum[:],
+	}); err != nil {
+		return err
+	}
+
+	return tx.Commit(ctx)
 }
 
 // Output declares one file to collect, relative to the sandbox output root.
@@ -200,6 +262,9 @@ func (s *Service) Publish(ctx context.Context, runID uuid.UUID, outputs []Output
 }
 
 func (s *Service) publishOne(ctx context.Context, scope artifactdb.GetArtifactRunScopeRow, out Output) Result {
+	ctx, cancel := context.WithTimeout(ctx, opTimeout)
+	defer cancel()
+
 	res := Result{Path: out.Path}
 
 	reject := func(reason string) Result {
@@ -301,11 +366,18 @@ func (s *Service) persist(
 	res Result,
 ) Result {
 	id := uuid.New()
-	key := keyPrefix + scope.UserID.String() + "/" + scope.RunID.String() + "/" + id.String()
+	key := keyPrefix + scope.UserID.String() + "/artifacts/" + scope.RunID.String() + "/" + id.String()
 
 	reason, err := s.reserve(ctx, scope, id, name, key, res)
 	if err != nil {
-		s.logger.ErrorContext(ctx, "artifact reservation failed", "run_id", scope.RunID, "error_class", sandbox.ErrorClass(err))
+		s.logger.ErrorContext(
+			ctx,
+			"artifact reservation failed",
+			"run_id",
+			scope.RunID,
+			"error_class",
+			sandbox.ErrorClass(err),
+		)
 
 		res.Reason = ReasonCommitFailed
 
@@ -327,7 +399,7 @@ func (s *Service) persist(
 		return res
 	}
 
-	committed, err := s.q.CommitArtifact(ctx, id)
+	committed, err := s.commit(ctx, scope.RunID, id)
 	if err != nil {
 		return s.commitFailed(ctx, scope, id, key, res, err)
 	}
@@ -335,6 +407,27 @@ func (s *Service) persist(
 	res.Committed, res.ArtifactID = true, committed.ID
 
 	return res
+}
+
+// Serialize the final status check with run finalization; an EXISTS snapshot alone can race cancellation.
+func (s *Service) commit(ctx context.Context, runID, id uuid.UUID) (artifactdb.Artifact, error) {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return artifactdb.Artifact{}, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	q := s.q.WithTx(tx)
+	if _, err := q.LockRunningRun(ctx, runID); err != nil {
+		return artifactdb.Artifact{}, err
+	}
+
+	row, err := q.CommitArtifact(ctx, id)
+	if err != nil {
+		return row, err
+	}
+
+	return row, tx.Commit(ctx)
 }
 
 func (s *Service) commitFailed(
@@ -405,8 +498,15 @@ func (s *Service) reserve(
 	}
 
 	_, err = q.CreatePendingArtifact(ctx, artifactdb.CreatePendingArtifactParams{
-		ID: id, UserID: scope.UserID, RunID: scope.RunID, ChatID: scope.ChatID, Name: name, ObjectKey: pgtype.Text{String: key, Valid: true},
-		MimeType: res.ContentType, ByteSize: res.ByteSize, Sha256: res.SHA256,
+		ID:        id,
+		UserID:    scope.UserID,
+		RunID:     scope.RunID,
+		ChatID:    scope.ChatID,
+		Name:      name,
+		ObjectKey: pgtype.Text{String: key, Valid: true},
+		MimeType:  res.ContentType,
+		ByteSize:  res.ByteSize,
+		Sha256:    res.SHA256,
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ReasonDuplicate, nil
@@ -449,7 +549,10 @@ func (s *Service) abandon(ctx context.Context, id uuid.UUID, key, reason string)
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), opTimeout)
 	defer cancel()
 
-	if _, err := s.q.FailArtifact(ctx, artifactdb.FailArtifactParams{ID: id, ErrorClass: pgtype.Text{String: reason, Valid: true}}); err != nil {
+	if _, err := s.q.FailArtifact(
+		ctx,
+		artifactdb.FailArtifactParams{ID: id, ErrorClass: pgtype.Text{String: reason, Valid: true}},
+	); err != nil {
 		// Either the row is already committed (a commit that succeeded unnoticed) or the
 		// database is unreachable. Deleting the object here could destroy a committed Artifact.
 		return reason
@@ -532,6 +635,9 @@ type Content struct {
 // Read returns the bytes of a committed Artifact owned by userID, re-verified against the
 // committed checksum. The object key never leaves this package.
 func (s *Service) Read(ctx context.Context, userID, id uuid.UUID) (Content, error) {
+	ctx, cancel := context.WithTimeout(ctx, opTimeout)
+	defer cancel()
+
 	a, err := s.owned(ctx, userID, id)
 	if err != nil {
 		return Content{}, err
@@ -573,7 +679,10 @@ func (s *Service) Sweep(ctx context.Context) error {
 			continue
 		}
 
-		if _, err := s.q.ClearArtifactObject(ctx, artifactdb.ClearArtifactObjectParams{ID: r.ID, ObjectKey: r.ObjectKey}); err != nil {
+		if _, err := s.q.ClearArtifactObject(
+			ctx,
+			artifactdb.ClearArtifactObjectParams(r),
+		); err != nil {
 			return err
 		}
 	}
@@ -581,7 +690,7 @@ func (s *Service) Sweep(ctx context.Context) error {
 	cutoff := time.Now().Add(-objectGrace)
 
 	return s.store.List(ctx, func(o storage.Object) error {
-		if !strings.HasPrefix(o.Key, keyPrefix) || path.Base(o.Key) == "" || !o.Modified.Before(cutoff) {
+		if !artifactObjectKey(o.Key) || !o.Modified.Before(cutoff) {
 			return nil
 		}
 
@@ -596,4 +705,42 @@ func (s *Service) Sweep(ctx context.Context) error {
 
 		return nil
 	})
+}
+
+func artifactObjectKey(key string) bool {
+	parts := strings.Split(key, "/")
+	if len(parts) != 5 || parts[0] != "u" || parts[2] != "artifacts" {
+		return false
+	}
+
+	for _, part := range []string{parts[1], parts[3], parts[4]} {
+		if id, err := uuid.Parse(part); err != nil || id.String() != part {
+			return false
+		}
+	}
+
+	return true
+}
+
+// RunSweep owns periodic artifact cleanup until cancellation.
+func (s *Service) RunSweep(ctx context.Context) {
+	ticker := time.NewTicker(time.Hour)
+	defer ticker.Stop()
+
+	for {
+		sweepCtx, cancel := context.WithTimeout(ctx, 5*time.Minute)
+		err := s.Sweep(sweepCtx)
+
+		cancel()
+
+		if err != nil && ctx.Err() == nil {
+			s.logger.ErrorContext(ctx, "artifact sweep failed")
+		}
+
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+		}
+	}
 }

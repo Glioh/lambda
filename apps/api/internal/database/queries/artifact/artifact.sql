@@ -59,3 +59,14 @@ ORDER BY created_at, id;
 
 -- name: ArtifactObjectReferenced :one
 SELECT EXISTS(SELECT 1 FROM artifacts WHERE object_key = sqlc.arg(object_key));
+
+-- name: RunInputTotals :one
+SELECT count(*)::bigint AS files, COALESCE(sum(byte_size), 0)::bigint AS bytes
+FROM artifact_inputs WHERE run_id = sqlc.arg(run_id);
+
+-- name: GetRunInput :one
+SELECT byte_size, sha256 FROM artifact_inputs WHERE run_id = sqlc.arg(run_id) AND attachment_id = sqlc.arg(attachment_id);
+
+-- name: RecordRunInput :exec
+INSERT INTO artifact_inputs (run_id, user_id, attachment_id, byte_size, sha256)
+VALUES (sqlc.arg(run_id), sqlc.arg(user_id), sqlc.arg(attachment_id), sqlc.arg(byte_size), sqlc.arg(sha256));

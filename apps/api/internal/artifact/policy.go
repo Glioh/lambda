@@ -54,24 +54,26 @@ func typeForName(name string) (string, bool) {
 
 // archiveMagic lists signatures of archive and compression containers. They are rejected by
 // content whatever the file is called; Lambda never extracts anything, so a bomb cannot expand.
-var archiveMagic = [][]byte{
-	{'P', 'K', 3, 4}, {'P', 'K', 5, 6}, {'P', 'K', 7, 8}, // zip (and docx/xlsx/jar/apk)
-	{0x1f, 0x8b},               // gzip
-	{0x1f, 0x9d}, {0x1f, 0xa0}, // compress, lzh
-	{'B', 'Z', 'h'},                      // bzip2
-	{0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c}, // 7z
-	{0xfd, '7', 'z', 'X', 'Z', 0},        // xz
-	{0x28, 0xb5, 0x2f, 0xfd},             // zstd
-	{'R', 'a', 'r', '!', 0x1a, 7},        // rar
-	{0x04, 0x22, 0x4d, 0x18},             // lz4
-	{'M', 'S', 'C', 'F'},                 // cab
-	{'!', '<', 'a', 'r', 'c', 'h', '>'},  // ar/deb
-	{0xed, 0xab, 0xee, 0xdb},             // rpm
-	{'0', '7', '0', '7', '0', '1'},       // cpio (newc)
+func archiveMagic() [][]byte {
+	return [][]byte{
+		{'P', 'K', 3, 4}, {'P', 'K', 5, 6}, {'P', 'K', 7, 8}, // zip (and docx/xlsx/jar/apk)
+		{0x1f, 0x8b},               // gzip
+		{0x1f, 0x9d}, {0x1f, 0xa0}, // compress, lzh
+		{'B', 'Z', 'h'},                      // bzip2
+		{0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c}, // 7z
+		{0xfd, '7', 'z', 'X', 'Z', 0},        // xz
+		{0x28, 0xb5, 0x2f, 0xfd},             // zstd
+		{'R', 'a', 'r', '!', 0x1a, 7},        // rar
+		{0x04, 0x22, 0x4d, 0x18},             // lz4
+		{'M', 'S', 'C', 'F'},                 // cab
+		{'!', '<', 'a', 'r', 'c', 'h', '>'},  // ar/deb
+		{0xed, 0xab, 0xee, 0xdb},             // rpm
+		{'0', '7', '0', '7', '0', '1'},       // cpio (newc)
+	}
 }
 
 func isArchive(head []byte) bool {
-	for _, magic := range archiveMagic {
+	for _, magic := range archiveMagic() {
 		if bytes.HasPrefix(head, magic) {
 			return true
 		}

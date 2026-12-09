@@ -243,6 +243,27 @@ func (q *Queries) GetOwnedCommittedArtifact(ctx context.Context, arg GetOwnedCom
 	return i, err
 }
 
+const getRunInput = `-- name: GetRunInput :one
+SELECT byte_size, sha256 FROM artifact_inputs WHERE run_id = $1 AND attachment_id = $2
+`
+
+type GetRunInputParams struct {
+	RunID        uuid.UUID
+	AttachmentID uuid.UUID
+}
+
+type GetRunInputRow struct {
+	ByteSize int64
+	Sha256   []byte
+}
+
+func (q *Queries) GetRunInput(ctx context.Context, arg GetRunInputParams) (GetRunInputRow, error) {
+	row := q.db.QueryRow(ctx, getRunInput, arg.RunID, arg.AttachmentID)
+	var i GetRunInputRow
+	err := row.Scan(&i.ByteSize, &i.Sha256)
+	return i, err
+}
+
 const listIncompleteArtifactObjects = `-- name: ListIncompleteArtifactObjects :many
 SELECT id, object_key FROM artifacts
 WHERE status = 'incomplete' AND object_key IS NOT NULL ORDER BY updated_at LIMIT $1
@@ -338,6 +359,30 @@ func (q *Queries) LockRunningRun(ctx context.Context, runID uuid.UUID) (LockRunn
 	return i, err
 }
 
+const recordRunInput = `-- name: RecordRunInput :exec
+INSERT INTO artifact_inputs (run_id, user_id, attachment_id, byte_size, sha256)
+VALUES ($1, $2, $3, $4, $5)
+`
+
+type RecordRunInputParams struct {
+	RunID        uuid.UUID
+	UserID       uuid.UUID
+	AttachmentID uuid.UUID
+	ByteSize     int64
+	Sha256       []byte
+}
+
+func (q *Queries) RecordRunInput(ctx context.Context, arg RecordRunInputParams) error {
+	_, err := q.db.Exec(ctx, recordRunInput,
+		arg.RunID,
+		arg.UserID,
+		arg.AttachmentID,
+		arg.ByteSize,
+		arg.Sha256,
+	)
+	return err
+}
+
 const runArtifactTotals = `-- name: RunArtifactTotals :one
 SELECT count(*)::bigint AS files, COALESCE(sum(byte_size), 0)::bigint AS bytes
 FROM artifacts WHERE run_id = $1 AND status <> 'incomplete'
@@ -351,6 +396,23 @@ type RunArtifactTotalsRow struct {
 func (q *Queries) RunArtifactTotals(ctx context.Context, runID uuid.UUID) (RunArtifactTotalsRow, error) {
 	row := q.db.QueryRow(ctx, runArtifactTotals, runID)
 	var i RunArtifactTotalsRow
+	err := row.Scan(&i.Files, &i.Bytes)
+	return i, err
+}
+
+const runInputTotals = `-- name: RunInputTotals :one
+SELECT count(*)::bigint AS files, COALESCE(sum(byte_size), 0)::bigint AS bytes
+FROM artifact_inputs WHERE run_id = $1
+`
+
+type RunInputTotalsRow struct {
+	Files int64
+	Bytes int64
+}
+
+func (q *Queries) RunInputTotals(ctx context.Context, runID uuid.UUID) (RunInputTotalsRow, error) {
+	row := q.db.QueryRow(ctx, runInputTotals, runID)
+	var i RunInputTotalsRow
 	err := row.Scan(&i.Files, &i.Bytes)
 	return i, err
 }

@@ -24,9 +24,7 @@ const (
 	envdFilesUser = "user"
 )
 
-var (
-	_ sandbox.FileProvider = (*Adapter)(nil)
-)
+var _ sandbox.FileProvider = (*Adapter)(nil)
 
 func (a *Adapter) fileRequest(
 	ctx context.Context,
@@ -198,7 +196,11 @@ func (a *Adapter) OpenFile(ctx context.Context, id, absPath string) (io.ReadClos
 	if resp.StatusCode != http.StatusOK {
 		_ = resp.Body.Close()
 
-		return nil, &sandbox.ProviderError{Op: "read_file", Class: statusClass(resp.StatusCode), Status: resp.StatusCode}
+		return nil, &sandbox.ProviderError{
+			Op:     "read_file",
+			Class:  statusClass(resp.StatusCode),
+			Status: resp.StatusCode,
+		}
 	}
 
 	return resp.Body, nil

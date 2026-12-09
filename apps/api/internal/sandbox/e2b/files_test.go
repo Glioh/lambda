@@ -44,12 +44,13 @@ func (e *fileEnvd) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 
 		data, _ := io.ReadAll(part)
+
 		if e.writes == nil {
 			e.writes = map[string][]byte{}
 		}
 
 		e.writes[r.URL.Query().Get("path")] = data
-		_, _ = w.Write([]byte(`[{"name":"x","type":"file","path":"` + r.URL.Query().Get("path") + `"}]`))
+		_, _ = w.Write([]byte(`[{"name":"x","type":"file"}]`))
 	case r.Method == http.MethodGet && r.URL.Path == "/files":
 		data, ok := e.writes[r.URL.Query().Get("path")]
 		if !ok {
@@ -123,7 +124,14 @@ func TestFileTransferAgainstEnvdShape(t *testing.T) {
 		}
 	}
 
-	if _, err := h.adapter.StatFile(t.Context(), inst.ID, "/home/user/output/missing"); !errors.Is(err, sandbox.ErrNotFound) {
+	if _, err := h.adapter.StatFile(
+		t.Context(),
+		inst.ID,
+		"/home/user/output/missing",
+	); !errors.Is(
+		err,
+		sandbox.ErrNotFound,
+	) {
 		t.Fatalf("missing err = %v", err)
 	}
 
@@ -143,7 +151,14 @@ func TestFileTransferAgainstEnvdShape(t *testing.T) {
 		t.Fatalf("read = %q", got)
 	}
 
-	if _, err := h.adapter.OpenFile(t.Context(), inst.ID, "/home/user/output/none"); !errors.Is(err, sandbox.ErrNotFound) {
+	if _, err := h.adapter.OpenFile(
+		t.Context(),
+		inst.ID,
+		"/home/user/output/none",
+	); !errors.Is(
+		err,
+		sandbox.ErrNotFound,
+	) {
 		t.Fatalf("open missing err = %v", err)
 	}
 

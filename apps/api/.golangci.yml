@@ -137,6 +137,7 @@ linters:
 
         domains:
           files:
+            - "**/internal/artifact/**"
             - "**/internal/attachment/**"
             - "**/internal/chat/**"
             - "**/internal/project/**"
@@ -156,6 +157,8 @@ linters:
             - "**/internal/database/**"
             - "**/internal/storage/**"
           deny:
+            - pkg: github.com/Glioh/lambda/apps/api/internal/artifact
+              desc: Infrastructure never imports application domains.
             - pkg: github.com/Glioh/lambda/apps/api/internal/attachment
               desc: Infrastructure never imports application domains.
             - pkg: github.com/Glioh/lambda/apps/api/internal/chat

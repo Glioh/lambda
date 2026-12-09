@@ -182,42 +182,49 @@ func (s *Service) OpenOutput(ctx context.Context, runID uuid.UUID, rel string) (
 	id := alloc.ProviderSandboxID
 
 	// Stat the root, each parent and the file: a symlinked parent would redirect the read.
-	cur := OutputRoot
-
-	if info, err := fp.StatFile(ctx, id, cur); err != nil || info.Type != FileDirectory {
-		return OutputFile{}, ErrNotRegularFile
+	size, err := s.vetPath(ctx, fp, id, rel)
+	if err != nil {
+		return OutputFile{}, err
 	}
 
-	for seg := range strings.SplitSeq(rel, "/") {
-		cur += "/" + seg
+	body, err := fp.OpenFile(ctx, id, abs)
+	if err != nil {
+		return OutputFile{}, fmt.Errorf("sandbox output read failed: %w", err)
+	}
 
-		info, err := fp.StatFile(ctx, id, cur)
-		if err != nil {
-			if errors.Is(err, ErrNotFound) {
-				return OutputFile{}, ErrNotRegularFile
-			}
+	return OutputFile{Size: size, Body: body}, nil
+}
 
-			return OutputFile{}, fmt.Errorf("sandbox output stat failed: %w", err)
-		}
+// vetPath requires the output root and every parent of rel to be a directory and rel itself to
+// be a regular file, none of them symlinks, and returns the file's reported size.
+func (*Service) vetPath(ctx context.Context, fp FileProvider, id, rel string) (int64, error) {
+	segments := strings.Split(rel, "/")
+
+	for i := -1; i < len(segments); i++ {
+		cur := path.Join(append([]string{OutputRoot}, segments[:i+1]...)...)
 
 		want := FileDirectory
-		if cur == abs {
+		if i == len(segments)-1 {
 			want = FileRegular
 		}
 
-		if info.Type != want || info.Size < 0 {
-			return OutputFile{}, ErrNotRegularFile
+		info, err := fp.StatFile(ctx, id, cur)
+		if errors.Is(err, ErrNotFound) {
+			return 0, ErrNotRegularFile
 		}
 
-		if cur == abs {
-			body, err := fp.OpenFile(ctx, id, abs)
-			if err != nil {
-				return OutputFile{}, fmt.Errorf("sandbox output read failed: %w", err)
-			}
+		if err != nil {
+			return 0, fmt.Errorf("sandbox output stat failed: %w", err)
+		}
 
-			return OutputFile{Size: info.Size, Body: body}, nil
+		if info.Type != want || info.Size < 0 {
+			return 0, ErrNotRegularFile
+		}
+
+		if want == FileRegular {
+			return info.Size, nil
 		}
 	}
 
-	return OutputFile{}, ErrNotRegularFile
+	return 0, ErrNotRegularFile
 }

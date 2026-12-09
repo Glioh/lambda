@@ -11,6 +11,7 @@ import (
 	"io"
 	"log/slog"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -107,8 +108,15 @@ func newFixture(t *testing.T, limits artifact.Limits) *fixture {
 	}
 
 	return &fixture{
-		pool: pool, users: user.NewService(pool, directory{}, logger), chats: chats, runs: agent.NewService(pool, chats),
-		atts: atts, fake: fake, store: store, sandbox: sbx, svc: svc,
+		pool:    pool,
+		users:   user.NewService(pool, directory{}, logger),
+		chats:   chats,
+		runs:    agent.NewService(pool, chats),
+		atts:    atts,
+		fake:    fake,
+		store:   store,
+		sandbox: sbx,
+		svc:     svc,
 	}
 }
 
@@ -163,7 +171,11 @@ func (f *fixture) newRun(t *testing.T, u user.User, attachments ...uuid.UUID) ag
 		t.Fatal(err)
 	}
 
-	if _, err := f.pool.Exec(t.Context(), `UPDATE chats SET pending_generation_id = NULL WHERE id = $1`, w.ChatID); err != nil {
+	if _, err := f.pool.Exec(
+		t.Context(),
+		`UPDATE chats SET pending_generation_id = NULL WHERE id = $1`,
+		w.ChatID,
+	); err != nil {
 		t.Fatal(err)
 	}
 
@@ -209,7 +221,8 @@ func (f *fixture) count(t *testing.T, where string, args ...any) int {
 
 	var n int
 
-	if err := f.pool.QueryRow(t.Context(), "SELECT count(*) FROM artifacts WHERE "+where, args...).Scan(&n); err != nil {
+	if err := f.pool.QueryRow(t.Context(), "SELECT count(*) FROM artifacts WHERE "+where, args...).
+		Scan(&n); err != nil {
 		t.Fatal(err)
 	}
 
@@ -220,7 +233,7 @@ func (f *fixture) artifactObjects() []string {
 	var keys []string
 
 	for _, k := range f.store.Keys() {
-		if strings.HasPrefix(k, "a/") {
+		if strings.Contains(k, "/artifacts/") {
 			keys = append(keys, k)
 		}
 	}
@@ -235,6 +248,7 @@ func TestPublishCommitsAndOwnerReadsIt(t *testing.T) {
 	box := f.boxID(t, run)
 
 	body := []byte("name,qty\nwidget,3\n")
+
 	f.fake.SeedDir(box, sandbox.OutputRoot)
 	f.fake.SeedDir(box, sandbox.OutputRoot+"/reports")
 	f.fake.Seed(box, sandbox.OutputRoot+"/reports/summary.csv", body)
@@ -255,8 +269,11 @@ func TestPublishCommitsAndOwnerReadsIt(t *testing.T) {
 	var userID, chatID uuid.UUID
 
 	var status string
-	if err := f.pool.QueryRow(t.Context(),
-		`SELECT user_id, chat_id, status FROM artifacts WHERE id = $1`, res.ArtifactID).Scan(&userID, &chatID, &status); err != nil ||
+	if err := f.pool.QueryRow(
+		t.Context(),
+		`SELECT user_id, chat_id, status FROM artifacts WHERE id = $1`,
+		res.ArtifactID,
+	).Scan(&userID, &chatID, &status); err != nil ||
 		userID != u.ID || status != "committed" {
 		t.Fatalf("row = %v %v %q %v", userID, chatID, status, err)
 	}
@@ -291,6 +308,7 @@ func TestPublishRejectsUnsafePaths(t *testing.T) {
 	box := f.boxID(t, run)
 
 	secret := []byte("root:x:0:0")
+
 	f.fake.SeedDir(box, sandbox.OutputRoot)
 	f.fake.SeedDir(box, sandbox.OutputRoot+"/dir")
 	f.fake.Seed(box, sandbox.OutputRoot+"/ok.txt", []byte("fine"))
@@ -370,13 +388,24 @@ func TestPublishRejectsArchivesAndWrongTypes(t *testing.T) {
 	}
 
 	want := map[string]string{
-		"bomb.txt": artifact.ReasonArchive, "archive.zip": artifact.ReasonArchive, "photo.png": artifact.ReasonArchive,
-		"report.pdf": artifact.ReasonArchive, "notes.md": artifact.ReasonArchive, "data.json": artifact.ReasonArchive,
-		"a.txt": artifact.ReasonArchive, "page.html": artifact.ReasonUnsupportedType, "run.sh": artifact.ReasonUnsupportedType,
-		"blob.bin": artifact.ReasonUnsupportedType, "fake.png": artifact.ReasonTypeMismatch,
-		"bad.json": artifact.ReasonTypeMismatch, "nul.txt": artifact.ReasonTypeMismatch,
-		"latin1.txt": artifact.ReasonTypeMismatch, "empty.txt": artifact.ReasonEmpty, "fake.pdf": artifact.ReasonTypeMismatch,
-		"image.svg": artifact.ReasonUnsupportedType, "UPPER.ZIP.TXT": artifact.ReasonArchive,
+		"bomb.txt":      artifact.ReasonArchive,
+		"archive.zip":   artifact.ReasonArchive,
+		"photo.png":     artifact.ReasonArchive,
+		"report.pdf":    artifact.ReasonArchive,
+		"notes.md":      artifact.ReasonArchive,
+		"data.json":     artifact.ReasonArchive,
+		"a.txt":         artifact.ReasonArchive,
+		"page.html":     artifact.ReasonUnsupportedType,
+		"run.sh":        artifact.ReasonUnsupportedType,
+		"blob.bin":      artifact.ReasonUnsupportedType,
+		"fake.png":      artifact.ReasonTypeMismatch,
+		"bad.json":      artifact.ReasonTypeMismatch,
+		"nul.txt":       artifact.ReasonTypeMismatch,
+		"latin1.txt":    artifact.ReasonTypeMismatch,
+		"empty.txt":     artifact.ReasonEmpty,
+		"fake.pdf":      artifact.ReasonTypeMismatch,
+		"image.svg":     artifact.ReasonUnsupportedType,
+		"UPPER.ZIP.TXT": artifact.ReasonArchive,
 	}
 
 	f.fake.SeedDir(box, sandbox.OutputRoot)
@@ -393,7 +422,11 @@ func TestPublishRejectsArchivesAndWrongTypes(t *testing.T) {
 	// A declared type that differs from the sniffed one is refused too.
 	f.fake.Seed(box, sandbox.OutputRoot+"/plain.txt", []byte("hello"))
 
-	if res := f.publishOne(t, run, artifact.Output{Path: "plain.txt", ContentType: "application/pdf"}); res.Reason != artifact.ReasonTypeMismatch {
+	if res := f.publishOne(
+		t,
+		run,
+		artifact.Output{Path: "plain.txt", ContentType: "application/pdf"},
+	); res.Reason != artifact.ReasonTypeMismatch {
 		t.Fatalf("declared type mismatch: %+v", res)
 	}
 
@@ -411,7 +444,12 @@ func TestPublishCapsAreHardAndNeverTruncate(t *testing.T) {
 	f.fake.Seed(box, sandbox.OutputRoot+"/big.txt", bytes.Repeat([]byte("a"), 1025))
 	f.fake.Seed(box, sandbox.OutputRoot+"/edge.txt", bytes.Repeat([]byte("a"), 1024))
 
-	if res := f.publishOne(t, run, artifact.Output{Path: "big.txt"}); res.Committed || res.Reason != artifact.ReasonTooLarge {
+	if res := f.publishOne(
+		t,
+		run,
+		artifact.Output{Path: "big.txt"},
+	); res.Committed ||
+		res.Reason != artifact.ReasonTooLarge {
 		t.Fatalf("oversize: %+v", res)
 	}
 
@@ -429,7 +467,12 @@ func TestPublishCapsAreHardAndNeverTruncate(t *testing.T) {
 		return bytes.NewReader(data)
 	}
 
-	if res := f.publishOne(t, run, artifact.Output{Path: "liar.txt"}); res.Committed || res.Reason != artifact.ReasonTooLarge {
+	if res := f.publishOne(
+		t,
+		run,
+		artifact.Output{Path: "liar.txt"},
+	); res.Committed ||
+		res.Reason != artifact.ReasonTooLarge {
 		t.Fatalf("lying stat: %+v", res)
 	}
 
@@ -443,7 +486,12 @@ func TestPublishCapsAreHardAndNeverTruncate(t *testing.T) {
 		t.Fatalf("second: %+v", res)
 	}
 
-	if res := f.publishOne(t, run, artifact.Output{Path: "third.txt"}); res.Committed || res.Reason != artifact.ReasonRunTooLarge {
+	if res := f.publishOne(
+		t,
+		run,
+		artifact.Output{Path: "third.txt"},
+	); res.Committed ||
+		res.Reason != artifact.ReasonRunTooLarge {
 		t.Fatalf("run total: %+v", res)
 	}
 
@@ -467,7 +515,14 @@ func TestPublishFileCountCap(t *testing.T) {
 		f.fake.Seed(box, sandbox.OutputRoot+"/"+n, []byte(n))
 	}
 
-	if _, err := f.svc.Publish(t.Context(), run.ID, []artifact.Output{{Path: "1.txt"}, {Path: "2.txt"}, {Path: "3.txt"}}); !errors.Is(err, artifact.ErrInvalid) {
+	if _, err := f.svc.Publish(
+		t.Context(),
+		run.ID,
+		[]artifact.Output{{Path: "1.txt"}, {Path: "2.txt"}, {Path: "3.txt"}},
+	); !errors.Is(
+		err,
+		artifact.ErrInvalid,
+	) {
 		t.Fatalf("more declared files than the cap: %v", err)
 	}
 
@@ -477,12 +532,22 @@ func TestPublishFileCountCap(t *testing.T) {
 		}
 	}
 
-	if res := f.publishOne(t, run, artifact.Output{Path: "3.txt"}); res.Committed || res.Reason != artifact.ReasonTooManyFiles {
+	if res := f.publishOne(
+		t,
+		run,
+		artifact.Output{Path: "3.txt"},
+	); res.Committed ||
+		res.Reason != artifact.ReasonTooManyFiles {
 		t.Fatalf("third file: %+v", res)
 	}
 
 	// The same path cannot be committed twice.
-	if res := f.publishOne(t, run, artifact.Output{Path: "1.txt"}); res.Committed || res.Reason != artifact.ReasonTooManyFiles && res.Reason != artifact.ReasonDuplicate {
+	if res := f.publishOne(
+		t,
+		run,
+		artifact.Output{Path: "1.txt"},
+	); res.Committed ||
+		res.Reason != artifact.ReasonTooManyFiles && res.Reason != artifact.ReasonDuplicate {
 		t.Fatalf("duplicate: %+v", res)
 	}
 }
@@ -496,7 +561,12 @@ func TestPublishChecksumMismatch(t *testing.T) {
 	f.fake.Seed(box, sandbox.OutputRoot+"/a.txt", []byte("actual bytes"))
 
 	wrong := sha256.Sum256([]byte("expected bytes"))
-	if res := f.publishOne(t, run, artifact.Output{Path: "a.txt", SHA256: wrong[:]}); res.Committed || res.Reason != artifact.ReasonChecksumMismatch {
+	if res := f.publishOne(
+		t,
+		run,
+		artifact.Output{Path: "a.txt", SHA256: wrong[:]},
+	); res.Committed ||
+		res.Reason != artifact.ReasonChecksumMismatch {
 		t.Fatalf("declared digest mismatch: %+v", res)
 	}
 
@@ -643,7 +713,7 @@ func TestEndedRunCannotPublish(t *testing.T) {
 		t.Fatalf("publish after cancel: %v", err)
 	}
 
-	if _, err := f.svc.CopyInput(t.Context(), run.ID, uuid.New()); !errors.Is(err, artifact.ErrRunNotActive) {
+	if _, err := f.svc.CopyInput(t.Context(), u.ID, run.ID, uuid.New()); !errors.Is(err, artifact.ErrRunNotActive) {
 		t.Fatalf("copy after cancel: %v", err)
 	}
 }
@@ -663,17 +733,22 @@ func TestSweepDeletesAbandonedAndOrphanedObjects(t *testing.T) {
 	}
 
 	var key string
-	if err := f.pool.QueryRow(t.Context(), `SELECT object_key FROM artifacts WHERE id=$1`, res.ArtifactID).Scan(&key); err != nil {
+	if err := f.pool.QueryRow(t.Context(), `SELECT object_key FROM artifacts WHERE id=$1`, res.ArtifactID).
+		Scan(&key); err != nil {
 		t.Fatal(err)
 	}
 
 	// A crashed publication: a pending row and its object, plus an object no row references.
-	orphan := "a/" + u.ID.String() + "/" + run.ID.String() + "/" + uuid.NewString()
+	orphan := "u/" + u.ID.String() + "/artifacts/" + run.ID.String() + "/" + uuid.NewString()
 	_ = f.store.Memory.Put(t.Context(), orphan, "text/plain", []byte("x"))
 	f.store.Age(orphan, time.Now().Add(-48*time.Hour))
 	f.store.Age(key, time.Now().Add(-48*time.Hour))
 
-	if _, err := f.pool.Exec(t.Context(), `UPDATE artifacts SET status='pending', committed_at=NULL, updated_at=now()-interval '2 hours' WHERE id=$1`, res.ArtifactID); err != nil {
+	if _, err := f.pool.Exec(
+		t.Context(),
+		`UPDATE artifacts SET status='pending', committed_at=NULL, updated_at=now()-interval '2 hours' WHERE id=$1`,
+		res.ArtifactID,
+	); err != nil {
 		t.Fatal(err)
 	}
 
@@ -705,7 +780,11 @@ func TestCopyInputAuthorizesFromPersistedRun(t *testing.T) {
 	run := f.newRun(t, u, attached)
 	box := f.boxID(t, run)
 
-	path, err := f.svc.CopyInput(t.Context(), run.ID, attached)
+	if _, err := f.svc.CopyInput(t.Context(), other.ID, run.ID, attached); !errors.Is(err, artifact.ErrNotFound) {
+		t.Fatalf("another user selected an input: %v", err)
+	}
+
+	path, err := f.svc.CopyInput(t.Context(), u.ID, run.ID, attached)
 	if err != nil || path != sandbox.InputRoot+"/"+attached.String()+".png" {
 		t.Fatalf("copy = %q, %v", path, err)
 	}
@@ -715,14 +794,14 @@ func TestCopyInputAuthorizesFromPersistedRun(t *testing.T) {
 	}
 
 	for name, id := range map[string]uuid.UUID{"not attached to this chat": unattached, "other user's": foreign, "unknown": uuid.New()} {
-		if _, err := f.svc.CopyInput(t.Context(), run.ID, id); !errors.Is(err, artifact.ErrNotFound) {
+		if _, err := f.svc.CopyInput(t.Context(), u.ID, run.ID, id); !errors.Is(err, artifact.ErrNotFound) {
 			t.Errorf("%s: err = %v", name, err)
 		}
 	}
 
 	// An Attachment linked to a different Chat of the same User is not attachable here.
 	otherRun := f.newRun(t, u, unattached)
-	if _, err := f.svc.CopyInput(t.Context(), run.ID, unattached); !errors.Is(err, artifact.ErrNotFound) {
+	if _, err := f.svc.CopyInput(t.Context(), u.ID, run.ID, unattached); !errors.Is(err, artifact.ErrNotFound) {
 		t.Fatalf("attachment of another chat: %v", err)
 	}
 
@@ -751,5 +830,97 @@ func TestStorageStaysPrivate(t *testing.T) {
 	keys := f.artifactObjects()
 	if len(keys) != 1 || strings.Contains(keys[0], "a.txt") {
 		t.Fatalf("object key must be opaque: %v", keys)
+	}
+}
+
+func TestPublicationWaitsForConcurrentCancellation(t *testing.T) {
+	f := newFixture(t, artifact.Limits{})
+	run := f.newRun(t, f.newUser(t))
+	box := f.boxID(t, run)
+	f.fake.SeedDir(box, sandbox.OutputRoot)
+	f.fake.Seed(box, sandbox.OutputRoot+"/a.txt", []byte("data"))
+
+	uploaded := make(chan struct{})
+	proceed := make(chan struct{})
+	f.store.afterPut = func() { close(uploaded); <-proceed }
+	finished := make(chan []artifact.Result, 1)
+
+	go func() {
+		results, _ := f.svc.Publish(t.Context(), run.ID, out("a.txt"))
+		finished <- results
+	}()
+
+	<-uploaded
+
+	tx, err := f.pool.Begin(t.Context())
+	defer func() {
+		if tx != nil {
+			_ = tx.Rollback(context.Background())
+		}
+	}()
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := tx.Exec(t.Context(), `UPDATE agent_runs SET status='failed', terminal_result='{}',
+publication_id=gen_random_uuid() WHERE id=$1`, run.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	close(proceed)
+	databasetest.WaitUntilBlockedBy(t, f.pool, tx)
+
+	if err := tx.Commit(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+
+	results := <-finished
+	if len(results) != 1 || results[0].Committed || results[0].Reason != artifact.ReasonRunEnded {
+		t.Fatalf("publication racing cancellation: %+v", results)
+	}
+
+	assertNoReadable(t, f, 0, "incomplete")
+}
+
+func TestConcurrentPublicationsRespectRunCaps(t *testing.T) {
+	f := newFixture(t, artifact.Limits{MaxFileBytes: 100, MaxFiles: 2, MaxRunBytes: 150})
+	run := f.newRun(t, f.newUser(t))
+	box := f.boxID(t, run)
+	f.fake.SeedDir(box, sandbox.OutputRoot)
+
+	var wg sync.WaitGroup
+
+	for _, name := range []string{"a.txt", "b.txt", "c.txt", "d.txt"} {
+		f.fake.Seed(box, sandbox.OutputRoot+"/"+name, bytes.Repeat([]byte("x"), 75))
+		wg.Go(func() {
+			if _, err := f.svc.Publish(t.Context(), run.ID, out(name)); err != nil {
+				t.Errorf("publish: %v", err)
+			}
+		})
+	}
+
+	wg.Wait()
+
+	if n := f.count(t, "status = 'committed'"); n != 2 {
+		t.Fatalf("concurrent publications committed %d files, want 2", n)
+	}
+}
+
+func TestSelectedInputsRespectRunCapsAndReplay(t *testing.T) {
+	f := newFixture(t, artifact.Limits{MaxFileBytes: 1024, MaxFiles: 1, MaxRunBytes: 1024})
+	u := f.newUser(t)
+	data := pngBytes(t)
+
+	first, second := f.readyImage(t, u, data), f.readyImage(t, u, data)
+	run := f.newRun(t, u, first, second)
+	for range 2 {
+		if _, err := f.svc.CopyInput(t.Context(), u.ID, run.ID, first); err != nil {
+			t.Fatalf("selected input or its replay failed: %v", err)
+		}
+	}
+
+	if _, err := f.svc.CopyInput(t.Context(), u.ID, run.ID, second); !errors.Is(err, artifact.ErrInvalid) {
+		t.Fatalf("second distinct input exceeded count cap: %v", err)
 	}
 }

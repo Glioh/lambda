@@ -70,14 +70,14 @@ func (f *FilesFake) Written(id, path string) ([]byte, bool) {
 }
 
 // WriteFile implements sandbox.FileProvider.
-func (f *FilesFake) WriteFile(_ context.Context, id, path string, data []byte) error {
+func (f *FilesFake) WriteFile(ctx context.Context, id, path string, data []byte) error {
 	if f.WriteErr != nil {
 		if err := f.WriteErr(id, path); err != nil {
 			return err
 		}
 	}
 
-	if _, err := f.Inspect(context.Background(), id); err != nil {
+	if _, err := f.Inspect(ctx, id); err != nil {
 		return err
 	}
 
