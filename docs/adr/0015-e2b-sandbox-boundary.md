@@ -1,6 +1,6 @@
-# ADR 0015: Proposed E2B Sandbox Boundary (AH-ADR3)
+# ADR 0015: E2B Sandbox Boundary (AH-ADR3)
 
-- Status: **Proposed** (not accepted; no approver has reviewed it)
+- Status: **Accepted** for AH3.1–AH3.3 by the repository owner on 2026-12-09 (see "Owner acceptance"); AH3.4 adversarial testing remains blocked on E2B consent
 - Date: 2026-12-09
 - Related: PRD §§7.3, 8, 11.1, 15; ADRs 0009, 0011, 0013; issues #87, #96–#99
 - Evidence: [E2B feasibility spike](../research/agent-harness-e2b-spike.md); raw results under `docs/research/raw/e2b-spike-2026-12-09/`
@@ -117,9 +117,32 @@ Measured: timeout enforcement (+81 ms), kill ≈106–130 ms, killed IDs not rec
 7. Per-artifact and per-run caps (size, file count) and whether archives are allowed.
 8. Target deployment region for the backend (affects latency and any residency posture).
 
+## Owner acceptance (2026-12-09)
+
+The repository owner, acting as the Security, Go, storage and product/billing owner for this
+repository, accepted this ADR with these answers to the open questions above:
+
+1. **Metadata endpoint:** the reachable Firecracker MMDS is accepted as residual risk. It must never
+   be relied on as blocked; AH3 keeps a periodic canary check that it exposes no credentials.
+2. **Egress:** deny-all only for AH3. No web, package or domain-allow-list egress; anything more
+   needs a Lambda-owned egress proxy and a new ADR.
+3. **Data classes:** only files the User explicitly attaches to that agent run, plus outputs the run
+   generates. No other Chat history, secrets, credentials or other Users' data enter a sandbox.
+4. **Adversarial testing:** the owner will obtain E2B's written consent. AH3.4 (#99) stays blocked
+   until it is recorded; AH3.1–AH3.3 use ordinary functional calls only.
+5. **Go client:** a Connect client generated from the pinned `e2b-dev/infra@df1dc61` envd protos
+   (new dependencies `connectrpc.com/connect` and protobuf, reviewed in AH3.1), behind the
+   Lambda-owned interface.
+6. **Spend and operations:** the repository owner owns the E2B account cap and alerts; the current
+   authorized test ceiling is $10 total. Live smoke runs only under that ceiling with explicit
+   owner authorization.
+7. **Caps:** until AH3.2 proposes measured values, use the conservative defaults in this ADR's
+   artifact section; archives are not extracted inside Lambda.
+8. **Region:** no residency commitment; US processing is accepted for the data class above.
+
 ## Acceptance scope
 
-Proposal only. Acceptance requires the Security owner (egress, metadata, canary and residency risks),
+Original proposal text, kept for history: acceptance requires the Security owner (egress, metadata, canary and residency risks),
 Go lead (adapter shape, dependency, cleanup ownership), storage owner (artifact commit) and
 product/billing owner (spend, data classes). No named acceptance was found. Mock or vendor claims do
 not satisfy isolation acceptance; every pass above is a measurement of the real service on
