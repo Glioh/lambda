@@ -18,7 +18,7 @@ const (
 	githubMCPServerName    = "github-mcp-server"
 	githubMCPServerVersion = "2.3.0"
 	githubMCPSecretEnv     = "GITHUB_PERSONAL_ACCESS_TOKEN"
-	maxMCPFrameBytes       = 64 << 10
+	maxMCPFrameBytes       = maxToolResultBytes
 	maxMCPRunDuration      = 30 * time.Second
 )
 
@@ -163,7 +163,7 @@ func (c *commandConnector) Call(ctx context.Context, name string, args json.RawM
 	}
 
 	encoded, err := json.Marshal(value)
-	if err != nil || len(encoded) > 64<<10 {
+	if err != nil || len(encoded) > maxToolResultBytes {
 		return nil, errors.New("MCP result exceeds limit")
 	}
 
