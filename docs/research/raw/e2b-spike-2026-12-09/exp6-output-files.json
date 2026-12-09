@@ -1,84 +1,84 @@
 {
-  "stdout100MiB_default": {
-    "wallMs": 32446,
-    "returnedStdoutBytes": 104857600,
-    "rssBeforeMB": 80,
-    "rssAfterMB": 303
-  },
-  "stdout100MiB_clientCap64KiB": {
-    "capReachedAtMs": 278,
-    "bytesObservedByClient": 31252480,
-    "totalWallMs": 11520,
-    "waitErr": "CommandExitError: signal: killed",
-    "producerProcessesLeft": "0",
-    "note": "bytes in flight past the cap are the stream chunk granularity"
-  },
-  "stderr20MiB_default": {
-    "wallMs": 7289,
-    "stderrBytes": 20971520
-  },
-  "fanout150ConcurrentCommands": {
-    "ok": 150,
-    "failed": 0,
-    "errs": [],
-    "wallMs": 761
-  },
-  "fanout300Processes": {
-    "wallMs": 60101,
-    "result": "",
-    "err": "TimeoutError: [deadline_exceeded] the operation timed out: This error is likely due to exceeding 'timeoutMs' — the total time a long running request (like command execution or directory watch) can be active. It can be modified by passing 'timeoutMs' when making the request. Use '0' to disable the timeout.",
-    "envdListedProcesses": 0
-  },
-  "fileTransferSDK": [
-    {
-      "mib": 1,
-      "uploadMs": 918,
-      "downloadMs": 519,
-      "checksumMatch": true,
-      "rssMB": 225
-    },
-    {
-      "mib": 10,
-      "uploadMs": 3006,
-      "downloadMs": 3555,
-      "checksumMatch": true,
-      "rssMB": 283
-    },
-    {
-      "mib": 100,
-      "uploadMs": 31796,
-      "downloadMs": 25675,
-      "checksumMatch": true,
-      "rssMB": 653
-    }
-  ],
-  "downloadUrlStreamedWithClientCap": {
-    "status": 200,
-    "contentLength": null,
-    "stoppedAfterBytes": 5242880,
-    "urlHostIsSandboxSubdomain": "49983-<id>.e2b.app"
-  },
-  "symlinkMetadata": {
-    "getInfoOnSymlink": {
-      "name": "link-to-passwd",
-      "type": "symlink",
-      "path": "/tmp/link-to-passwd",
-      "size": 11,
-      "mode": 420,
-      "permissions": "Lrwxrwxrwx",
-      "owner": "user",
-      "group": "user",
-      "modifiedTime": "2026-12-09T22:21:01.973Z",
-      "symlinkTarget": "/etc/passwd"
-    },
-    "readFollowsSymlink": "err SandboxError",
-    "listDir": [
-      {
-        "name": "rootlink",
-        "type": "symlink",
-        "symlinkTarget": "/"
-      }
-    ],
-    "dotdotTraversalWithinSandbox": "e2b.local"
-  }
+	"stdout100MiB_default": {
+		"wallMs": 32446,
+		"returnedStdoutBytes": 104857600,
+		"rssBeforeMB": 80,
+		"rssAfterMB": 303
+	},
+	"stdout100MiB_clientCap64KiB": {
+		"capReachedAtMs": 278,
+		"bytesObservedByClient": 31252480,
+		"totalWallMs": 11520,
+		"waitErr": "CommandExitError: signal: killed",
+		"producerProcessesLeft": "0",
+		"note": "bytes in flight past the cap are the stream chunk granularity"
+	},
+	"stderr20MiB_default": {
+		"wallMs": 7289,
+		"stderrBytes": 20971520
+	},
+	"fanout150ConcurrentCommands": {
+		"ok": 150,
+		"failed": 0,
+		"errs": [],
+		"wallMs": 761
+	},
+	"fanout300Processes": {
+		"wallMs": 60101,
+		"result": "",
+		"err": "TimeoutError: [deadline_exceeded] the operation timed out: This error is likely due to exceeding 'timeoutMs' — the total time a long running request (like command execution or directory watch) can be active. It can be modified by passing 'timeoutMs' when making the request. Use '0' to disable the timeout.",
+		"envdListedProcesses": 0
+	},
+	"fileTransferSDK": [
+		{
+			"mib": 1,
+			"uploadMs": 918,
+			"downloadMs": 519,
+			"checksumMatch": true,
+			"rssMB": 225
+		},
+		{
+			"mib": 10,
+			"uploadMs": 3006,
+			"downloadMs": 3555,
+			"checksumMatch": true,
+			"rssMB": 283
+		},
+		{
+			"mib": 100,
+			"uploadMs": 31796,
+			"downloadMs": 25675,
+			"checksumMatch": true,
+			"rssMB": 653
+		}
+	],
+	"downloadUrlStreamedWithClientCap": {
+		"status": 200,
+		"contentLength": null,
+		"stoppedAfterBytes": 5242880,
+		"urlHostIsSandboxSubdomain": "49983-<id>.e2b.app"
+	},
+	"symlinkMetadata": {
+		"getInfoOnSymlink": {
+			"name": "link-to-passwd",
+			"type": "symlink",
+			"path": "/tmp/link-to-passwd",
+			"size": 11,
+			"mode": 420,
+			"permissions": "Lrwxrwxrwx",
+			"owner": "user",
+			"group": "user",
+			"modifiedTime": "2026-12-09T22:21:01.973Z",
+			"symlinkTarget": "/etc/passwd"
+		},
+		"readFollowsSymlink": "err SandboxError",
+		"listDir": [
+			{
+				"name": "rootlink",
+				"type": "symlink",
+				"symlinkTarget": "/"
+			}
+		],
+		"dotdotTraversalWithinSandbox": "e2b.local"
+	}
 }

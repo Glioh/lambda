@@ -1,42 +1,34 @@
 {
-  "envdUnauth": {
-    "health": {
-      "status": 204,
-      "body": ""
-    },
-    "filesRead": {
-      "status": 401,
-      "body": "{\"code\":401,\"message\":\"missing signature query parameter\"}\n"
-    },
-    "processList": {
-      "status": 401,
-      "body": "{\"code\":401,\"message\":\"unauthorized access, please provide a valid access token "
-    },
-    "processListWithBasicOnly": {
-      "status": 401,
-      "body": "{\"code\":401,\"message\":\"unauthorized access, please provide a valid access token "
-    }
-  },
-  "dnsServersEmpty": {
-    "requested": {
-      "denyOut": [
-        "0.0.0.0/0"
-      ],
-      "allowOut": [
-        "httpbin.org"
-      ],
-      "dnsServers": []
-    },
-    "observedNetwork": {
-      "allowOut": [
-        "httpbin.org"
-      ],
-      "denyOut": [
-        "0.0.0.0/0"
-      ],
-      "dnsServers": [],
-      "allowPublicTraffic": true
-    },
-    "probe": "000\n---\ndns 8.8.8.8 TXT unique: TimeoutError\ndns 1.1.1.1 TXT unique: TimeoutError\nhttpbin_by_pinned_ip_sni 200"
-  }
+	"envdUnauth": {
+		"health": {
+			"status": 204,
+			"body": ""
+		},
+		"filesRead": {
+			"status": 401,
+			"body": "{\"code\":401,\"message\":\"missing signature query parameter\"}\n"
+		},
+		"processList": {
+			"status": 401,
+			"body": "{\"code\":401,\"message\":\"unauthorized access, please provide a valid access token "
+		},
+		"processListWithBasicOnly": {
+			"status": 401,
+			"body": "{\"code\":401,\"message\":\"unauthorized access, please provide a valid access token "
+		}
+	},
+	"dnsServersEmpty": {
+		"requested": {
+			"denyOut": ["0.0.0.0/0"],
+			"allowOut": ["httpbin.org"],
+			"dnsServers": []
+		},
+		"observedNetwork": {
+			"allowOut": ["httpbin.org"],
+			"denyOut": ["0.0.0.0/0"],
+			"dnsServers": [],
+			"allowPublicTraffic": true
+		},
+		"probe": "000\n---\ndns 8.8.8.8 TXT unique: TimeoutError\ndns 1.1.1.1 TXT unique: TimeoutError\nhttpbin_by_pinned_ip_sni 200"
+	}
 }

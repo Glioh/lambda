@@ -1,78 +1,78 @@
 {
-  "observedResources": {
-    "cfg": {
-      "cpuCount": 2,
-      "memoryMB": 512
-    },
-    "probe": "2\nMemTotal:         484392 kB\nMemAvailable:     426088 kB\n/dev/root      23135363072 1375531008 21467680768   7% /\nopen files                          (-n) 1024\nmax user processes                  (-u) 1870\n4194304\nswapdone\n"
-  },
-  "observed_killMs": 118,
-  "memhog": {
-    "wallMs": 777,
-    "result": {
-      "exit": 0,
-      "stdout": "allocated MiB 256\nallocated MiB 320\nallocated MiB 384\nexit=0\n",
-      "stderr": ""
-    },
-    "after": {
-      "ok": true,
-      "ms": 160
-    },
-    "api": {
-      "state": "running",
-      "apiMs": 95
-    },
-    "dmesgOOM": "5"
-  },
-  "memhog_killMs": 125,
-  "forkbomb": {
-    "wallMs": 66533,
-    "result": {
-      "exit": null,
-      "stdout": "",
-      "stderr": "",
-      "error": "TimeoutError: [deadline_exceeded] the operation timed out: This error is likely due to exceeding 'timeoutMs' — the total time a long running request (like command execution or directory watch) can be active. It can be modified by passing 'timeoutMs' when making the request. Use '0' to disable the timeout."
-    },
-    "afterResponsive": {
-      "ok": true,
-      "ms": 6508
-    },
-    "processesLeftAfter20s": "",
-    "api": {
-      "state": "running",
-      "apiMs": 189
-    }
-  },
-  "forkbomb_killMs": 243,
-  "cpuspin": {
-    "spinners": 4,
-    "vcpus": 2,
-    "responsiveDuringSpin": {
-      "ok": true,
-      "ms": 112
-    },
-    "loadavg": "0.32 0.07 0.02 5/93 1281",
-    "api": {
-      "state": "running",
-      "apiMs": 150
-    }
-  },
-  "cpuspin_killMs": 158,
-  "diskfill": {
-    "wallMs": 35680,
-    "result": {
-      "exit": 0,
-      "stdout": "dd: error writing '/tmp/fill': No space left on device\n/dev/root      23135363072 22843211776         0 100% /\n21467676672\n",
-      "stderr": ""
-    },
-    "afterResponsive": {
-      "ok": true,
-      "ms": 110
-    },
-    "api": {
-      "state": "running",
-      "apiMs": 161
-    }
-  },
-  "diskfill_killMs": 305
+	"observedResources": {
+		"cfg": {
+			"cpuCount": 2,
+			"memoryMB": 512
+		},
+		"probe": "2\nMemTotal:         484392 kB\nMemAvailable:     426088 kB\n/dev/root      23135363072 1375531008 21467680768   7% /\nopen files                          (-n) 1024\nmax user processes                  (-u) 1870\n4194304\nswapdone\n"
+	},
+	"observed_killMs": 118,
+	"memhog": {
+		"wallMs": 777,
+		"result": {
+			"exit": 0,
+			"stdout": "allocated MiB 256\nallocated MiB 320\nallocated MiB 384\nexit=0\n",
+			"stderr": ""
+		},
+		"after": {
+			"ok": true,
+			"ms": 160
+		},
+		"api": {
+			"state": "running",
+			"apiMs": 95
+		},
+		"dmesgOOM": "5"
+	},
+	"memhog_killMs": 125,
+	"forkbomb": {
+		"wallMs": 66533,
+		"result": {
+			"exit": null,
+			"stdout": "",
+			"stderr": "",
+			"error": "TimeoutError: [deadline_exceeded] the operation timed out: This error is likely due to exceeding 'timeoutMs' — the total time a long running request (like command execution or directory watch) can be active. It can be modified by passing 'timeoutMs' when making the request. Use '0' to disable the timeout."
+		},
+		"afterResponsive": {
+			"ok": true,
+			"ms": 6508
+		},
+		"processesLeftAfter20s": "",
+		"api": {
+			"state": "running",
+			"apiMs": 189
+		}
+	},
+	"forkbomb_killMs": 243,
+	"cpuspin": {
+		"spinners": 4,
+		"vcpus": 2,
+		"responsiveDuringSpin": {
+			"ok": true,
+			"ms": 112
+		},
+		"loadavg": "0.32 0.07 0.02 5/93 1281",
+		"api": {
+			"state": "running",
+			"apiMs": 150
+		}
+	},
+	"cpuspin_killMs": 158,
+	"diskfill": {
+		"wallMs": 35680,
+		"result": {
+			"exit": 0,
+			"stdout": "dd: error writing '/tmp/fill': No space left on device\n/dev/root      23135363072 22843211776         0 100% /\n21467676672\n",
+			"stderr": ""
+		},
+		"afterResponsive": {
+			"ok": true,
+			"ms": 110
+		},
+		"api": {
+			"state": "running",
+			"apiMs": 161
+		}
+	},
+	"diskfill_killMs": 305
 }

@@ -1,40 +1,40 @@
 {
-  "defaults": {
-    "opts": {},
-    "publicFetchPort8000_allInterfaces": 200,
-    "publicFetchPort8001_loopbackOnly": 200,
-    "withTrafficTokenPort8000": "n/a",
-    "hasTrafficAccessToken": false,
-    "network": null
-  },
-  "allowPublicTraffic-false": {
-    "opts": {
-      "network": {
-        "allowPublicTraffic": false
-      }
-    },
-    "publicFetchPort8000_allInterfaces": 403,
-    "publicFetchPort8001_loopbackOnly": 403,
-    "withTrafficTokenPort8000": "n/a",
-    "hasTrafficAccessToken": false,
-    "network": {
-      "allowPublicTraffic": false
-    }
-  },
-  "allowPublicTraffic-false+noLocalhostPorts": {
-    "opts": {
-      "network": {
-        "allowPublicTraffic": false,
-        "exposeLocalhostPorts": false
-      }
-    },
-    "publicFetchPort8000_allInterfaces": 403,
-    "publicFetchPort8001_loopbackOnly": 403,
-    "withTrafficTokenPort8000": "n/a",
-    "hasTrafficAccessToken": false,
-    "network": {
-      "allowPublicTraffic": false,
-      "exposeLocalhostPorts": false
-    }
-  }
+	"defaults": {
+		"opts": {},
+		"publicFetchPort8000_allInterfaces": 200,
+		"publicFetchPort8001_loopbackOnly": 200,
+		"withTrafficTokenPort8000": "n/a",
+		"hasTrafficAccessToken": false,
+		"network": null
+	},
+	"allowPublicTraffic-false": {
+		"opts": {
+			"network": {
+				"allowPublicTraffic": false
+			}
+		},
+		"publicFetchPort8000_allInterfaces": 403,
+		"publicFetchPort8001_loopbackOnly": 403,
+		"withTrafficTokenPort8000": "n/a",
+		"hasTrafficAccessToken": false,
+		"network": {
+			"allowPublicTraffic": false
+		}
+	},
+	"allowPublicTraffic-false+noLocalhostPorts": {
+		"opts": {
+			"network": {
+				"allowPublicTraffic": false,
+				"exposeLocalhostPorts": false
+			}
+		},
+		"publicFetchPort8000_allInterfaces": 403,
+		"publicFetchPort8001_loopbackOnly": 403,
+		"withTrafficTokenPort8000": "n/a",
+		"hasTrafficAccessToken": false,
+		"network": {
+			"allowPublicTraffic": false,
+			"exposeLocalhostPorts": false
+		}
+	}
 }

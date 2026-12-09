@@ -1,28 +1,28 @@
 {
-  "sdk": "e2b@2.67.1",
-  "preExisting": [],
-  "createMs": 433.14459999999997,
-  "firstExecMs": 224.72969999999987,
-  "stdout": "hi\n2\n               total        used        free      shared  buff/cache   available\nMem:             473          57         325           1         103         415\n/dev/root        22G  1.3G   20G   7% /\nuid=1000(user) gid=1000(user) groups=1000(user),27(sudo)\n6.1.190+\nPRETTY_NAME=\"Debian GNU/Linux 12 (bookworm)\"\nNAME=\"Debian GNU/Linux\"\n",
-  "info": {
-    "sandboxId": "i0hgpct3kyzo873m4y8ty",
-    "templateId": "rki5dems9wqfm4r03t7g",
-    "name": "base",
-    "metadata": {
-      "spike": "ah0.3"
-    },
-    "envdVersion": "0.12.1",
-    "startedAt": "2026-12-09T22:01:01.751Z",
-    "endAt": "2026-12-09T22:03:01.751Z",
-    "state": "running",
-    "cpuCount": 2,
-    "memoryMB": 512,
-    "lifecycle": {
-      "onTimeout": "kill",
-      "autoResume": false
-    },
-    "volumeMounts": []
-  },
-  "killMs": 117.69870000000014,
-  "runningAfterKill": false
+	"sdk": "e2b@2.67.1",
+	"preExisting": [],
+	"createMs": 433.14459999999997,
+	"firstExecMs": 224.72969999999987,
+	"stdout": "hi\n2\n               total        used        free      shared  buff/cache   available\nMem:             473          57         325           1         103         415\n/dev/root        22G  1.3G   20G   7% /\nuid=1000(user) gid=1000(user) groups=1000(user),27(sudo)\n6.1.190+\nPRETTY_NAME=\"Debian GNU/Linux 12 (bookworm)\"\nNAME=\"Debian GNU/Linux\"\n",
+	"info": {
+		"sandboxId": "i0hgpct3kyzo873m4y8ty",
+		"templateId": "rki5dems9wqfm4r03t7g",
+		"name": "base",
+		"metadata": {
+			"spike": "ah0.3"
+		},
+		"envdVersion": "0.12.1",
+		"startedAt": "2026-12-09T22:01:01.751Z",
+		"endAt": "2026-12-09T22:03:01.751Z",
+		"state": "running",
+		"cpuCount": 2,
+		"memoryMB": 512,
+		"lifecycle": {
+			"onTimeout": "kill",
+			"autoResume": false
+		},
+		"volumeMounts": []
+	},
+	"killMs": 117.69870000000014,
+	"runningAfterKill": false
 }

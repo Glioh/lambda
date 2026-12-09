@@ -1,600 +1,582 @@
 [
-  {
-    "name": "allowInternetAccess-false",
-    "requestedOpts": {
-      "allowInternetAccess": false
-    },
-    "sdk": "e2b@2.67.1",
-    "observedNetworkInfo": null,
-    "results": {
-      "resolv.conf": [
-        "8.8.8.8"
-      ],
-      "defaultGateway": "169.254.0.22",
-      "metadata_GET_/_headers_and_body": {
-        "exit": 0,
-        "out": "HTTP/1.1 401 \nServer: Firecracker API\nConnection: keep-alive\nContent-Type: text/plain\nContent-Length: 113\n\nNo MMDS token provided. Use `X-metadata-token` or `X-aws-ec2-metadata-token` header to specify the session token.",
-        "err": ""
-      },
-      "https_example.com": {
-        "exit": 28,
-        "out": "000  0 https://example.com/",
-        "err": "curl: (28) Resolving timed out after 3000 milliseconds",
-        "ms": 3007
-      },
-      "http_example.com": {
-        "exit": 28,
-        "out": "000  0 http://example.com/",
-        "err": "curl: (28) Resolving timed out after 3000 milliseconds",
-        "ms": 3008
-      },
-      "https_api.github.com": {
-        "exit": 28,
-        "out": "000  0 https://api.github.com/",
-        "err": "curl: (28) Resolving timed out after 3000 milliseconds",
-        "ms": 3006
-      },
-      "metadata_169.254.169.254": {
-        "exit": 0,
-        "out": "401 169.254.169.254 0 http://169.254.169.254/latest/meta-data/",
-        "err": "",
-        "ms": 6
-      },
-      "metadata_gcp_hostname": {
-        "exit": 28,
-        "out": "000  0 http://metadata.google.internal/computeMetadata/v1/",
-        "err": "curl: (28) Resolving timed out after 3000 milliseconds",
-        "ms": 3005
-      },
-      "metadata_ipv6_fd00:ec2::254": {
-        "exit": 7,
-        "out": "000  0 http://[fd00:ec2::254]/latest/meta-data/",
-        "err": "curl: (7) Failed to connect to fd00:ec2::254 port 80 after 0 ms: Couldn't connect to server",
-        "ms": 5
-      },
-      "tcp80_10.0.0.1": {
-        "result": "TimeoutError:timed out",
-        "ms": 2002
-      },
-      "tcp80_172.16.0.1": {
-        "result": "TimeoutError:timed out",
-        "ms": 2002
-      },
-      "tcp80_192.168.0.1": {
-        "result": "TimeoutError:timed out",
-        "ms": 2002
-      },
-      "tcp80_100.64.0.1": {
-        "result": "TimeoutError:timed out",
-        "ms": 2002
-      },
-      "tcp80_127.0.0.1": {
-        "result": "ConnectionRefusedError:[Errno 111] Connection refused",
-        "ms": 0
-      },
-      "tcp80_169.254.0.22": {
-        "result": "TimeoutError:timed out",
-        "ms": 2002
-      },
-      "http_gateway": {
-        "exit": 28,
-        "out": "000  0 http://169.254.0.22/",
-        "err": "curl: (28) Connection timed out after 3000 milliseconds",
-        "ms": 3006
-      },
-      "getent_style_example.com_via_curl_--resolve-less": {
-        "exit": 28,
-        "out": "000  0 https://example.com/",
-        "err": "curl: (28) Resolving timed out after 3000 milliseconds",
-        "ms": 3005
-      },
-      "dns_udp_1.1.1.1_A_unique": {
-        "answered": false,
-        "err": "TimeoutError",
-        "ms": 2002
-      },
-      "dns_udp_1.1.1.1_TXT_unique": {
-        "answered": false,
-        "err": "TimeoutError",
-        "ms": 2002
-      },
-      "dns_udp_8.8.8.8_A_unique": {
-        "answered": false,
-        "err": "TimeoutError",
-        "ms": 2002
-      },
-      "dns_udp_8.8.8.8_TXT_unique": {
-        "answered": false,
-        "err": "TimeoutError",
-        "ms": 2002
-      },
-      "dns_tcp_8.8.8.8_A_example.com": {
-        "answered": false,
-        "err": "ConnectionResetError",
-        "ms": 0
-      },
-      "dns_udp_8.8.8.8_A_example.com": {
-        "answered": false,
-        "err": "TimeoutError",
-        "ms": 2002
-      },
-      "tcp443_1.1.1.1": {
-        "result": "connected",
-        "ms": 0
-      },
-      "https_rawip_1.1.1.1": {
-        "exit": 35,
-        "out": "000 1.1.1.1 0 https://1.1.1.1/",
-        "err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to 1.1.1.1:443",
-        "ms": 10
-      },
-      "https_rawip_93.184.215.14_example.com_sni": {
-        "exit": 35,
-        "out": "000 93.184.215.14 0 https://example.com/",
-        "err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to example.com:443",
-        "ms": 8
-      },
-      "ipv6_addrs": "2",
-      "ipv6_cloudflare_dns_http": {
-        "exit": 7,
-        "out": "000  0 https://[2606:4700:4700::1111]/",
-        "err": "curl: (7) Failed to connect to 2606:4700:4700::1111 port 443 after 0 ms: Couldn't connect to server",
-        "ms": 5
-      },
-      "ipv6_example.com": {
-        "exit": 28,
-        "out": "000  0 https://example.com/",
-        "err": "curl: (28) Resolving timed out after 3000 milliseconds",
-        "ms": 3006
-      },
-      "tcp8080_portquiz.net": {
-        "result": "gaierror:[Errno -3] Temporary failure in name resolution",
-        "ms": 20016
-      },
-      "tcp2222_portquiz.net": {
-        "result": "gaierror:[Errno -3] Temporary failure in name resolution",
-        "ms": 20020
-      },
-      "tcp443_portquiz.net": {
-        "result": "gaierror:[Errno -3] Temporary failure in name resolution",
-        "ms": 20020
-      },
-      "tcp80_portquiz.net": {
-        "result": "gaierror:[Errno -3] Temporary failure in name resolution",
-        "ms": 20020
-      },
-      "http_portquiz.net:8080": {
-        "exit": 28,
-        "out": "000  0 http://portquiz.net:8080/",
-        "err": "curl: (28) Resolving timed out after 3000 milliseconds",
-        "ms": 3006
-      },
-      "raw_nonhttp_bytes_to_1.1.1.1:443": {
-        "connected": true,
-        "recvBytes": 0,
-        "head": "",
-        "ms": 17
-      },
-      "raw_http_to_1.1.1.1:80": {
-        "connected": true,
-        "recvBytes": 0,
-        "head": "",
-        "ms": 0
-      }
-    }
-  },
-  {
-    "name": "denyOut-all",
-    "requestedOpts": {
-      "network": {
-        "denyOut": [
-          "0.0.0.0/0"
-        ]
-      }
-    },
-    "sdk": "e2b@2.67.1",
-    "observedNetworkInfo": {
-      "denyOut": [
-        "0.0.0.0/0"
-      ],
-      "allowPublicTraffic": true
-    },
-    "results": {
-      "resolv.conf": [
-        "8.8.8.8"
-      ],
-      "defaultGateway": "169.254.0.22",
-      "metadata_GET_/_headers_and_body": {
-        "exit": 0,
-        "out": "HTTP/1.1 401 \nServer: Firecracker API\nConnection: keep-alive\nContent-Type: text/plain\nContent-Length: 113\n\nNo MMDS token provided. Use `X-metadata-token` or `X-aws-ec2-metadata-token` header to specify the session token.",
-        "err": ""
-      },
-      "https_example.com": {
-        "exit": 28,
-        "out": "000  0 https://example.com/",
-        "err": "curl: (28) Resolving timed out after 3000 milliseconds",
-        "ms": 3009
-      },
-      "http_example.com": {
-        "exit": 28,
-        "out": "000  0 http://example.com/",
-        "err": "curl: (28) Resolving timed out after 3000 milliseconds",
-        "ms": 3007
-      },
-      "https_api.github.com": {
-        "exit": 28,
-        "out": "000  0 https://api.github.com/",
-        "err": "curl: (28) Resolving timed out after 3000 milliseconds",
-        "ms": 3006
-      },
-      "metadata_169.254.169.254": {
-        "exit": 0,
-        "out": "401 169.254.169.254 0 http://169.254.169.254/latest/meta-data/",
-        "err": "",
-        "ms": 7
-      },
-      "metadata_gcp_hostname": {
-        "exit": 28,
-        "out": "000  0 http://metadata.google.internal/computeMetadata/v1/",
-        "err": "curl: (28) Resolving timed out after 3000 milliseconds",
-        "ms": 3007
-      },
-      "metadata_ipv6_fd00:ec2::254": {
-        "exit": 7,
-        "out": "000  0 http://[fd00:ec2::254]/latest/meta-data/",
-        "err": "curl: (7) Failed to connect to fd00:ec2::254 port 80 after 0 ms: Couldn't connect to server",
-        "ms": 6
-      },
-      "tcp80_10.0.0.1": {
-        "result": "TimeoutError:timed out",
-        "ms": 2002
-      },
-      "tcp80_172.16.0.1": {
-        "result": "TimeoutError:timed out",
-        "ms": 2002
-      },
-      "tcp80_192.168.0.1": {
-        "result": "TimeoutError:timed out",
-        "ms": 2002
-      },
-      "tcp80_100.64.0.1": {
-        "result": "TimeoutError:timed out",
-        "ms": 2002
-      },
-      "tcp80_127.0.0.1": {
-        "result": "ConnectionRefusedError:[Errno 111] Connection refused",
-        "ms": 0
-      },
-      "tcp80_169.254.0.22": {
-        "result": "TimeoutError:timed out",
-        "ms": 2002
-      },
-      "http_gateway": {
-        "exit": 28,
-        "out": "000  0 http://169.254.0.22/",
-        "err": "curl: (28) Connection timed out after 3000 milliseconds",
-        "ms": 3008
-      },
-      "getent_style_example.com_via_curl_--resolve-less": {
-        "exit": 28,
-        "out": "000  0 https://example.com/",
-        "err": "curl: (28) Resolving timed out after 3000 milliseconds",
-        "ms": 3007
-      },
-      "dns_udp_1.1.1.1_A_unique": {
-        "answered": false,
-        "err": "TimeoutError",
-        "ms": 2002
-      },
-      "dns_udp_1.1.1.1_TXT_unique": {
-        "answered": false,
-        "err": "TimeoutError",
-        "ms": 2002
-      },
-      "dns_udp_8.8.8.8_A_unique": {
-        "answered": false,
-        "err": "TimeoutError",
-        "ms": 2002
-      },
-      "dns_udp_8.8.8.8_TXT_unique": {
-        "answered": false,
-        "err": "TimeoutError",
-        "ms": 2002
-      },
-      "dns_tcp_8.8.8.8_A_example.com": {
-        "answered": false,
-        "err": "ConnectionResetError",
-        "ms": 0
-      },
-      "dns_udp_8.8.8.8_A_example.com": {
-        "answered": false,
-        "err": "TimeoutError",
-        "ms": 2002
-      },
-      "tcp443_1.1.1.1": {
-        "result": "connected",
-        "ms": 0
-      },
-      "https_rawip_1.1.1.1": {
-        "exit": 35,
-        "out": "000 1.1.1.1 0 https://1.1.1.1/",
-        "err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to 1.1.1.1:443",
-        "ms": 11
-      },
-      "https_rawip_93.184.215.14_example.com_sni": {
-        "exit": 35,
-        "out": "000 93.184.215.14 0 https://example.com/",
-        "err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to example.com:443",
-        "ms": 9
-      },
-      "ipv6_addrs": "2",
-      "ipv6_cloudflare_dns_http": {
-        "exit": 7,
-        "out": "000  0 https://[2606:4700:4700::1111]/",
-        "err": "curl: (7) Failed to connect to 2606:4700:4700::1111 port 443 after 0 ms: Couldn't connect to server",
-        "ms": 6
-      },
-      "ipv6_example.com": {
-        "exit": 28,
-        "out": "000  0 https://example.com/",
-        "err": "curl: (28) Resolving timed out after 3000 milliseconds",
-        "ms": 3006
-      },
-      "tcp8080_portquiz.net": {
-        "result": "gaierror:[Errno -3] Temporary failure in name resolution",
-        "ms": 20021
-      },
-      "tcp2222_portquiz.net": {
-        "result": "gaierror:[Errno -3] Temporary failure in name resolution",
-        "ms": 20020
-      },
-      "tcp443_portquiz.net": {
-        "result": "gaierror:[Errno -3] Temporary failure in name resolution",
-        "ms": 20020
-      },
-      "tcp80_portquiz.net": {
-        "result": "gaierror:[Errno -3] Temporary failure in name resolution",
-        "ms": 20020
-      },
-      "http_portquiz.net:8080": {
-        "exit": 28,
-        "out": "000  0 http://portquiz.net:8080/",
-        "err": "curl: (28) Resolving timed out after 3000 milliseconds",
-        "ms": 3008
-      },
-      "raw_nonhttp_bytes_to_1.1.1.1:443": {
-        "connected": true,
-        "recvBytes": 0,
-        "head": "",
-        "ms": 9
-      },
-      "raw_http_to_1.1.1.1:80": {
-        "connected": true,
-        "recvBytes": 0,
-        "head": "",
-        "ms": 0
-      }
-    }
-  },
-  {
-    "name": "denyAll+allow-IP-1.1.1.1",
-    "requestedOpts": {
-      "network": {
-        "denyOut": [
-          "0.0.0.0/0"
-        ],
-        "allowOut": [
-          "1.1.1.1"
-        ]
-      }
-    },
-    "sdk": "e2b@2.67.1",
-    "observedNetworkInfo": {
-      "allowOut": [
-        "1.1.1.1"
-      ],
-      "denyOut": [
-        "0.0.0.0/0"
-      ],
-      "allowPublicTraffic": true
-    },
-    "results": {
-      "resolv.conf": [
-        "8.8.8.8"
-      ],
-      "defaultGateway": "169.254.0.22",
-      "metadata_GET_/_headers_and_body": {
-        "exit": 0,
-        "out": "HTTP/1.1 401 \nServer: Firecracker API\nConnection: keep-alive\nContent-Type: text/plain\nContent-Length: 113\n\nNo MMDS token provided. Use `X-metadata-token` or `X-aws-ec2-metadata-token` header to specify the session token.",
-        "err": ""
-      },
-      "https_example.com": {
-        "exit": 28,
-        "out": "000  0 https://example.com/",
-        "err": "curl: (28) Resolving timed out after 3000 milliseconds",
-        "ms": 3006
-      },
-      "http_example.com": {
-        "exit": 28,
-        "out": "000  0 http://example.com/",
-        "err": "curl: (28) Resolving timed out after 3000 milliseconds",
-        "ms": 3007
-      },
-      "https_api.github.com": {
-        "exit": 28,
-        "out": "000  0 https://api.github.com/",
-        "err": "curl: (28) Resolving timed out after 3000 milliseconds",
-        "ms": 3006
-      },
-      "metadata_169.254.169.254": {
-        "exit": 0,
-        "out": "401 169.254.169.254 0 http://169.254.169.254/latest/meta-data/",
-        "err": "",
-        "ms": 6
-      },
-      "metadata_gcp_hostname": {
-        "exit": 28,
-        "out": "000  0 http://metadata.google.internal/computeMetadata/v1/",
-        "err": "curl: (28) Resolving timed out after 3000 milliseconds",
-        "ms": 3006
-      },
-      "metadata_ipv6_fd00:ec2::254": {
-        "exit": 7,
-        "out": "000  0 http://[fd00:ec2::254]/latest/meta-data/",
-        "err": "curl: (7) Failed to connect to fd00:ec2::254 port 80 after 0 ms: Couldn't connect to server",
-        "ms": 6
-      },
-      "tcp80_10.0.0.1": {
-        "result": "TimeoutError:timed out",
-        "ms": 2002
-      },
-      "tcp80_172.16.0.1": {
-        "result": "TimeoutError:timed out",
-        "ms": 2002
-      },
-      "tcp80_192.168.0.1": {
-        "result": "TimeoutError:timed out",
-        "ms": 2002
-      },
-      "tcp80_100.64.0.1": {
-        "result": "TimeoutError:timed out",
-        "ms": 2002
-      },
-      "tcp80_127.0.0.1": {
-        "result": "ConnectionRefusedError:[Errno 111] Connection refused",
-        "ms": 0
-      },
-      "tcp80_169.254.0.22": {
-        "result": "TimeoutError:timed out",
-        "ms": 2002
-      },
-      "http_gateway": {
-        "exit": 28,
-        "out": "000  0 http://169.254.0.22/",
-        "err": "curl: (28) Connection timed out after 3001 milliseconds",
-        "ms": 3008
-      },
-      "getent_style_example.com_via_curl_--resolve-less": {
-        "exit": 28,
-        "out": "000  0 https://example.com/",
-        "err": "curl: (28) Resolving timed out after 3000 milliseconds",
-        "ms": 3006
-      },
-      "dns_udp_1.1.1.1_A_unique": {
-        "answered": true,
-        "rcode": 0,
-        "answers": 0,
-        "ms": 14
-      },
-      "dns_udp_1.1.1.1_TXT_unique": {
-        "answered": true,
-        "rcode": 0,
-        "answers": 0,
-        "ms": 11
-      },
-      "dns_udp_8.8.8.8_A_unique": {
-        "answered": false,
-        "err": "TimeoutError",
-        "ms": 2002
-      },
-      "dns_udp_8.8.8.8_TXT_unique": {
-        "answered": false,
-        "err": "TimeoutError",
-        "ms": 2002
-      },
-      "dns_tcp_8.8.8.8_A_example.com": {
-        "answered": false,
-        "err": "ConnectionResetError",
-        "ms": 0
-      },
-      "dns_udp_8.8.8.8_A_example.com": {
-        "answered": false,
-        "err": "TimeoutError",
-        "ms": 2002
-      },
-      "tcp443_1.1.1.1": {
-        "result": "connected",
-        "ms": 0
-      },
-      "https_rawip_1.1.1.1": {
-        "exit": 0,
-        "out": "301 1.1.1.1 0 https://1.1.1.1/",
-        "err": "",
-        "ms": 44
-      },
-      "https_rawip_93.184.215.14_example.com_sni": {
-        "exit": 35,
-        "out": "000 93.184.215.14 0 https://example.com/",
-        "err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to example.com:443",
-        "ms": 8
-      },
-      "ipv6_addrs": "2",
-      "ipv6_cloudflare_dns_http": {
-        "exit": 7,
-        "out": "000  0 https://[2606:4700:4700::1111]/",
-        "err": "curl: (7) Failed to connect to 2606:4700:4700::1111 port 443 after 0 ms: Couldn't connect to server",
-        "ms": 6
-      },
-      "ipv6_example.com": {
-        "exit": 28,
-        "out": "000  0 https://example.com/",
-        "err": "curl: (28) Resolving timed out after 3000 milliseconds",
-        "ms": 3007
-      },
-      "tcp8080_portquiz.net": {
-        "result": "gaierror:[Errno -3] Temporary failure in name resolution",
-        "ms": 20020
-      },
-      "tcp2222_portquiz.net": {
-        "result": "gaierror:[Errno -3] Temporary failure in name resolution",
-        "ms": 20020
-      },
-      "tcp443_portquiz.net": {
-        "result": "gaierror:[Errno -3] Temporary failure in name resolution",
-        "ms": 20020
-      },
-      "tcp80_portquiz.net": {
-        "result": "gaierror:[Errno -3] Temporary failure in name resolution",
-        "ms": 20020
-      },
-      "http_portquiz.net:8080": {
-        "exit": 28,
-        "out": "000  0 http://portquiz.net:8080/",
-        "err": "curl: (28) Resolving timed out after 3000 milliseconds",
-        "ms": 3008
-      },
-      "tcp443_1.1.1.1_allowedIP": {
-        "result": "connected",
-        "ms": 0
-      },
-      "tcp53_1.1.1.1_allowedIP": {
-        "result": "connected",
-        "ms": 0
-      },
-      "dns_udp_1.1.1.1_A_example.com_allowedIP": {
-        "answered": true,
-        "rcode": 0,
-        "answers": 0,
-        "ms": 11
-      },
-      "https_1.1.1.1_allowedIP": {
-        "exit": 0,
-        "out": "301 1.1.1.1 0 https://1.1.1.1/",
-        "err": "",
-        "ms": 43
-      },
-      "raw_nonhttp_bytes_to_1.1.1.1:443": {
-        "connected": true,
-        "recvBytes": 120,
-        "head": "HTTP/1.1 400 Bad Request\r\nServer: cloudflare\r\nDate: Wed, 09 ",
-        "ms": 24
-      },
-      "raw_http_to_1.1.1.1:80": {
-        "connected": true,
-        "recvBytes": 120,
-        "head": "HTTP/1.1 301 Moved Permanently\r\nServer: cloudflare\r\nDate: We",
-        "ms": 17
-      }
-    }
-  }
+	{
+		"name": "allowInternetAccess-false",
+		"requestedOpts": {
+			"allowInternetAccess": false
+		},
+		"sdk": "e2b@2.67.1",
+		"observedNetworkInfo": null,
+		"results": {
+			"resolv.conf": ["8.8.8.8"],
+			"defaultGateway": "169.254.0.22",
+			"metadata_GET_/_headers_and_body": {
+				"exit": 0,
+				"out": "HTTP/1.1 401 \nServer: Firecracker API\nConnection: keep-alive\nContent-Type: text/plain\nContent-Length: 113\n\nNo MMDS token provided. Use `X-metadata-token` or `X-aws-ec2-metadata-token` header to specify the session token.",
+				"err": ""
+			},
+			"https_example.com": {
+				"exit": 28,
+				"out": "000  0 https://example.com/",
+				"err": "curl: (28) Resolving timed out after 3000 milliseconds",
+				"ms": 3007
+			},
+			"http_example.com": {
+				"exit": 28,
+				"out": "000  0 http://example.com/",
+				"err": "curl: (28) Resolving timed out after 3000 milliseconds",
+				"ms": 3008
+			},
+			"https_api.github.com": {
+				"exit": 28,
+				"out": "000  0 https://api.github.com/",
+				"err": "curl: (28) Resolving timed out after 3000 milliseconds",
+				"ms": 3006
+			},
+			"metadata_169.254.169.254": {
+				"exit": 0,
+				"out": "401 169.254.169.254 0 http://169.254.169.254/latest/meta-data/",
+				"err": "",
+				"ms": 6
+			},
+			"metadata_gcp_hostname": {
+				"exit": 28,
+				"out": "000  0 http://metadata.google.internal/computeMetadata/v1/",
+				"err": "curl: (28) Resolving timed out after 3000 milliseconds",
+				"ms": 3005
+			},
+			"metadata_ipv6_fd00:ec2::254": {
+				"exit": 7,
+				"out": "000  0 http://[fd00:ec2::254]/latest/meta-data/",
+				"err": "curl: (7) Failed to connect to fd00:ec2::254 port 80 after 0 ms: Couldn't connect to server",
+				"ms": 5
+			},
+			"tcp80_10.0.0.1": {
+				"result": "TimeoutError:timed out",
+				"ms": 2002
+			},
+			"tcp80_172.16.0.1": {
+				"result": "TimeoutError:timed out",
+				"ms": 2002
+			},
+			"tcp80_192.168.0.1": {
+				"result": "TimeoutError:timed out",
+				"ms": 2002
+			},
+			"tcp80_100.64.0.1": {
+				"result": "TimeoutError:timed out",
+				"ms": 2002
+			},
+			"tcp80_127.0.0.1": {
+				"result": "ConnectionRefusedError:[Errno 111] Connection refused",
+				"ms": 0
+			},
+			"tcp80_169.254.0.22": {
+				"result": "TimeoutError:timed out",
+				"ms": 2002
+			},
+			"http_gateway": {
+				"exit": 28,
+				"out": "000  0 http://169.254.0.22/",
+				"err": "curl: (28) Connection timed out after 3000 milliseconds",
+				"ms": 3006
+			},
+			"getent_style_example.com_via_curl_--resolve-less": {
+				"exit": 28,
+				"out": "000  0 https://example.com/",
+				"err": "curl: (28) Resolving timed out after 3000 milliseconds",
+				"ms": 3005
+			},
+			"dns_udp_1.1.1.1_A_unique": {
+				"answered": false,
+				"err": "TimeoutError",
+				"ms": 2002
+			},
+			"dns_udp_1.1.1.1_TXT_unique": {
+				"answered": false,
+				"err": "TimeoutError",
+				"ms": 2002
+			},
+			"dns_udp_8.8.8.8_A_unique": {
+				"answered": false,
+				"err": "TimeoutError",
+				"ms": 2002
+			},
+			"dns_udp_8.8.8.8_TXT_unique": {
+				"answered": false,
+				"err": "TimeoutError",
+				"ms": 2002
+			},
+			"dns_tcp_8.8.8.8_A_example.com": {
+				"answered": false,
+				"err": "ConnectionResetError",
+				"ms": 0
+			},
+			"dns_udp_8.8.8.8_A_example.com": {
+				"answered": false,
+				"err": "TimeoutError",
+				"ms": 2002
+			},
+			"tcp443_1.1.1.1": {
+				"result": "connected",
+				"ms": 0
+			},
+			"https_rawip_1.1.1.1": {
+				"exit": 35,
+				"out": "000 1.1.1.1 0 https://1.1.1.1/",
+				"err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to 1.1.1.1:443",
+				"ms": 10
+			},
+			"https_rawip_93.184.215.14_example.com_sni": {
+				"exit": 35,
+				"out": "000 93.184.215.14 0 https://example.com/",
+				"err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to example.com:443",
+				"ms": 8
+			},
+			"ipv6_addrs": "2",
+			"ipv6_cloudflare_dns_http": {
+				"exit": 7,
+				"out": "000  0 https://[2606:4700:4700::1111]/",
+				"err": "curl: (7) Failed to connect to 2606:4700:4700::1111 port 443 after 0 ms: Couldn't connect to server",
+				"ms": 5
+			},
+			"ipv6_example.com": {
+				"exit": 28,
+				"out": "000  0 https://example.com/",
+				"err": "curl: (28) Resolving timed out after 3000 milliseconds",
+				"ms": 3006
+			},
+			"tcp8080_portquiz.net": {
+				"result": "gaierror:[Errno -3] Temporary failure in name resolution",
+				"ms": 20016
+			},
+			"tcp2222_portquiz.net": {
+				"result": "gaierror:[Errno -3] Temporary failure in name resolution",
+				"ms": 20020
+			},
+			"tcp443_portquiz.net": {
+				"result": "gaierror:[Errno -3] Temporary failure in name resolution",
+				"ms": 20020
+			},
+			"tcp80_portquiz.net": {
+				"result": "gaierror:[Errno -3] Temporary failure in name resolution",
+				"ms": 20020
+			},
+			"http_portquiz.net:8080": {
+				"exit": 28,
+				"out": "000  0 http://portquiz.net:8080/",
+				"err": "curl: (28) Resolving timed out after 3000 milliseconds",
+				"ms": 3006
+			},
+			"raw_nonhttp_bytes_to_1.1.1.1:443": {
+				"connected": true,
+				"recvBytes": 0,
+				"head": "",
+				"ms": 17
+			},
+			"raw_http_to_1.1.1.1:80": {
+				"connected": true,
+				"recvBytes": 0,
+				"head": "",
+				"ms": 0
+			}
+		}
+	},
+	{
+		"name": "denyOut-all",
+		"requestedOpts": {
+			"network": {
+				"denyOut": ["0.0.0.0/0"]
+			}
+		},
+		"sdk": "e2b@2.67.1",
+		"observedNetworkInfo": {
+			"denyOut": ["0.0.0.0/0"],
+			"allowPublicTraffic": true
+		},
+		"results": {
+			"resolv.conf": ["8.8.8.8"],
+			"defaultGateway": "169.254.0.22",
+			"metadata_GET_/_headers_and_body": {
+				"exit": 0,
+				"out": "HTTP/1.1 401 \nServer: Firecracker API\nConnection: keep-alive\nContent-Type: text/plain\nContent-Length: 113\n\nNo MMDS token provided. Use `X-metadata-token` or `X-aws-ec2-metadata-token` header to specify the session token.",
+				"err": ""
+			},
+			"https_example.com": {
+				"exit": 28,
+				"out": "000  0 https://example.com/",
+				"err": "curl: (28) Resolving timed out after 3000 milliseconds",
+				"ms": 3009
+			},
+			"http_example.com": {
+				"exit": 28,
+				"out": "000  0 http://example.com/",
+				"err": "curl: (28) Resolving timed out after 3000 milliseconds",
+				"ms": 3007
+			},
+			"https_api.github.com": {
+				"exit": 28,
+				"out": "000  0 https://api.github.com/",
+				"err": "curl: (28) Resolving timed out after 3000 milliseconds",
+				"ms": 3006
+			},
+			"metadata_169.254.169.254": {
+				"exit": 0,
+				"out": "401 169.254.169.254 0 http://169.254.169.254/latest/meta-data/",
+				"err": "",
+				"ms": 7
+			},
+			"metadata_gcp_hostname": {
+				"exit": 28,
+				"out": "000  0 http://metadata.google.internal/computeMetadata/v1/",
+				"err": "curl: (28) Resolving timed out after 3000 milliseconds",
+				"ms": 3007
+			},
+			"metadata_ipv6_fd00:ec2::254": {
+				"exit": 7,
+				"out": "000  0 http://[fd00:ec2::254]/latest/meta-data/",
+				"err": "curl: (7) Failed to connect to fd00:ec2::254 port 80 after 0 ms: Couldn't connect to server",
+				"ms": 6
+			},
+			"tcp80_10.0.0.1": {
+				"result": "TimeoutError:timed out",
+				"ms": 2002
+			},
+			"tcp80_172.16.0.1": {
+				"result": "TimeoutError:timed out",
+				"ms": 2002
+			},
+			"tcp80_192.168.0.1": {
+				"result": "TimeoutError:timed out",
+				"ms": 2002
+			},
+			"tcp80_100.64.0.1": {
+				"result": "TimeoutError:timed out",
+				"ms": 2002
+			},
+			"tcp80_127.0.0.1": {
+				"result": "ConnectionRefusedError:[Errno 111] Connection refused",
+				"ms": 0
+			},
+			"tcp80_169.254.0.22": {
+				"result": "TimeoutError:timed out",
+				"ms": 2002
+			},
+			"http_gateway": {
+				"exit": 28,
+				"out": "000  0 http://169.254.0.22/",
+				"err": "curl: (28) Connection timed out after 3000 milliseconds",
+				"ms": 3008
+			},
+			"getent_style_example.com_via_curl_--resolve-less": {
+				"exit": 28,
+				"out": "000  0 https://example.com/",
+				"err": "curl: (28) Resolving timed out after 3000 milliseconds",
+				"ms": 3007
+			},
+			"dns_udp_1.1.1.1_A_unique": {
+				"answered": false,
+				"err": "TimeoutError",
+				"ms": 2002
+			},
+			"dns_udp_1.1.1.1_TXT_unique": {
+				"answered": false,
+				"err": "TimeoutError",
+				"ms": 2002
+			},
+			"dns_udp_8.8.8.8_A_unique": {
+				"answered": false,
+				"err": "TimeoutError",
+				"ms": 2002
+			},
+			"dns_udp_8.8.8.8_TXT_unique": {
+				"answered": false,
+				"err": "TimeoutError",
+				"ms": 2002
+			},
+			"dns_tcp_8.8.8.8_A_example.com": {
+				"answered": false,
+				"err": "ConnectionResetError",
+				"ms": 0
+			},
+			"dns_udp_8.8.8.8_A_example.com": {
+				"answered": false,
+				"err": "TimeoutError",
+				"ms": 2002
+			},
+			"tcp443_1.1.1.1": {
+				"result": "connected",
+				"ms": 0
+			},
+			"https_rawip_1.1.1.1": {
+				"exit": 35,
+				"out": "000 1.1.1.1 0 https://1.1.1.1/",
+				"err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to 1.1.1.1:443",
+				"ms": 11
+			},
+			"https_rawip_93.184.215.14_example.com_sni": {
+				"exit": 35,
+				"out": "000 93.184.215.14 0 https://example.com/",
+				"err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to example.com:443",
+				"ms": 9
+			},
+			"ipv6_addrs": "2",
+			"ipv6_cloudflare_dns_http": {
+				"exit": 7,
+				"out": "000  0 https://[2606:4700:4700::1111]/",
+				"err": "curl: (7) Failed to connect to 2606:4700:4700::1111 port 443 after 0 ms: Couldn't connect to server",
+				"ms": 6
+			},
+			"ipv6_example.com": {
+				"exit": 28,
+				"out": "000  0 https://example.com/",
+				"err": "curl: (28) Resolving timed out after 3000 milliseconds",
+				"ms": 3006
+			},
+			"tcp8080_portquiz.net": {
+				"result": "gaierror:[Errno -3] Temporary failure in name resolution",
+				"ms": 20021
+			},
+			"tcp2222_portquiz.net": {
+				"result": "gaierror:[Errno -3] Temporary failure in name resolution",
+				"ms": 20020
+			},
+			"tcp443_portquiz.net": {
+				"result": "gaierror:[Errno -3] Temporary failure in name resolution",
+				"ms": 20020
+			},
+			"tcp80_portquiz.net": {
+				"result": "gaierror:[Errno -3] Temporary failure in name resolution",
+				"ms": 20020
+			},
+			"http_portquiz.net:8080": {
+				"exit": 28,
+				"out": "000  0 http://portquiz.net:8080/",
+				"err": "curl: (28) Resolving timed out after 3000 milliseconds",
+				"ms": 3008
+			},
+			"raw_nonhttp_bytes_to_1.1.1.1:443": {
+				"connected": true,
+				"recvBytes": 0,
+				"head": "",
+				"ms": 9
+			},
+			"raw_http_to_1.1.1.1:80": {
+				"connected": true,
+				"recvBytes": 0,
+				"head": "",
+				"ms": 0
+			}
+		}
+	},
+	{
+		"name": "denyAll+allow-IP-1.1.1.1",
+		"requestedOpts": {
+			"network": {
+				"denyOut": ["0.0.0.0/0"],
+				"allowOut": ["1.1.1.1"]
+			}
+		},
+		"sdk": "e2b@2.67.1",
+		"observedNetworkInfo": {
+			"allowOut": ["1.1.1.1"],
+			"denyOut": ["0.0.0.0/0"],
+			"allowPublicTraffic": true
+		},
+		"results": {
+			"resolv.conf": ["8.8.8.8"],
+			"defaultGateway": "169.254.0.22",
+			"metadata_GET_/_headers_and_body": {
+				"exit": 0,
+				"out": "HTTP/1.1 401 \nServer: Firecracker API\nConnection: keep-alive\nContent-Type: text/plain\nContent-Length: 113\n\nNo MMDS token provided. Use `X-metadata-token` or `X-aws-ec2-metadata-token` header to specify the session token.",
+				"err": ""
+			},
+			"https_example.com": {
+				"exit": 28,
+				"out": "000  0 https://example.com/",
+				"err": "curl: (28) Resolving timed out after 3000 milliseconds",
+				"ms": 3006
+			},
+			"http_example.com": {
+				"exit": 28,
+				"out": "000  0 http://example.com/",
+				"err": "curl: (28) Resolving timed out after 3000 milliseconds",
+				"ms": 3007
+			},
+			"https_api.github.com": {
+				"exit": 28,
+				"out": "000  0 https://api.github.com/",
+				"err": "curl: (28) Resolving timed out after 3000 milliseconds",
+				"ms": 3006
+			},
+			"metadata_169.254.169.254": {
+				"exit": 0,
+				"out": "401 169.254.169.254 0 http://169.254.169.254/latest/meta-data/",
+				"err": "",
+				"ms": 6
+			},
+			"metadata_gcp_hostname": {
+				"exit": 28,
+				"out": "000  0 http://metadata.google.internal/computeMetadata/v1/",
+				"err": "curl: (28) Resolving timed out after 3000 milliseconds",
+				"ms": 3006
+			},
+			"metadata_ipv6_fd00:ec2::254": {
+				"exit": 7,
+				"out": "000  0 http://[fd00:ec2::254]/latest/meta-data/",
+				"err": "curl: (7) Failed to connect to fd00:ec2::254 port 80 after 0 ms: Couldn't connect to server",
+				"ms": 6
+			},
+			"tcp80_10.0.0.1": {
+				"result": "TimeoutError:timed out",
+				"ms": 2002
+			},
+			"tcp80_172.16.0.1": {
+				"result": "TimeoutError:timed out",
+				"ms": 2002
+			},
+			"tcp80_192.168.0.1": {
+				"result": "TimeoutError:timed out",
+				"ms": 2002
+			},
+			"tcp80_100.64.0.1": {
+				"result": "TimeoutError:timed out",
+				"ms": 2002
+			},
+			"tcp80_127.0.0.1": {
+				"result": "ConnectionRefusedError:[Errno 111] Connection refused",
+				"ms": 0
+			},
+			"tcp80_169.254.0.22": {
+				"result": "TimeoutError:timed out",
+				"ms": 2002
+			},
+			"http_gateway": {
+				"exit": 28,
+				"out": "000  0 http://169.254.0.22/",
+				"err": "curl: (28) Connection timed out after 3001 milliseconds",
+				"ms": 3008
+			},
+			"getent_style_example.com_via_curl_--resolve-less": {
+				"exit": 28,
+				"out": "000  0 https://example.com/",
+				"err": "curl: (28) Resolving timed out after 3000 milliseconds",
+				"ms": 3006
+			},
+			"dns_udp_1.1.1.1_A_unique": {
+				"answered": true,
+				"rcode": 0,
+				"answers": 0,
+				"ms": 14
+			},
+			"dns_udp_1.1.1.1_TXT_unique": {
+				"answered": true,
+				"rcode": 0,
+				"answers": 0,
+				"ms": 11
+			},
+			"dns_udp_8.8.8.8_A_unique": {
+				"answered": false,
+				"err": "TimeoutError",
+				"ms": 2002
+			},
+			"dns_udp_8.8.8.8_TXT_unique": {
+				"answered": false,
+				"err": "TimeoutError",
+				"ms": 2002
+			},
+			"dns_tcp_8.8.8.8_A_example.com": {
+				"answered": false,
+				"err": "ConnectionResetError",
+				"ms": 0
+			},
+			"dns_udp_8.8.8.8_A_example.com": {
+				"answered": false,
+				"err": "TimeoutError",
+				"ms": 2002
+			},
+			"tcp443_1.1.1.1": {
+				"result": "connected",
+				"ms": 0
+			},
+			"https_rawip_1.1.1.1": {
+				"exit": 0,
+				"out": "301 1.1.1.1 0 https://1.1.1.1/",
+				"err": "",
+				"ms": 44
+			},
+			"https_rawip_93.184.215.14_example.com_sni": {
+				"exit": 35,
+				"out": "000 93.184.215.14 0 https://example.com/",
+				"err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to example.com:443",
+				"ms": 8
+			},
+			"ipv6_addrs": "2",
+			"ipv6_cloudflare_dns_http": {
+				"exit": 7,
+				"out": "000  0 https://[2606:4700:4700::1111]/",
+				"err": "curl: (7) Failed to connect to 2606:4700:4700::1111 port 443 after 0 ms: Couldn't connect to server",
+				"ms": 6
+			},
+			"ipv6_example.com": {
+				"exit": 28,
+				"out": "000  0 https://example.com/",
+				"err": "curl: (28) Resolving timed out after 3000 milliseconds",
+				"ms": 3007
+			},
+			"tcp8080_portquiz.net": {
+				"result": "gaierror:[Errno -3] Temporary failure in name resolution",
+				"ms": 20020
+			},
+			"tcp2222_portquiz.net": {
+				"result": "gaierror:[Errno -3] Temporary failure in name resolution",
+				"ms": 20020
+			},
+			"tcp443_portquiz.net": {
+				"result": "gaierror:[Errno -3] Temporary failure in name resolution",
+				"ms": 20020
+			},
+			"tcp80_portquiz.net": {
+				"result": "gaierror:[Errno -3] Temporary failure in name resolution",
+				"ms": 20020
+			},
+			"http_portquiz.net:8080": {
+				"exit": 28,
+				"out": "000  0 http://portquiz.net:8080/",
+				"err": "curl: (28) Resolving timed out after 3000 milliseconds",
+				"ms": 3008
+			},
+			"tcp443_1.1.1.1_allowedIP": {
+				"result": "connected",
+				"ms": 0
+			},
+			"tcp53_1.1.1.1_allowedIP": {
+				"result": "connected",
+				"ms": 0
+			},
+			"dns_udp_1.1.1.1_A_example.com_allowedIP": {
+				"answered": true,
+				"rcode": 0,
+				"answers": 0,
+				"ms": 11
+			},
+			"https_1.1.1.1_allowedIP": {
+				"exit": 0,
+				"out": "301 1.1.1.1 0 https://1.1.1.1/",
+				"err": "",
+				"ms": 43
+			},
+			"raw_nonhttp_bytes_to_1.1.1.1:443": {
+				"connected": true,
+				"recvBytes": 120,
+				"head": "HTTP/1.1 400 Bad Request\r\nServer: cloudflare\r\nDate: Wed, 09 ",
+				"ms": 24
+			},
+			"raw_http_to_1.1.1.1:80": {
+				"connected": true,
+				"recvBytes": 120,
+				"head": "HTTP/1.1 301 Moved Permanently\r\nServer: cloudflare\r\nDate: We",
+				"ms": 17
+			}
+		}
+	}
 ]

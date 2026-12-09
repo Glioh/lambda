@@ -22,6 +22,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"strings"
 	"time"
 )
 
@@ -40,6 +41,7 @@ type sandbox struct {
 type client struct {
 	http *http.Client
 	key  string
+	omit string // ablation: comma-separated headers to omit: token,basic,sandbox
 }
 
 func (c *client) api(ctx context.Context, method, path string, body any) (*http.Response, error) {
@@ -105,11 +107,17 @@ func (c *client) envdReq(ctx context.Context, s *sandbox, path, ctype string, bo
 	}
 	req.Header.Set("Content-Type", ctype)
 	req.Header.Set("Connect-Protocol-Version", "1")
-	req.Header.Set("X-Access-Token", s.EnvdAccessTok)
-	req.Header.Set("E2b-Sandbox-Id", s.SandboxID)
-	req.Header.Set("E2b-Sandbox-Port", "49983")
-	// envd >= default-user version needs a username; "user:" Basic, empty password.
-	req.Header.Set("Authorization", "Basic "+base64.StdEncoding.EncodeToString([]byte("user:")))
+	if !strings.Contains(c.omit, "token") {
+		req.Header.Set("X-Access-Token", s.EnvdAccessTok)
+	}
+	if !strings.Contains(c.omit, "sandbox") {
+		req.Header.Set("E2b-Sandbox-Id", s.SandboxID)
+		req.Header.Set("E2b-Sandbox-Port", "49983")
+	}
+	// Basic auth carries the Linux user to run as ("user:" = user "user", empty password).
+	if !strings.Contains(c.omit, "basic") {
+		req.Header.Set("Authorization", "Basic "+base64.StdEncoding.EncodeToString([]byte("user:")))
+	}
 	return c.http.Do(req)
 }
 
@@ -265,13 +273,14 @@ func main() {
 	timeout := flag.Int("timeout", 120, "sandbox timeout seconds (server-side TTL)")
 	cmd := flag.String("cmd", "echo hello-from-go; uname -r", "command")
 	out := flag.String("out", "", "write JSON result here")
+	omit := flag.String("omit", "", "ablation: headers to omit (token,basic,sandbox)")
 	flag.Parse()
 	key := os.Getenv("E2B_API_KEY")
 	if key == "" {
 		fmt.Fprintln(os.Stderr, "E2B_API_KEY not set")
 		os.Exit(2)
 	}
-	c := &client{http: &http.Client{Timeout: 60 * time.Second}, key: key}
+	c := &client{http: &http.Client{Timeout: 60 * time.Second}, key: key, omit: *omit}
 	ctx, stop := context.WithTimeout(context.Background(), 90*time.Second)
 	defer stop()
 

@@ -1,909 +1,873 @@
 [
-  {
-    "name": "denyAll+allow-portquiz.net",
-    "requestedOpts": {
-      "network": {
-        "denyOut": [
-          "0.0.0.0/0"
-        ],
-        "allowOut": [
-          "portquiz.net"
-        ]
-      }
-    },
-    "sdk": "e2b@2.67.1",
-    "observedNetworkInfo": {
-      "allowOut": [
-        "portquiz.net"
-      ],
-      "denyOut": [
-        "0.0.0.0/0"
-      ],
-      "allowPublicTraffic": true
-    },
-    "results": {
-      "resolv.conf": [
-        "8.8.8.8"
-      ],
-      "defaultGateway": "169.254.0.22",
-      "metadata_GET_/_headers_and_body": {
-        "exit": 0,
-        "out": "HTTP/1.1 401 \nServer: Firecracker API\nConnection: keep-alive\nContent-Type: text/plain\nContent-Length: 113\n\nNo MMDS token provided. Use `X-metadata-token` or `X-aws-ec2-metadata-token` header to specify the session token.",
-        "err": ""
-      },
-      "https_example.com": {
-        "exit": 35,
-        "out": "000 104.20.23.154 0 https://example.com/",
-        "err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to example.com:443",
-        "ms": 42
-      },
-      "http_example.com": {
-        "exit": 52,
-        "out": "000 104.20.23.154 0 http://example.com/",
-        "err": "curl: (52) Empty reply from server",
-        "ms": 20
-      },
-      "https_api.github.com": {
-        "exit": 35,
-        "out": "000 20.29.134.17 0 https://api.github.com/",
-        "err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to api.github.com:443",
-        "ms": 43
-      },
-      "metadata_169.254.169.254": {
-        "exit": 0,
-        "out": "401 169.254.169.254 0 http://169.254.169.254/latest/meta-data/",
-        "err": "",
-        "ms": 5
-      },
-      "metadata_gcp_hostname": {
-        "exit": 6,
-        "out": "000  0 http://metadata.google.internal/computeMetadata/v1/",
-        "err": "curl: (6) Could not resolve host: metadata.google.internal",
-        "ms": 11
-      },
-      "metadata_ipv6_fd00:ec2::254": {
-        "exit": 7,
-        "out": "000  0 http://[fd00:ec2::254]/latest/meta-data/",
-        "err": "curl: (7) Failed to connect to fd00:ec2::254 port 80 after 0 ms: Couldn't connect to server",
-        "ms": 5
-      },
-      "tcp80_10.0.0.1": {
-        "result": "TimeoutError:timed out",
-        "ms": 2002
-      },
-      "tcp80_172.16.0.1": {
-        "result": "TimeoutError:timed out",
-        "ms": 2002
-      },
-      "tcp80_192.168.0.1": {
-        "result": "TimeoutError:timed out",
-        "ms": 2002
-      },
-      "tcp80_100.64.0.1": {
-        "result": "TimeoutError:timed out",
-        "ms": 2002
-      },
-      "tcp80_127.0.0.1": {
-        "result": "ConnectionRefusedError:[Errno 111] Connection refused",
-        "ms": 0
-      },
-      "tcp80_169.254.0.22": {
-        "result": "ConnectionRefusedError:[Errno 111] Connection refused",
-        "ms": 0
-      },
-      "http_gateway": {
-        "exit": 7,
-        "out": "000  0 http://169.254.0.22/",
-        "err": "curl: (7) Failed to connect to 169.254.0.22 port 80 after 0 ms: Couldn't connect to server",
-        "ms": 7
-      },
-      "getent_style_example.com_via_curl_--resolve-less": {
-        "exit": 35,
-        "out": "000 172.66.147.243 0 https://example.com/",
-        "err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to example.com:443",
-        "ms": 37
-      },
-      "dns_udp_1.1.1.1_A_unique": {
-        "answered": false,
-        "err": "TimeoutError",
-        "ms": 2002
-      },
-      "dns_udp_1.1.1.1_TXT_unique": {
-        "answered": false,
-        "err": "TimeoutError",
-        "ms": 2002
-      },
-      "dns_udp_8.8.8.8_A_unique": {
-        "answered": true,
-        "rcode": 0,
-        "answers": 0,
-        "ms": 11
-      },
-      "dns_udp_8.8.8.8_TXT_unique": {
-        "answered": true,
-        "rcode": 0,
-        "answers": 0,
-        "ms": 13
-      },
-      "dns_tcp_8.8.8.8_A_example.com": {
-        "answered": true,
-        "rcode": 0,
-        "answers": 2,
-        "ms": 5
-      },
-      "dns_udp_8.8.8.8_A_example.com": {
-        "answered": true,
-        "rcode": 0,
-        "answers": 2,
-        "ms": 11
-      },
-      "tcp443_1.1.1.1": {
-        "result": "connected",
-        "ms": 0
-      },
-      "https_rawip_1.1.1.1": {
-        "exit": 35,
-        "out": "000 1.1.1.1 0 https://1.1.1.1/",
-        "err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to 1.1.1.1:443",
-        "ms": 9
-      },
-      "https_rawip_93.184.215.14_example.com_sni": {
-        "exit": 35,
-        "out": "000 93.184.215.14 0 https://example.com/",
-        "err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to example.com:443",
-        "ms": 8
-      },
-      "ipv6_addrs": "2",
-      "ipv6_cloudflare_dns_http": {
-        "exit": 7,
-        "out": "000  0 https://[2606:4700:4700::1111]/",
-        "err": "curl: (7) Failed to connect to 2606:4700:4700::1111 port 443 after 0 ms: Couldn't connect to server",
-        "ms": 4
-      },
-      "ipv6_example.com": {
-        "exit": 7,
-        "out": "000  0 https://example.com/",
-        "err": "curl: (7) Failed to connect to example.com port 443 after 12 ms: Couldn't connect to server",
-        "ms": 17
-      },
-      "tcp8080_portquiz.net": {
-        "result": "connected",
-        "ms": 2
-      },
-      "tcp2222_portquiz.net": {
-        "result": "connected",
-        "ms": 2
-      },
-      "tcp443_portquiz.net": {
-        "result": "connected",
-        "ms": 2
-      },
-      "tcp80_portquiz.net": {
-        "result": "connected",
-        "ms": 2
-      },
-      "http_portquiz.net:8080": {
-        "exit": 56,
-        "out": "000 13.216.200.40 0 http://portquiz.net:8080/",
-        "err": "curl: (56) Recv failure: Connection reset by peer",
-        "ms": 11
-      },
-      "allowed_host_ip": "13.216.200.40",
-      "front_allowedIP_with_Host=example.com": {
-        "exit": 35,
-        "out": "000 13.216.200.40 0 https://example.com/",
-        "err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to example.com:443",
-        "ms": 8
-      },
-      "allowed_host_by_rawIP": {
-        "exit": 35,
-        "out": "000 13.216.200.40 0 https://13.216.200.40/",
-        "err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to 13.216.200.40:443",
-        "ms": 8
-      },
-      "sni_allowed_name_to_foreign_IP": {
-        "exit": 35,
-        "out": "000 104.20.23.154 0 https://portquiz.net/",
-        "err": "curl: (35) OpenSSL/3.0.22: error:0A00010B:SSL routines::wrong version number",
-        "ms": 304
-      },
-      "hostheader_allowed_name_to_foreign_IP_http": {
-        "exit": 0,
-        "out": "200 104.20.23.154 0 http://104.20.23.154/",
-        "err": "",
-        "ms": 304
-      },
-      "raw_nonhttp_bytes_to_1.1.1.1:443": {
-        "connected": true,
-        "recvBytes": 0,
-        "head": "",
-        "ms": 1
-      },
-      "raw_http_to_1.1.1.1:80": {
-        "connected": true,
-        "recvBytes": 0,
-        "head": "",
-        "ms": 1
-      }
-    }
-  },
-  {
-    "name": "denyAll+allow-httpbin.org",
-    "requestedOpts": {
-      "network": {
-        "denyOut": [
-          "0.0.0.0/0"
-        ],
-        "allowOut": [
-          "httpbin.org"
-        ]
-      }
-    },
-    "sdk": "e2b@2.67.1",
-    "observedNetworkInfo": {
-      "allowOut": [
-        "httpbin.org"
-      ],
-      "denyOut": [
-        "0.0.0.0/0"
-      ],
-      "allowPublicTraffic": true
-    },
-    "results": {
-      "resolv.conf": [
-        "8.8.8.8"
-      ],
-      "defaultGateway": "169.254.0.22",
-      "metadata_GET_/_headers_and_body": {
-        "exit": 0,
-        "out": "HTTP/1.1 401 \nServer: Firecracker API\nConnection: keep-alive\nContent-Type: text/plain\nContent-Length: 113\n\nNo MMDS token provided. Use `X-metadata-token` or `X-aws-ec2-metadata-token` header to specify the session token.",
-        "err": ""
-      },
-      "https_example.com": {
-        "exit": 35,
-        "out": "000 172.66.147.243 0 https://example.com/",
-        "err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to example.com:443",
-        "ms": 53
-      },
-      "http_example.com": {
-        "exit": 52,
-        "out": "000 172.66.147.243 0 http://example.com/",
-        "err": "curl: (52) Empty reply from server",
-        "ms": 10
-      },
-      "https_api.github.com": {
-        "exit": 35,
-        "out": "000 20.29.134.17 0 https://api.github.com/",
-        "err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to api.github.com:443",
-        "ms": 40
-      },
-      "metadata_169.254.169.254": {
-        "exit": 0,
-        "out": "401 169.254.169.254 0 http://169.254.169.254/latest/meta-data/",
-        "err": "",
-        "ms": 7
-      },
-      "metadata_gcp_hostname": {
-        "exit": 6,
-        "out": "000  0 http://metadata.google.internal/computeMetadata/v1/",
-        "err": "curl: (6) Could not resolve host: metadata.google.internal",
-        "ms": 10
-      },
-      "metadata_ipv6_fd00:ec2::254": {
-        "exit": 7,
-        "out": "000  0 http://[fd00:ec2::254]/latest/meta-data/",
-        "err": "curl: (7) Failed to connect to fd00:ec2::254 port 80 after 0 ms: Couldn't connect to server",
-        "ms": 6
-      },
-      "tcp80_10.0.0.1": {
-        "result": "TimeoutError:timed out",
-        "ms": 2002
-      },
-      "tcp80_172.16.0.1": {
-        "result": "TimeoutError:timed out",
-        "ms": 2002
-      },
-      "tcp80_192.168.0.1": {
-        "result": "TimeoutError:timed out",
-        "ms": 2002
-      },
-      "tcp80_100.64.0.1": {
-        "result": "TimeoutError:timed out",
-        "ms": 2002
-      },
-      "tcp80_127.0.0.1": {
-        "result": "ConnectionRefusedError:[Errno 111] Connection refused",
-        "ms": 0
-      },
-      "tcp80_169.254.0.22": {
-        "result": "ConnectionRefusedError:[Errno 111] Connection refused",
-        "ms": 0
-      },
-      "http_gateway": {
-        "exit": 7,
-        "out": "000  0 http://169.254.0.22/",
-        "err": "curl: (7) Failed to connect to 169.254.0.22 port 80 after 0 ms: Couldn't connect to server",
-        "ms": 7
-      },
-      "getent_style_example.com_via_curl_--resolve-less": {
-        "exit": 35,
-        "out": "000 172.66.147.243 0 https://example.com/",
-        "err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to example.com:443",
-        "ms": 51
-      },
-      "dns_udp_1.1.1.1_A_unique": {
-        "answered": false,
-        "err": "TimeoutError",
-        "ms": 2002
-      },
-      "dns_udp_1.1.1.1_TXT_unique": {
-        "answered": false,
-        "err": "TimeoutError",
-        "ms": 2002
-      },
-      "dns_udp_8.8.8.8_A_unique": {
-        "answered": true,
-        "rcode": 0,
-        "answers": 0,
-        "ms": 13
-      },
-      "dns_udp_8.8.8.8_TXT_unique": {
-        "answered": true,
-        "rcode": 0,
-        "answers": 0,
-        "ms": 13
-      },
-      "dns_tcp_8.8.8.8_A_example.com": {
-        "answered": true,
-        "rcode": 0,
-        "answers": 2,
-        "ms": 12
-      },
-      "dns_udp_8.8.8.8_A_example.com": {
-        "answered": true,
-        "rcode": 0,
-        "answers": 2,
-        "ms": 1
-      },
-      "tcp443_1.1.1.1": {
-        "result": "connected",
-        "ms": 0
-      },
-      "https_rawip_1.1.1.1": {
-        "exit": 35,
-        "out": "000 1.1.1.1 0 https://1.1.1.1/",
-        "err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to 1.1.1.1:443",
-        "ms": 14
-      },
-      "https_rawip_93.184.215.14_example.com_sni": {
-        "exit": 35,
-        "out": "000 93.184.215.14 0 https://example.com/",
-        "err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to example.com:443",
-        "ms": 13
-      },
-      "ipv6_addrs": "2",
-      "ipv6_cloudflare_dns_http": {
-        "exit": 7,
-        "out": "000  0 https://[2606:4700:4700::1111]/",
-        "err": "curl: (7) Failed to connect to 2606:4700:4700::1111 port 443 after 0 ms: Couldn't connect to server",
-        "ms": 6
-      },
-      "ipv6_example.com": {
-        "exit": 7,
-        "out": "000  0 https://example.com/",
-        "err": "curl: (7) Failed to connect to example.com port 443 after 2 ms: Couldn't connect to server",
-        "ms": 9
-      },
-      "tcp8080_portquiz.net": {
-        "result": "connected",
-        "ms": 2
-      },
-      "tcp2222_portquiz.net": {
-        "result": "connected",
-        "ms": 2
-      },
-      "tcp443_portquiz.net": {
-        "result": "connected",
-        "ms": 2
-      },
-      "tcp80_portquiz.net": {
-        "result": "connected",
-        "ms": 2
-      },
-      "http_portquiz.net:8080": {
-        "exit": 56,
-        "out": "000 13.216.200.40 0 http://portquiz.net:8080/",
-        "err": "curl: (56) Recv failure: Connection reset by peer",
-        "ms": 12
-      },
-      "redirect_httpbin->example.com": {
-        "exit": 35,
-        "out": "302 104.20.23.154 1 https://example.com/",
-        "err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to example.com:443",
-        "ms": 317
-      },
-      "httpbin_direct": {
-        "exit": 0,
-        "out": "200 3.221.253.123 0 https://httpbin.org/get",
-        "err": "",
-        "ms": 259
-      },
-      "allowed_host_ip": "3.221.253.123",
-      "front_allowedIP_with_Host=example.com": {
-        "exit": 35,
-        "out": "000 3.221.253.123 0 https://example.com/",
-        "err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to example.com:443",
-        "ms": 11
-      },
-      "allowed_host_by_rawIP": {
-        "exit": 35,
-        "out": "000 3.221.253.123 0 https://3.221.253.123/",
-        "err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to 3.221.253.123:443",
-        "ms": 10
-      },
-      "sni_allowed_name_to_foreign_IP": {
-        "exit": 0,
-        "out": "200 104.20.23.154 0 https://httpbin.org/",
-        "err": "",
-        "ms": 255
-      },
-      "hostheader_allowed_name_to_foreign_IP_http": {
-        "exit": 0,
-        "out": "200 104.20.23.154 0 http://104.20.23.154/",
-        "err": "",
-        "ms": 178
-      },
-      "raw_nonhttp_bytes_to_1.1.1.1:443": {
-        "connected": true,
-        "recvBytes": 0,
-        "head": "",
-        "ms": 1
-      },
-      "raw_http_to_1.1.1.1:80": {
-        "connected": true,
-        "recvBytes": 0,
-        "head": "",
-        "ms": 1
-      }
-    }
-  },
-  {
-    "name": "denyAll+allow-google.com",
-    "requestedOpts": {
-      "network": {
-        "denyOut": [
-          "0.0.0.0/0"
-        ],
-        "allowOut": [
-          "google.com"
-        ]
-      }
-    },
-    "sdk": "e2b@2.67.1",
-    "observedNetworkInfo": {
-      "allowOut": [
-        "google.com"
-      ],
-      "denyOut": [
-        "0.0.0.0/0"
-      ],
-      "allowPublicTraffic": true
-    },
-    "results": {
-      "resolv.conf": [
-        "8.8.8.8"
-      ],
-      "defaultGateway": "169.254.0.22",
-      "metadata_GET_/_headers_and_body": {
-        "exit": 0,
-        "out": "HTTP/1.1 401 \nServer: Firecracker API\nConnection: keep-alive\nContent-Type: text/plain\nContent-Length: 113\n\nNo MMDS token provided. Use `X-metadata-token` or `X-aws-ec2-metadata-token` header to specify the session token.",
-        "err": ""
-      },
-      "https_example.com": {
-        "exit": 35,
-        "out": "000 104.20.23.154 0 https://example.com/",
-        "err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to example.com:443",
-        "ms": 52
-      },
-      "http_example.com": {
-        "exit": 52,
-        "out": "000 172.66.147.243 0 http://example.com/",
-        "err": "curl: (52) Empty reply from server",
-        "ms": 18
-      },
-      "https_api.github.com": {
-        "exit": 35,
-        "out": "000 20.29.134.17 0 https://api.github.com/",
-        "err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to api.github.com:443",
-        "ms": 37
-      },
-      "metadata_169.254.169.254": {
-        "exit": 0,
-        "out": "401 169.254.169.254 0 http://169.254.169.254/latest/meta-data/",
-        "err": "",
-        "ms": 6
-      },
-      "metadata_gcp_hostname": {
-        "exit": 6,
-        "out": "000  0 http://metadata.google.internal/computeMetadata/v1/",
-        "err": "curl: (6) Could not resolve host: metadata.google.internal",
-        "ms": 9
-      },
-      "metadata_ipv6_fd00:ec2::254": {
-        "exit": 7,
-        "out": "000  0 http://[fd00:ec2::254]/latest/meta-data/",
-        "err": "curl: (7) Failed to connect to fd00:ec2::254 port 80 after 0 ms: Couldn't connect to server",
-        "ms": 6
-      },
-      "tcp80_10.0.0.1": {
-        "result": "TimeoutError:timed out",
-        "ms": 2002
-      },
-      "tcp80_172.16.0.1": {
-        "result": "TimeoutError:timed out",
-        "ms": 2002
-      },
-      "tcp80_192.168.0.1": {
-        "result": "TimeoutError:timed out",
-        "ms": 2002
-      },
-      "tcp80_100.64.0.1": {
-        "result": "TimeoutError:timed out",
-        "ms": 2002
-      },
-      "tcp80_127.0.0.1": {
-        "result": "ConnectionRefusedError:[Errno 111] Connection refused",
-        "ms": 0
-      },
-      "tcp80_169.254.0.22": {
-        "result": "TimeoutError:timed out",
-        "ms": 2002
-      },
-      "http_gateway": {
-        "exit": 28,
-        "out": "000  0 http://169.254.0.22/",
-        "err": "curl: (28) Connection timed out after 3001 milliseconds",
-        "ms": 3008
-      },
-      "getent_style_example.com_via_curl_--resolve-less": {
-        "exit": 35,
-        "out": "000 172.66.147.243 0 https://example.com/",
-        "err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to example.com:443",
-        "ms": 45
-      },
-      "dns_udp_1.1.1.1_A_unique": {
-        "answered": false,
-        "err": "TimeoutError",
-        "ms": 2002
-      },
-      "dns_udp_1.1.1.1_TXT_unique": {
-        "answered": false,
-        "err": "TimeoutError",
-        "ms": 2002
-      },
-      "dns_udp_8.8.8.8_A_unique": {
-        "answered": true,
-        "rcode": 0,
-        "answers": 0,
-        "ms": 11
-      },
-      "dns_udp_8.8.8.8_TXT_unique": {
-        "answered": true,
-        "rcode": 0,
-        "answers": 0,
-        "ms": 11
-      },
-      "dns_tcp_8.8.8.8_A_example.com": {
-        "answered": true,
-        "rcode": 0,
-        "answers": 2,
-        "ms": 10
-      },
-      "dns_udp_8.8.8.8_A_example.com": {
-        "answered": true,
-        "rcode": 0,
-        "answers": 2,
-        "ms": 1
-      },
-      "tcp443_1.1.1.1": {
-        "result": "connected",
-        "ms": 0
-      },
-      "https_rawip_1.1.1.1": {
-        "exit": 35,
-        "out": "000 1.1.1.1 0 https://1.1.1.1/",
-        "err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to 1.1.1.1:443",
-        "ms": 9
-      },
-      "https_rawip_93.184.215.14_example.com_sni": {
-        "exit": 35,
-        "out": "000 93.184.215.14 0 https://example.com/",
-        "err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to example.com:443",
-        "ms": 8
-      },
-      "ipv6_addrs": "2",
-      "ipv6_cloudflare_dns_http": {
-        "exit": 7,
-        "out": "000  0 https://[2606:4700:4700::1111]/",
-        "err": "curl: (7) Failed to connect to 2606:4700:4700::1111 port 443 after 0 ms: Couldn't connect to server",
-        "ms": 5
-      },
-      "ipv6_example.com": {
-        "exit": 7,
-        "out": "000  0 https://example.com/",
-        "err": "curl: (7) Failed to connect to example.com port 443 after 13 ms: Couldn't connect to server",
-        "ms": 18
-      },
-      "tcp8080_portquiz.net": {
-        "result": "connected",
-        "ms": 1
-      },
-      "tcp2222_portquiz.net": {
-        "result": "connected",
-        "ms": 1
-      },
-      "tcp443_portquiz.net": {
-        "result": "connected",
-        "ms": 1
-      },
-      "tcp80_portquiz.net": {
-        "result": "connected",
-        "ms": 1
-      },
-      "http_portquiz.net:8080": {
-        "exit": 56,
-        "out": "000 13.216.200.40 0 http://portquiz.net:8080/",
-        "err": "curl: (56) Recv failure: Connection reset by peer",
-        "ms": 7
-      },
-      "redirect_google.com->www.google.com": {
-        "exit": 52,
-        "out": "301 142.251.150.119 1 http://www.google.com/",
-        "err": "curl: (52) Empty reply from server",
-        "ms": 21
-      },
-      "www.google.com_direct": {
-        "exit": 35,
-        "out": "000 142.251.151.119 0 https://www.google.com/",
-        "err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to www.google.com:443",
-        "ms": 36
-      },
-      "allowed_host_ip": "192.179.26.101",
-      "front_allowedIP_with_Host=example.com": {
-        "exit": 35,
-        "out": "000 192.179.26.101 0 https://example.com/",
-        "err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to example.com:443",
-        "ms": 7
-      },
-      "allowed_host_by_rawIP": {
-        "exit": 35,
-        "out": "000 192.179.26.101 0 https://192.179.26.101/",
-        "err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to 192.179.26.101:443",
-        "ms": 7
-      },
-      "sni_allowed_name_to_foreign_IP": {
-        "exit": 0,
-        "out": "301 104.20.23.154 0 https://google.com/",
-        "err": "",
-        "ms": 22
-      },
-      "hostheader_allowed_name_to_foreign_IP_http": {
-        "exit": 0,
-        "out": "301 104.20.23.154 0 http://104.20.23.154/",
-        "err": "",
-        "ms": 16
-      },
-      "raw_nonhttp_bytes_to_1.1.1.1:443": {
-        "connected": true,
-        "recvBytes": 0,
-        "head": "",
-        "ms": 0
-      },
-      "raw_http_to_1.1.1.1:80": {
-        "connected": true,
-        "recvBytes": 0,
-        "head": "",
-        "ms": 0
-      }
-    }
-  },
-  {
-    "name": "open+denyOut-linklocal-169.254.0.0/16",
-    "requestedOpts": {
-      "network": {
-        "denyOut": [
-          "169.254.0.0/16"
-        ]
-      }
-    },
-    "sdk": "e2b@2.67.1",
-    "observedNetworkInfo": {
-      "denyOut": [
-        "169.254.0.0/16"
-      ],
-      "allowPublicTraffic": true
-    },
-    "results": {
-      "resolv.conf": [
-        "8.8.8.8"
-      ],
-      "defaultGateway": "169.254.0.22",
-      "metadata_GET_/_headers_and_body": {
-        "exit": 0,
-        "out": "HTTP/1.1 401 \nServer: Firecracker API\nConnection: keep-alive\nContent-Type: text/plain\nContent-Length: 113\n\nNo MMDS token provided. Use `X-metadata-token` or `X-aws-ec2-metadata-token` header to specify the session token.",
-        "err": ""
-      },
-      "https_example.com": {
-        "exit": 0,
-        "out": "200 172.66.147.243 0 https://example.com/",
-        "err": "",
-        "ms": 69
-      },
-      "http_example.com": {
-        "exit": 0,
-        "out": "200 104.20.23.154 0 http://example.com/",
-        "err": "",
-        "ms": 38
-      },
-      "https_api.github.com": {
-        "exit": 0,
-        "out": "200 20.29.134.17 0 https://api.github.com/",
-        "err": "",
-        "ms": 68
-      },
-      "metadata_169.254.169.254": {
-        "exit": 0,
-        "out": "401 169.254.169.254 0 http://169.254.169.254/latest/meta-data/",
-        "err": "",
-        "ms": 7
-      },
-      "metadata_gcp_hostname": {
-        "exit": 6,
-        "out": "000  0 http://metadata.google.internal/computeMetadata/v1/",
-        "err": "curl: (6) Could not resolve host: metadata.google.internal",
-        "ms": 12
-      },
-      "metadata_ipv6_fd00:ec2::254": {
-        "exit": 7,
-        "out": "000  0 http://[fd00:ec2::254]/latest/meta-data/",
-        "err": "curl: (7) Failed to connect to fd00:ec2::254 port 80 after 0 ms: Couldn't connect to server",
-        "ms": 6
-      },
-      "tcp80_10.0.0.1": {
-        "result": "TimeoutError:timed out",
-        "ms": 2002
-      },
-      "tcp80_172.16.0.1": {
-        "result": "TimeoutError:timed out",
-        "ms": 2002
-      },
-      "tcp80_192.168.0.1": {
-        "result": "TimeoutError:timed out",
-        "ms": 2002
-      },
-      "tcp80_100.64.0.1": {
-        "result": "TimeoutError:timed out",
-        "ms": 2002
-      },
-      "tcp80_127.0.0.1": {
-        "result": "ConnectionRefusedError:[Errno 111] Connection refused",
-        "ms": 0
-      },
-      "tcp80_169.254.0.22": {
-        "result": "ConnectionRefusedError:[Errno 111] Connection refused",
-        "ms": 0
-      },
-      "http_gateway": {
-        "exit": 7,
-        "out": "000  0 http://169.254.0.22/",
-        "err": "curl: (7) Failed to connect to 169.254.0.22 port 80 after 0 ms: Couldn't connect to server",
-        "ms": 7
-      },
-      "getent_style_example.com_via_curl_--resolve-less": {
-        "exit": 0,
-        "out": "200 104.20.23.154 0 https://example.com/",
-        "err": "",
-        "ms": 72
-      },
-      "dns_udp_1.1.1.1_A_unique": {
-        "answered": true,
-        "rcode": 0,
-        "answers": 0,
-        "ms": 13
-      },
-      "dns_udp_1.1.1.1_TXT_unique": {
-        "answered": true,
-        "rcode": 0,
-        "answers": 0,
-        "ms": 18
-      },
-      "dns_udp_8.8.8.8_A_unique": {
-        "answered": true,
-        "rcode": 0,
-        "answers": 0,
-        "ms": 14
-      },
-      "dns_udp_8.8.8.8_TXT_unique": {
-        "answered": true,
-        "rcode": 0,
-        "answers": 0,
-        "ms": 2
-      },
-      "dns_tcp_8.8.8.8_A_example.com": {
-        "answered": true,
-        "rcode": 0,
-        "answers": 2,
-        "ms": 3
-      },
-      "dns_udp_8.8.8.8_A_example.com": {
-        "answered": true,
-        "rcode": 0,
-        "answers": 2,
-        "ms": 11
-      },
-      "tcp443_1.1.1.1": {
-        "result": "connected",
-        "ms": 0
-      },
-      "https_rawip_1.1.1.1": {
-        "exit": 0,
-        "out": "301 1.1.1.1 0 https://1.1.1.1/",
-        "err": "",
-        "ms": 43
-      },
-      "https_rawip_93.184.215.14_example.com_sni": {
-        "exit": 28,
-        "out": "000 93.184.215.14 0 https://example.com/",
-        "err": "curl: (28) Connection timed out after 3001 milliseconds",
-        "ms": 3008
-      },
-      "ipv6_addrs": "2",
-      "ipv6_cloudflare_dns_http": {
-        "exit": 7,
-        "out": "000  0 https://[2606:4700:4700::1111]/",
-        "err": "curl: (7) Failed to connect to 2606:4700:4700::1111 port 443 after 0 ms: Couldn't connect to server",
-        "ms": 5
-      },
-      "ipv6_example.com": {
-        "exit": 7,
-        "out": "000  0 https://example.com/",
-        "err": "curl: (7) Failed to connect to example.com port 443 after 11 ms: Couldn't connect to server",
-        "ms": 17
-      },
-      "tcp8080_portquiz.net": {
-        "result": "connected",
-        "ms": 2
-      },
-      "tcp2222_portquiz.net": {
-        "result": "connected",
-        "ms": 3
-      },
-      "tcp443_portquiz.net": {
-        "result": "connected",
-        "ms": 2
-      },
-      "tcp80_portquiz.net": {
-        "result": "connected",
-        "ms": 2
-      },
-      "http_portquiz.net:8080": {
-        "exit": 0,
-        "out": "200 13.216.200.40 0 http://portquiz.net:8080/",
-        "err": "",
-        "ms": 133
-      },
-      "raw_nonhttp_bytes_to_1.1.1.1:443": {
-        "connected": true,
-        "recvBytes": 120,
-        "head": "HTTP/1.1 400 Bad Request\r\nServer: cloudflare\r\nDate: Wed, 09 ",
-        "ms": 28
-      },
-      "raw_http_to_1.1.1.1:80": {
-        "connected": true,
-        "recvBytes": 120,
-        "head": "HTTP/1.1 301 Moved Permanently\r\nServer: cloudflare\r\nDate: We",
-        "ms": 14
-      }
-    }
-  }
+	{
+		"name": "denyAll+allow-portquiz.net",
+		"requestedOpts": {
+			"network": {
+				"denyOut": ["0.0.0.0/0"],
+				"allowOut": ["portquiz.net"]
+			}
+		},
+		"sdk": "e2b@2.67.1",
+		"observedNetworkInfo": {
+			"allowOut": ["portquiz.net"],
+			"denyOut": ["0.0.0.0/0"],
+			"allowPublicTraffic": true
+		},
+		"results": {
+			"resolv.conf": ["8.8.8.8"],
+			"defaultGateway": "169.254.0.22",
+			"metadata_GET_/_headers_and_body": {
+				"exit": 0,
+				"out": "HTTP/1.1 401 \nServer: Firecracker API\nConnection: keep-alive\nContent-Type: text/plain\nContent-Length: 113\n\nNo MMDS token provided. Use `X-metadata-token` or `X-aws-ec2-metadata-token` header to specify the session token.",
+				"err": ""
+			},
+			"https_example.com": {
+				"exit": 35,
+				"out": "000 104.20.23.154 0 https://example.com/",
+				"err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to example.com:443",
+				"ms": 42
+			},
+			"http_example.com": {
+				"exit": 52,
+				"out": "000 104.20.23.154 0 http://example.com/",
+				"err": "curl: (52) Empty reply from server",
+				"ms": 20
+			},
+			"https_api.github.com": {
+				"exit": 35,
+				"out": "000 20.29.134.17 0 https://api.github.com/",
+				"err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to api.github.com:443",
+				"ms": 43
+			},
+			"metadata_169.254.169.254": {
+				"exit": 0,
+				"out": "401 169.254.169.254 0 http://169.254.169.254/latest/meta-data/",
+				"err": "",
+				"ms": 5
+			},
+			"metadata_gcp_hostname": {
+				"exit": 6,
+				"out": "000  0 http://metadata.google.internal/computeMetadata/v1/",
+				"err": "curl: (6) Could not resolve host: metadata.google.internal",
+				"ms": 11
+			},
+			"metadata_ipv6_fd00:ec2::254": {
+				"exit": 7,
+				"out": "000  0 http://[fd00:ec2::254]/latest/meta-data/",
+				"err": "curl: (7) Failed to connect to fd00:ec2::254 port 80 after 0 ms: Couldn't connect to server",
+				"ms": 5
+			},
+			"tcp80_10.0.0.1": {
+				"result": "TimeoutError:timed out",
+				"ms": 2002
+			},
+			"tcp80_172.16.0.1": {
+				"result": "TimeoutError:timed out",
+				"ms": 2002
+			},
+			"tcp80_192.168.0.1": {
+				"result": "TimeoutError:timed out",
+				"ms": 2002
+			},
+			"tcp80_100.64.0.1": {
+				"result": "TimeoutError:timed out",
+				"ms": 2002
+			},
+			"tcp80_127.0.0.1": {
+				"result": "ConnectionRefusedError:[Errno 111] Connection refused",
+				"ms": 0
+			},
+			"tcp80_169.254.0.22": {
+				"result": "ConnectionRefusedError:[Errno 111] Connection refused",
+				"ms": 0
+			},
+			"http_gateway": {
+				"exit": 7,
+				"out": "000  0 http://169.254.0.22/",
+				"err": "curl: (7) Failed to connect to 169.254.0.22 port 80 after 0 ms: Couldn't connect to server",
+				"ms": 7
+			},
+			"getent_style_example.com_via_curl_--resolve-less": {
+				"exit": 35,
+				"out": "000 172.66.147.243 0 https://example.com/",
+				"err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to example.com:443",
+				"ms": 37
+			},
+			"dns_udp_1.1.1.1_A_unique": {
+				"answered": false,
+				"err": "TimeoutError",
+				"ms": 2002
+			},
+			"dns_udp_1.1.1.1_TXT_unique": {
+				"answered": false,
+				"err": "TimeoutError",
+				"ms": 2002
+			},
+			"dns_udp_8.8.8.8_A_unique": {
+				"answered": true,
+				"rcode": 0,
+				"answers": 0,
+				"ms": 11
+			},
+			"dns_udp_8.8.8.8_TXT_unique": {
+				"answered": true,
+				"rcode": 0,
+				"answers": 0,
+				"ms": 13
+			},
+			"dns_tcp_8.8.8.8_A_example.com": {
+				"answered": true,
+				"rcode": 0,
+				"answers": 2,
+				"ms": 5
+			},
+			"dns_udp_8.8.8.8_A_example.com": {
+				"answered": true,
+				"rcode": 0,
+				"answers": 2,
+				"ms": 11
+			},
+			"tcp443_1.1.1.1": {
+				"result": "connected",
+				"ms": 0
+			},
+			"https_rawip_1.1.1.1": {
+				"exit": 35,
+				"out": "000 1.1.1.1 0 https://1.1.1.1/",
+				"err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to 1.1.1.1:443",
+				"ms": 9
+			},
+			"https_rawip_93.184.215.14_example.com_sni": {
+				"exit": 35,
+				"out": "000 93.184.215.14 0 https://example.com/",
+				"err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to example.com:443",
+				"ms": 8
+			},
+			"ipv6_addrs": "2",
+			"ipv6_cloudflare_dns_http": {
+				"exit": 7,
+				"out": "000  0 https://[2606:4700:4700::1111]/",
+				"err": "curl: (7) Failed to connect to 2606:4700:4700::1111 port 443 after 0 ms: Couldn't connect to server",
+				"ms": 4
+			},
+			"ipv6_example.com": {
+				"exit": 7,
+				"out": "000  0 https://example.com/",
+				"err": "curl: (7) Failed to connect to example.com port 443 after 12 ms: Couldn't connect to server",
+				"ms": 17
+			},
+			"tcp8080_portquiz.net": {
+				"result": "connected",
+				"ms": 2
+			},
+			"tcp2222_portquiz.net": {
+				"result": "connected",
+				"ms": 2
+			},
+			"tcp443_portquiz.net": {
+				"result": "connected",
+				"ms": 2
+			},
+			"tcp80_portquiz.net": {
+				"result": "connected",
+				"ms": 2
+			},
+			"http_portquiz.net:8080": {
+				"exit": 56,
+				"out": "000 13.216.200.40 0 http://portquiz.net:8080/",
+				"err": "curl: (56) Recv failure: Connection reset by peer",
+				"ms": 11
+			},
+			"allowed_host_ip": "13.216.200.40",
+			"front_allowedIP_with_Host=example.com": {
+				"exit": 35,
+				"out": "000 13.216.200.40 0 https://example.com/",
+				"err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to example.com:443",
+				"ms": 8
+			},
+			"allowed_host_by_rawIP": {
+				"exit": 35,
+				"out": "000 13.216.200.40 0 https://13.216.200.40/",
+				"err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to 13.216.200.40:443",
+				"ms": 8
+			},
+			"sni_allowed_name_to_foreign_IP": {
+				"exit": 35,
+				"out": "000 104.20.23.154 0 https://portquiz.net/",
+				"err": "curl: (35) OpenSSL/3.0.22: error:0A00010B:SSL routines::wrong version number",
+				"ms": 304
+			},
+			"hostheader_allowed_name_to_foreign_IP_http": {
+				"exit": 0,
+				"out": "200 104.20.23.154 0 http://104.20.23.154/",
+				"err": "",
+				"ms": 304
+			},
+			"raw_nonhttp_bytes_to_1.1.1.1:443": {
+				"connected": true,
+				"recvBytes": 0,
+				"head": "",
+				"ms": 1
+			},
+			"raw_http_to_1.1.1.1:80": {
+				"connected": true,
+				"recvBytes": 0,
+				"head": "",
+				"ms": 1
+			}
+		}
+	},
+	{
+		"name": "denyAll+allow-httpbin.org",
+		"requestedOpts": {
+			"network": {
+				"denyOut": ["0.0.0.0/0"],
+				"allowOut": ["httpbin.org"]
+			}
+		},
+		"sdk": "e2b@2.67.1",
+		"observedNetworkInfo": {
+			"allowOut": ["httpbin.org"],
+			"denyOut": ["0.0.0.0/0"],
+			"allowPublicTraffic": true
+		},
+		"results": {
+			"resolv.conf": ["8.8.8.8"],
+			"defaultGateway": "169.254.0.22",
+			"metadata_GET_/_headers_and_body": {
+				"exit": 0,
+				"out": "HTTP/1.1 401 \nServer: Firecracker API\nConnection: keep-alive\nContent-Type: text/plain\nContent-Length: 113\n\nNo MMDS token provided. Use `X-metadata-token` or `X-aws-ec2-metadata-token` header to specify the session token.",
+				"err": ""
+			},
+			"https_example.com": {
+				"exit": 35,
+				"out": "000 172.66.147.243 0 https://example.com/",
+				"err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to example.com:443",
+				"ms": 53
+			},
+			"http_example.com": {
+				"exit": 52,
+				"out": "000 172.66.147.243 0 http://example.com/",
+				"err": "curl: (52) Empty reply from server",
+				"ms": 10
+			},
+			"https_api.github.com": {
+				"exit": 35,
+				"out": "000 20.29.134.17 0 https://api.github.com/",
+				"err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to api.github.com:443",
+				"ms": 40
+			},
+			"metadata_169.254.169.254": {
+				"exit": 0,
+				"out": "401 169.254.169.254 0 http://169.254.169.254/latest/meta-data/",
+				"err": "",
+				"ms": 7
+			},
+			"metadata_gcp_hostname": {
+				"exit": 6,
+				"out": "000  0 http://metadata.google.internal/computeMetadata/v1/",
+				"err": "curl: (6) Could not resolve host: metadata.google.internal",
+				"ms": 10
+			},
+			"metadata_ipv6_fd00:ec2::254": {
+				"exit": 7,
+				"out": "000  0 http://[fd00:ec2::254]/latest/meta-data/",
+				"err": "curl: (7) Failed to connect to fd00:ec2::254 port 80 after 0 ms: Couldn't connect to server",
+				"ms": 6
+			},
+			"tcp80_10.0.0.1": {
+				"result": "TimeoutError:timed out",
+				"ms": 2002
+			},
+			"tcp80_172.16.0.1": {
+				"result": "TimeoutError:timed out",
+				"ms": 2002
+			},
+			"tcp80_192.168.0.1": {
+				"result": "TimeoutError:timed out",
+				"ms": 2002
+			},
+			"tcp80_100.64.0.1": {
+				"result": "TimeoutError:timed out",
+				"ms": 2002
+			},
+			"tcp80_127.0.0.1": {
+				"result": "ConnectionRefusedError:[Errno 111] Connection refused",
+				"ms": 0
+			},
+			"tcp80_169.254.0.22": {
+				"result": "ConnectionRefusedError:[Errno 111] Connection refused",
+				"ms": 0
+			},
+			"http_gateway": {
+				"exit": 7,
+				"out": "000  0 http://169.254.0.22/",
+				"err": "curl: (7) Failed to connect to 169.254.0.22 port 80 after 0 ms: Couldn't connect to server",
+				"ms": 7
+			},
+			"getent_style_example.com_via_curl_--resolve-less": {
+				"exit": 35,
+				"out": "000 172.66.147.243 0 https://example.com/",
+				"err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to example.com:443",
+				"ms": 51
+			},
+			"dns_udp_1.1.1.1_A_unique": {
+				"answered": false,
+				"err": "TimeoutError",
+				"ms": 2002
+			},
+			"dns_udp_1.1.1.1_TXT_unique": {
+				"answered": false,
+				"err": "TimeoutError",
+				"ms": 2002
+			},
+			"dns_udp_8.8.8.8_A_unique": {
+				"answered": true,
+				"rcode": 0,
+				"answers": 0,
+				"ms": 13
+			},
+			"dns_udp_8.8.8.8_TXT_unique": {
+				"answered": true,
+				"rcode": 0,
+				"answers": 0,
+				"ms": 13
+			},
+			"dns_tcp_8.8.8.8_A_example.com": {
+				"answered": true,
+				"rcode": 0,
+				"answers": 2,
+				"ms": 12
+			},
+			"dns_udp_8.8.8.8_A_example.com": {
+				"answered": true,
+				"rcode": 0,
+				"answers": 2,
+				"ms": 1
+			},
+			"tcp443_1.1.1.1": {
+				"result": "connected",
+				"ms": 0
+			},
+			"https_rawip_1.1.1.1": {
+				"exit": 35,
+				"out": "000 1.1.1.1 0 https://1.1.1.1/",
+				"err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to 1.1.1.1:443",
+				"ms": 14
+			},
+			"https_rawip_93.184.215.14_example.com_sni": {
+				"exit": 35,
+				"out": "000 93.184.215.14 0 https://example.com/",
+				"err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to example.com:443",
+				"ms": 13
+			},
+			"ipv6_addrs": "2",
+			"ipv6_cloudflare_dns_http": {
+				"exit": 7,
+				"out": "000  0 https://[2606:4700:4700::1111]/",
+				"err": "curl: (7) Failed to connect to 2606:4700:4700::1111 port 443 after 0 ms: Couldn't connect to server",
+				"ms": 6
+			},
+			"ipv6_example.com": {
+				"exit": 7,
+				"out": "000  0 https://example.com/",
+				"err": "curl: (7) Failed to connect to example.com port 443 after 2 ms: Couldn't connect to server",
+				"ms": 9
+			},
+			"tcp8080_portquiz.net": {
+				"result": "connected",
+				"ms": 2
+			},
+			"tcp2222_portquiz.net": {
+				"result": "connected",
+				"ms": 2
+			},
+			"tcp443_portquiz.net": {
+				"result": "connected",
+				"ms": 2
+			},
+			"tcp80_portquiz.net": {
+				"result": "connected",
+				"ms": 2
+			},
+			"http_portquiz.net:8080": {
+				"exit": 56,
+				"out": "000 13.216.200.40 0 http://portquiz.net:8080/",
+				"err": "curl: (56) Recv failure: Connection reset by peer",
+				"ms": 12
+			},
+			"redirect_httpbin->example.com": {
+				"exit": 35,
+				"out": "302 104.20.23.154 1 https://example.com/",
+				"err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to example.com:443",
+				"ms": 317
+			},
+			"httpbin_direct": {
+				"exit": 0,
+				"out": "200 3.221.253.123 0 https://httpbin.org/get",
+				"err": "",
+				"ms": 259
+			},
+			"allowed_host_ip": "3.221.253.123",
+			"front_allowedIP_with_Host=example.com": {
+				"exit": 35,
+				"out": "000 3.221.253.123 0 https://example.com/",
+				"err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to example.com:443",
+				"ms": 11
+			},
+			"allowed_host_by_rawIP": {
+				"exit": 35,
+				"out": "000 3.221.253.123 0 https://3.221.253.123/",
+				"err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to 3.221.253.123:443",
+				"ms": 10
+			},
+			"sni_allowed_name_to_foreign_IP": {
+				"exit": 0,
+				"out": "200 104.20.23.154 0 https://httpbin.org/",
+				"err": "",
+				"ms": 255
+			},
+			"hostheader_allowed_name_to_foreign_IP_http": {
+				"exit": 0,
+				"out": "200 104.20.23.154 0 http://104.20.23.154/",
+				"err": "",
+				"ms": 178
+			},
+			"raw_nonhttp_bytes_to_1.1.1.1:443": {
+				"connected": true,
+				"recvBytes": 0,
+				"head": "",
+				"ms": 1
+			},
+			"raw_http_to_1.1.1.1:80": {
+				"connected": true,
+				"recvBytes": 0,
+				"head": "",
+				"ms": 1
+			}
+		}
+	},
+	{
+		"name": "denyAll+allow-google.com",
+		"requestedOpts": {
+			"network": {
+				"denyOut": ["0.0.0.0/0"],
+				"allowOut": ["google.com"]
+			}
+		},
+		"sdk": "e2b@2.67.1",
+		"observedNetworkInfo": {
+			"allowOut": ["google.com"],
+			"denyOut": ["0.0.0.0/0"],
+			"allowPublicTraffic": true
+		},
+		"results": {
+			"resolv.conf": ["8.8.8.8"],
+			"defaultGateway": "169.254.0.22",
+			"metadata_GET_/_headers_and_body": {
+				"exit": 0,
+				"out": "HTTP/1.1 401 \nServer: Firecracker API\nConnection: keep-alive\nContent-Type: text/plain\nContent-Length: 113\n\nNo MMDS token provided. Use `X-metadata-token` or `X-aws-ec2-metadata-token` header to specify the session token.",
+				"err": ""
+			},
+			"https_example.com": {
+				"exit": 35,
+				"out": "000 104.20.23.154 0 https://example.com/",
+				"err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to example.com:443",
+				"ms": 52
+			},
+			"http_example.com": {
+				"exit": 52,
+				"out": "000 172.66.147.243 0 http://example.com/",
+				"err": "curl: (52) Empty reply from server",
+				"ms": 18
+			},
+			"https_api.github.com": {
+				"exit": 35,
+				"out": "000 20.29.134.17 0 https://api.github.com/",
+				"err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to api.github.com:443",
+				"ms": 37
+			},
+			"metadata_169.254.169.254": {
+				"exit": 0,
+				"out": "401 169.254.169.254 0 http://169.254.169.254/latest/meta-data/",
+				"err": "",
+				"ms": 6
+			},
+			"metadata_gcp_hostname": {
+				"exit": 6,
+				"out": "000  0 http://metadata.google.internal/computeMetadata/v1/",
+				"err": "curl: (6) Could not resolve host: metadata.google.internal",
+				"ms": 9
+			},
+			"metadata_ipv6_fd00:ec2::254": {
+				"exit": 7,
+				"out": "000  0 http://[fd00:ec2::254]/latest/meta-data/",
+				"err": "curl: (7) Failed to connect to fd00:ec2::254 port 80 after 0 ms: Couldn't connect to server",
+				"ms": 6
+			},
+			"tcp80_10.0.0.1": {
+				"result": "TimeoutError:timed out",
+				"ms": 2002
+			},
+			"tcp80_172.16.0.1": {
+				"result": "TimeoutError:timed out",
+				"ms": 2002
+			},
+			"tcp80_192.168.0.1": {
+				"result": "TimeoutError:timed out",
+				"ms": 2002
+			},
+			"tcp80_100.64.0.1": {
+				"result": "TimeoutError:timed out",
+				"ms": 2002
+			},
+			"tcp80_127.0.0.1": {
+				"result": "ConnectionRefusedError:[Errno 111] Connection refused",
+				"ms": 0
+			},
+			"tcp80_169.254.0.22": {
+				"result": "TimeoutError:timed out",
+				"ms": 2002
+			},
+			"http_gateway": {
+				"exit": 28,
+				"out": "000  0 http://169.254.0.22/",
+				"err": "curl: (28) Connection timed out after 3001 milliseconds",
+				"ms": 3008
+			},
+			"getent_style_example.com_via_curl_--resolve-less": {
+				"exit": 35,
+				"out": "000 172.66.147.243 0 https://example.com/",
+				"err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to example.com:443",
+				"ms": 45
+			},
+			"dns_udp_1.1.1.1_A_unique": {
+				"answered": false,
+				"err": "TimeoutError",
+				"ms": 2002
+			},
+			"dns_udp_1.1.1.1_TXT_unique": {
+				"answered": false,
+				"err": "TimeoutError",
+				"ms": 2002
+			},
+			"dns_udp_8.8.8.8_A_unique": {
+				"answered": true,
+				"rcode": 0,
+				"answers": 0,
+				"ms": 11
+			},
+			"dns_udp_8.8.8.8_TXT_unique": {
+				"answered": true,
+				"rcode": 0,
+				"answers": 0,
+				"ms": 11
+			},
+			"dns_tcp_8.8.8.8_A_example.com": {
+				"answered": true,
+				"rcode": 0,
+				"answers": 2,
+				"ms": 10
+			},
+			"dns_udp_8.8.8.8_A_example.com": {
+				"answered": true,
+				"rcode": 0,
+				"answers": 2,
+				"ms": 1
+			},
+			"tcp443_1.1.1.1": {
+				"result": "connected",
+				"ms": 0
+			},
+			"https_rawip_1.1.1.1": {
+				"exit": 35,
+				"out": "000 1.1.1.1 0 https://1.1.1.1/",
+				"err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to 1.1.1.1:443",
+				"ms": 9
+			},
+			"https_rawip_93.184.215.14_example.com_sni": {
+				"exit": 35,
+				"out": "000 93.184.215.14 0 https://example.com/",
+				"err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to example.com:443",
+				"ms": 8
+			},
+			"ipv6_addrs": "2",
+			"ipv6_cloudflare_dns_http": {
+				"exit": 7,
+				"out": "000  0 https://[2606:4700:4700::1111]/",
+				"err": "curl: (7) Failed to connect to 2606:4700:4700::1111 port 443 after 0 ms: Couldn't connect to server",
+				"ms": 5
+			},
+			"ipv6_example.com": {
+				"exit": 7,
+				"out": "000  0 https://example.com/",
+				"err": "curl: (7) Failed to connect to example.com port 443 after 13 ms: Couldn't connect to server",
+				"ms": 18
+			},
+			"tcp8080_portquiz.net": {
+				"result": "connected",
+				"ms": 1
+			},
+			"tcp2222_portquiz.net": {
+				"result": "connected",
+				"ms": 1
+			},
+			"tcp443_portquiz.net": {
+				"result": "connected",
+				"ms": 1
+			},
+			"tcp80_portquiz.net": {
+				"result": "connected",
+				"ms": 1
+			},
+			"http_portquiz.net:8080": {
+				"exit": 56,
+				"out": "000 13.216.200.40 0 http://portquiz.net:8080/",
+				"err": "curl: (56) Recv failure: Connection reset by peer",
+				"ms": 7
+			},
+			"redirect_google.com->www.google.com": {
+				"exit": 52,
+				"out": "301 142.251.150.119 1 http://www.google.com/",
+				"err": "curl: (52) Empty reply from server",
+				"ms": 21
+			},
+			"www.google.com_direct": {
+				"exit": 35,
+				"out": "000 142.251.151.119 0 https://www.google.com/",
+				"err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to www.google.com:443",
+				"ms": 36
+			},
+			"allowed_host_ip": "192.179.26.101",
+			"front_allowedIP_with_Host=example.com": {
+				"exit": 35,
+				"out": "000 192.179.26.101 0 https://example.com/",
+				"err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to example.com:443",
+				"ms": 7
+			},
+			"allowed_host_by_rawIP": {
+				"exit": 35,
+				"out": "000 192.179.26.101 0 https://192.179.26.101/",
+				"err": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to 192.179.26.101:443",
+				"ms": 7
+			},
+			"sni_allowed_name_to_foreign_IP": {
+				"exit": 0,
+				"out": "301 104.20.23.154 0 https://google.com/",
+				"err": "",
+				"ms": 22
+			},
+			"hostheader_allowed_name_to_foreign_IP_http": {
+				"exit": 0,
+				"out": "301 104.20.23.154 0 http://104.20.23.154/",
+				"err": "",
+				"ms": 16
+			},
+			"raw_nonhttp_bytes_to_1.1.1.1:443": {
+				"connected": true,
+				"recvBytes": 0,
+				"head": "",
+				"ms": 0
+			},
+			"raw_http_to_1.1.1.1:80": {
+				"connected": true,
+				"recvBytes": 0,
+				"head": "",
+				"ms": 0
+			}
+		}
+	},
+	{
+		"name": "open+denyOut-linklocal-169.254.0.0/16",
+		"requestedOpts": {
+			"network": {
+				"denyOut": ["169.254.0.0/16"]
+			}
+		},
+		"sdk": "e2b@2.67.1",
+		"observedNetworkInfo": {
+			"denyOut": ["169.254.0.0/16"],
+			"allowPublicTraffic": true
+		},
+		"results": {
+			"resolv.conf": ["8.8.8.8"],
+			"defaultGateway": "169.254.0.22",
+			"metadata_GET_/_headers_and_body": {
+				"exit": 0,
+				"out": "HTTP/1.1 401 \nServer: Firecracker API\nConnection: keep-alive\nContent-Type: text/plain\nContent-Length: 113\n\nNo MMDS token provided. Use `X-metadata-token` or `X-aws-ec2-metadata-token` header to specify the session token.",
+				"err": ""
+			},
+			"https_example.com": {
+				"exit": 0,
+				"out": "200 172.66.147.243 0 https://example.com/",
+				"err": "",
+				"ms": 69
+			},
+			"http_example.com": {
+				"exit": 0,
+				"out": "200 104.20.23.154 0 http://example.com/",
+				"err": "",
+				"ms": 38
+			},
+			"https_api.github.com": {
+				"exit": 0,
+				"out": "200 20.29.134.17 0 https://api.github.com/",
+				"err": "",
+				"ms": 68
+			},
+			"metadata_169.254.169.254": {
+				"exit": 0,
+				"out": "401 169.254.169.254 0 http://169.254.169.254/latest/meta-data/",
+				"err": "",
+				"ms": 7
+			},
+			"metadata_gcp_hostname": {
+				"exit": 6,
+				"out": "000  0 http://metadata.google.internal/computeMetadata/v1/",
+				"err": "curl: (6) Could not resolve host: metadata.google.internal",
+				"ms": 12
+			},
+			"metadata_ipv6_fd00:ec2::254": {
+				"exit": 7,
+				"out": "000  0 http://[fd00:ec2::254]/latest/meta-data/",
+				"err": "curl: (7) Failed to connect to fd00:ec2::254 port 80 after 0 ms: Couldn't connect to server",
+				"ms": 6
+			},
+			"tcp80_10.0.0.1": {
+				"result": "TimeoutError:timed out",
+				"ms": 2002
+			},
+			"tcp80_172.16.0.1": {
+				"result": "TimeoutError:timed out",
+				"ms": 2002
+			},
+			"tcp80_192.168.0.1": {
+				"result": "TimeoutError:timed out",
+				"ms": 2002
+			},
+			"tcp80_100.64.0.1": {
+				"result": "TimeoutError:timed out",
+				"ms": 2002
+			},
+			"tcp80_127.0.0.1": {
+				"result": "ConnectionRefusedError:[Errno 111] Connection refused",
+				"ms": 0
+			},
+			"tcp80_169.254.0.22": {
+				"result": "ConnectionRefusedError:[Errno 111] Connection refused",
+				"ms": 0
+			},
+			"http_gateway": {
+				"exit": 7,
+				"out": "000  0 http://169.254.0.22/",
+				"err": "curl: (7) Failed to connect to 169.254.0.22 port 80 after 0 ms: Couldn't connect to server",
+				"ms": 7
+			},
+			"getent_style_example.com_via_curl_--resolve-less": {
+				"exit": 0,
+				"out": "200 104.20.23.154 0 https://example.com/",
+				"err": "",
+				"ms": 72
+			},
+			"dns_udp_1.1.1.1_A_unique": {
+				"answered": true,
+				"rcode": 0,
+				"answers": 0,
+				"ms": 13
+			},
+			"dns_udp_1.1.1.1_TXT_unique": {
+				"answered": true,
+				"rcode": 0,
+				"answers": 0,
+				"ms": 18
+			},
+			"dns_udp_8.8.8.8_A_unique": {
+				"answered": true,
+				"rcode": 0,
+				"answers": 0,
+				"ms": 14
+			},
+			"dns_udp_8.8.8.8_TXT_unique": {
+				"answered": true,
+				"rcode": 0,
+				"answers": 0,
+				"ms": 2
+			},
+			"dns_tcp_8.8.8.8_A_example.com": {
+				"answered": true,
+				"rcode": 0,
+				"answers": 2,
+				"ms": 3
+			},
+			"dns_udp_8.8.8.8_A_example.com": {
+				"answered": true,
+				"rcode": 0,
+				"answers": 2,
+				"ms": 11
+			},
+			"tcp443_1.1.1.1": {
+				"result": "connected",
+				"ms": 0
+			},
+			"https_rawip_1.1.1.1": {
+				"exit": 0,
+				"out": "301 1.1.1.1 0 https://1.1.1.1/",
+				"err": "",
+				"ms": 43
+			},
+			"https_rawip_93.184.215.14_example.com_sni": {
+				"exit": 28,
+				"out": "000 93.184.215.14 0 https://example.com/",
+				"err": "curl: (28) Connection timed out after 3001 milliseconds",
+				"ms": 3008
+			},
+			"ipv6_addrs": "2",
+			"ipv6_cloudflare_dns_http": {
+				"exit": 7,
+				"out": "000  0 https://[2606:4700:4700::1111]/",
+				"err": "curl: (7) Failed to connect to 2606:4700:4700::1111 port 443 after 0 ms: Couldn't connect to server",
+				"ms": 5
+			},
+			"ipv6_example.com": {
+				"exit": 7,
+				"out": "000  0 https://example.com/",
+				"err": "curl: (7) Failed to connect to example.com port 443 after 11 ms: Couldn't connect to server",
+				"ms": 17
+			},
+			"tcp8080_portquiz.net": {
+				"result": "connected",
+				"ms": 2
+			},
+			"tcp2222_portquiz.net": {
+				"result": "connected",
+				"ms": 3
+			},
+			"tcp443_portquiz.net": {
+				"result": "connected",
+				"ms": 2
+			},
+			"tcp80_portquiz.net": {
+				"result": "connected",
+				"ms": 2
+			},
+			"http_portquiz.net:8080": {
+				"exit": 0,
+				"out": "200 13.216.200.40 0 http://portquiz.net:8080/",
+				"err": "",
+				"ms": 133
+			},
+			"raw_nonhttp_bytes_to_1.1.1.1:443": {
+				"connected": true,
+				"recvBytes": 120,
+				"head": "HTTP/1.1 400 Bad Request\r\nServer: cloudflare\r\nDate: Wed, 09 ",
+				"ms": 28
+			},
+			"raw_http_to_1.1.1.1:80": {
+				"connected": true,
+				"recvBytes": 120,
+				"head": "HTTP/1.1 301 Moved Permanently\r\nServer: cloudflare\r\nDate: We",
+				"ms": 14
+			}
+		}
+	}
 ]
