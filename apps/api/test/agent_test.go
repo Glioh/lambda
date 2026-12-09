@@ -218,6 +218,24 @@ func TestAgentEngineeringHTTPAndSSE(t *testing.T) {
 			t.Fatalf("SSE response exceeded the event budget: %d bytes", len(data))
 		}
 
+		req.Body, err = req.GetBody()
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		replayedResponse, err := srv.Client().Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		replayedData, err := io.ReadAll(replayedResponse.Body)
+		_ = replayedResponse.Body.Close()
+
+		if err != nil || strings.Contains(string(replayedData), `"status":"created"`) ||
+			!strings.Contains(string(replayedData), `"status":"succeeded"`) {
+			t.Fatalf("terminal stream replay regressed state: %s, %v", replayedData, err)
+		}
+
 		var terminal httpapi.AgentRun
 		expect(t, "cancel terminal run", call(t, srv, "alice", http.MethodPost,
 			"/api/agent-runs/"+started.ID+"/cancel", nil, &terminal), 200)

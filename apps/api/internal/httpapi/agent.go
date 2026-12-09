@@ -11,7 +11,6 @@ import (
 	"unicode/utf8"
 
 	"github.com/danielgtaylor/huma/v2"
-	"github.com/google/uuid"
 
 	"github.com/Glioh/lambda/apps/api/internal/agent"
 	"github.com/Glioh/lambda/apps/api/internal/ai"
@@ -200,14 +199,13 @@ func (s *Server) executeAgent(ctx context.Context, in *agentExecuteInput) (*huma
 		return nil, s.agentFailure(ctx, agent.ErrInvalidRequest)
 	}
 
-	return s.agentEventStream(ctx, u, id, run.ChatID, in.IdempotencyKey, request, in.Body.Scenario), nil
+	return s.agentEventStream(ctx, u, run, in.IdempotencyKey, request, in.Body.Scenario), nil
 }
 
 func (s *Server) agentEventStream(
 	ctx context.Context,
 	u user.User,
-	id uuid.UUID,
-	chatID uuid.UUID,
+	run agent.Run,
 	key string,
 	request []byte,
 	scenario string,
@@ -232,14 +230,14 @@ func (s *Server) agentEventStream(
 		if !emit("agent.state.v1", struct {
 			Version int      `json:"version"`
 			Run     AgentRun `json:"run"`
-		}{1, AgentRun{ID: id.String(), ChatID: chatID.String(), Status: "created"}}) {
+		}{1, publicAgentRun(run)}) {
 			return
 		}
 
 		result, executeErr := s.agentRuns.Execute(
 			ctx,
 			u,
-			id,
+			run.ID,
 			key,
 			request,
 			s.agentModel(scenario),

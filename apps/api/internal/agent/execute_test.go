@@ -75,10 +75,11 @@ func (m waitForCancelModel) Invoke(ctx context.Context, request ai.InvocationReq
 }
 
 type coordinatedModel struct {
-	calls   atomic.Int32
-	entered chan int
-	release chan struct{}
-	steps   []ai.InvocationResult
+	calls        atomic.Int32
+	entered      chan int
+	firstRelease chan struct{}
+	release      chan struct{}
+	steps        []ai.InvocationResult
 }
 
 func (m *coordinatedModel) Invoke(ctx context.Context, request ai.InvocationRequest) (ai.InvocationResult, error) {
@@ -89,7 +90,14 @@ func (m *coordinatedModel) Invoke(ctx context.Context, request ai.InvocationRequ
 		return ai.InvocationResult{}, ctx.Err()
 	}
 
-	if i == 1 {
+	switch i {
+	case 0:
+		select {
+		case <-m.firstRelease:
+		case <-ctx.Done():
+			return ai.InvocationResult{}, ctx.Err()
+		}
+	case 1:
 		select {
 		case <-m.release:
 		case <-ctx.Done():
@@ -599,7 +607,7 @@ func TestExecuteClaimAcrossServicesAndAfterFirstAttempt(t *testing.T) {
 	run := startRun(t, f, u, w.ChatID, key, prompt)
 	other := agent.NewService(f.pool, f.chats)
 	model := &coordinatedModel{
-		entered: make(chan int, 2), release: make(chan struct{}),
+		entered: make(chan int, 2), firstRelease: make(chan struct{}), release: make(chan struct{}),
 		steps: []ai.InvocationResult{
 			{Stop: ai.StopToolCalls, ToolCalls: []ai.ToolCall{toolCall("first", "mock.v1.read", `{"key":"alpha"}`)}},
 			{Stop: ai.StopFinal, Content: []ai.ContentBlock{{Text: "done"}}},
@@ -618,11 +626,12 @@ func TestExecuteClaimAcrossServicesAndAfterFirstAttempt(t *testing.T) {
 		done <- outcome{got, err}
 	}()
 
-	var releaseOnce sync.Once
+	var releaseOnce, firstReleaseOnce sync.Once
 
 	ownerFinished := false
 
 	t.Cleanup(func() {
+		firstReleaseOnce.Do(func() { close(model.firstRelease) })
 		releaseOnce.Do(func() { close(model.release) })
 
 		if ownerFinished {
@@ -649,6 +658,8 @@ func TestExecuteClaimAcrossServicesAndAfterFirstAttempt(t *testing.T) {
 	if err != nil || duplicate.Status != "running" || model.calls.Load() != 1 {
 		t.Fatalf("duplicate=%+v calls=%d err=%v", duplicate, model.calls.Load(), err)
 	}
+
+	firstReleaseOnce.Do(func() { close(model.firstRelease) })
 
 	select {
 	case step := <-model.entered:
