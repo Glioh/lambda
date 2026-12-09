@@ -37,5 +37,5 @@ func (m Semantic) Invoke(ctx context.Context, request ai.InvocationRequest) (ai.
 		result.Usage.Certainty = ai.UsageUnknown
 	}
 
-	return result, nil
+	return result, result.Err
 }

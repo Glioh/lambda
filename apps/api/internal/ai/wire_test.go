@@ -22,6 +22,21 @@ type streamScenario struct {
 	Continuation json.RawMessage   `json:"continuation"`
 }
 
+type failingReader struct{ sent bool }
+
+func (r *failingReader) Read(p []byte) (int, error) {
+	if r.sent {
+		return 0, errors.New("reader stopped")
+	}
+
+	r.sent = true
+
+	return copy(
+		p,
+		"data: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call-1\",\"function\":{\"name\":\"x\",\"arguments\":\"{}\"}}]}}]}\n\n",
+	), nil
+}
+
 func TestOpenAIWireStreams(t *testing.T) {
 	var fixture struct {
 		Scenarios []streamScenario `json:"scenarios"`
@@ -147,6 +162,165 @@ func TestAnthropicWireStreams(t *testing.T) {
 	}
 }
 
+func TestOpenAIParserRejectsChoiceAndTerminalViolations(t *testing.T) {
+	tests := map[string]string{
+		"missing-index":        `{"choices":[{"delta":{"content":"x"},"finish_reason":"stop"}]}`,
+		"other-choice":         `{"choices":[{"index":1,"delta":{"content":"x"},"finish_reason":"stop"}]}`,
+		"multiple-choices":     `{"choices":[{"index":0,"delta":{}},{"index":0,"delta":{}}]}`,
+		"duplicate-finish":     `{"choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}`,
+		"legacy-function-call": `{"choices":[{"index":0,"delta":{"function_call":{"name":"x"}},"finish_reason":"stop"}]}`,
+		"empty-usage":          `{"choices":[{"index":0,"delta":{"content":"x"},"finish_reason":"stop"}],"usage":{}}`,
+	}
+	for name, event := range tests {
+		t.Run(name, func(t *testing.T) {
+			wire := "data: " + event + "\n\n"
+			if name == "duplicate-finish" {
+				wire += "data: " + event + "\n\n"
+			}
+
+			if name == "empty-usage" {
+				wire = "data: " + event + "\n\ndata: [DONE]\n\n"
+			}
+
+			result, err := openai.DecodeOpenAIStream(strings.NewReader(wire), "i", "a")
+			if name == "empty-usage" {
+				if err != nil || result.Usage.Certainty != ai.UsageUnknown {
+					t.Fatalf("usage should remain unknown: %+v %v", result, err)
+				}
+			} else if err == nil || len(result.ToolCalls) != 0 {
+				t.Fatalf("invalid stream accepted: %+v", result)
+			}
+		})
+	}
+
+	wire := "data: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"late\"}}]}\n\n"
+	if _, err := openai.DecodeOpenAIStream(strings.NewReader(wire), "i", "a"); err == nil {
+		t.Fatal("content after [DONE] accepted")
+	}
+}
+
+func TestOpenAIUsageRequiresPresentConsistentCounters(t *testing.T) {
+	for name, events := range map[string][]string{
+		"explicit-zero": {`{"choices":[],"usage":{"prompt_tokens":0,"completion_tokens":0}}`},
+		"conflicting": {
+			`{"choices":[],"usage":{"prompt_tokens":4,"completion_tokens":2}}`,
+			`{"choices":[],"usage":{"prompt_tokens":3,"completion_tokens":2}}`,
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var wire strings.Builder
+			for _, event := range events {
+				fmt.Fprintf(&wire, "data: %s\n\n", event)
+			}
+
+			wire.WriteString(
+				"data: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n",
+			)
+
+			result, err := openai.DecodeOpenAIStream(strings.NewReader(wire.String()), "i", "a")
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			want := ai.UsageFinal
+
+			if name == "conflicting" {
+				want = ai.UsageUnknown
+			}
+
+			if result.Usage.Certainty != want ||
+				name == "explicit-zero" && (result.Usage.Input != 0 || result.Usage.Output != 0) {
+				t.Fatalf("usage certainty/value=%+v, want %s", result.Usage, want)
+			}
+		})
+	}
+}
+
+func TestAnthropicParserRejectsBadStateAndHostedTools(t *testing.T) {
+	start := `{"type":"message_start","message":{"usage":{"input_tokens":0}}}`
+	goodEnd := `{"type":"message_delta","delta":{"stop_reason":"end_turn"}}`
+	stop := `{"type":"message_stop"}`
+
+	tests := map[string]string{
+		"event-before-start":  `{"type":"message_stop"}`,
+		"duplicate-start":     start + "\n" + start,
+		"conflicting-stop":    start + "\n" + goodEnd + "\n" + `{"type":"message_delta","delta":{"stop_reason":"tool_use"}}` + "\n" + stop,
+		"hosted-block":        start + "\n" + `{"type":"content_block_start","index":0,"content_block":{"type":"server_tool_use","id":"x","name":"web_search","input":{}}}` + "\n" + goodEnd + "\n" + stop,
+		"delta-kind-mismatch": start + "\n" + `{"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}` + "\n" + `{"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":"{}"}}` + "\n" + goodEnd + "\n" + stop,
+		"content-after-stop":  start + "\n" + goodEnd + "\n" + stop + "\n" + `{"type":"message_delta","delta":{}}`,
+		"empty-usage":         start + "\n" + goodEnd + "\n" + stop,
+	}
+	for name, events := range tests {
+		t.Run(name, func(t *testing.T) {
+			wire := ""
+			for event := range strings.SplitSeq(events, "\n") {
+				wire += "data: " + event + "\n\n"
+			}
+
+			result, err := anthropic.DecodeAnthropicStream(strings.NewReader(wire), "i", "a")
+			if name == "empty-usage" {
+				if err != nil || result.Usage.Certainty != ai.UsagePartial {
+					t.Fatalf("missing output count should be partial: %+v %v", result, err)
+				}
+			} else if err == nil || len(result.ToolCalls) != 0 {
+				t.Fatalf("invalid stream accepted: %+v", result)
+			}
+		})
+	}
+}
+
+func TestAnthropicUsageAllowsExplicitZeroCounters(t *testing.T) {
+	wire := "data: {\"type\":\"message_start\",\"message\":{\"usage\":{\"input_tokens\":0}}}\n\n" +
+		"data: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"end_turn\"},\"usage\":{\"output_tokens\":0}}\n\n" +
+		"data: {\"type\":\"message_stop\"}\n\n"
+
+	result, err := anthropic.DecodeAnthropicStream(strings.NewReader(wire), "i", "a")
+	if err != nil || result.Usage.Certainty != ai.UsageFinal || result.Usage.Input != 0 || result.Usage.Output != 0 {
+		t.Fatalf("explicit zeros lost: result=%+v err=%v", result, err)
+	}
+}
+
+func TestSemanticDecodersBoundManySmallEvents(t *testing.T) {
+	var stream strings.Builder
+	for range 800_000 {
+		stream.WriteString(": keepalive\n")
+	}
+
+	if _, err := openai.DecodeOpenAIStream(strings.NewReader(stream.String()), "i", "a"); err == nil {
+		t.Fatal("OpenAI stream byte limit not enforced")
+	}
+
+	if _, err := anthropic.DecodeAnthropicStream(strings.NewReader(stream.String()), "i", "a"); err == nil {
+		t.Fatal("Anthropic stream byte limit not enforced")
+	}
+}
+
+func TestSemanticDecodersDoNotReturnCallsAfterReaderError(t *testing.T) {
+	for name, decode := range map[string]func(*failingReader) (ai.InvocationResult, error){
+		"openai": func(r *failingReader) (ai.InvocationResult, error) { return openai.DecodeOpenAIStream(r, "i", "a") },
+		"anthropic": func(r *failingReader) (ai.InvocationResult, error) {
+			return anthropic.DecodeAnthropicStream(r, "i", "a")
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			result, err := decode(&failingReader{})
+			if err == nil || len(result.ToolCalls) != 0 {
+				t.Fatalf("calls survived reader failure: result=%+v err=%v", result, err)
+			}
+		})
+	}
+}
+
+func TestSemanticMockReturnsConfiguredError(t *testing.T) {
+	want := errors.New("configured mock failure")
+
+	model := mockllm.Semantic{Result: ai.InvocationResult{Stop: ai.StopFinal}, Err: want}
+	result, err := model.Invoke(t.Context(), ai.InvocationRequest{InvocationID: "i", AttemptID: "a"})
+	if !errors.Is(err, want) || !errors.Is(result.Err, want) {
+		t.Fatalf("configured failure result=%+v err=%v", result, err)
+	}
+}
+
 func expectedUsage(id string) ai.UsageCertainty {
 	if id == "usage-unknown" {
 		return ai.UsageUnknown
@@ -170,6 +344,22 @@ func TestValidateInvocationRejectsIdentityAndPairingErrors(t *testing.T) {
 	for name, change := range map[string]func(*ai.InvocationRequest, *ai.InvocationResult){
 		"identity":       func(_ *ai.InvocationRequest, r *ai.InvocationResult) { r.AttemptID = "other" },
 		"missing-result": func(_ *ai.InvocationRequest, _ *ai.InvocationResult) {},
+		"duplicate-unpaired-call": func(q *ai.InvocationRequest, _ *ai.InvocationResult) {
+			q.Messages[0].ToolCalls = append(q.Messages[0].ToolCalls, call)
+			q.Messages = append(q.Messages, ai.InvocationMessage{Role: ai.RoleTool, ToolResult: &ai.ToolResult{CallID: "call-1", Value: json.RawMessage(`null`)}})
+		},
+		"unknown-role": func(q *ai.InvocationRequest, _ *ai.InvocationResult) {
+			q.Messages = []ai.InvocationMessage{{Role: "bogus"}}
+		},
+		"tool-call-on-user": func(q *ai.InvocationRequest, _ *ai.InvocationResult) {
+			q.Messages = []ai.InvocationMessage{{Role: ai.RoleUser, ToolCalls: []ai.ToolCall{call}}}
+		},
+		"missing-tool-result-payload": func(q *ai.InvocationRequest, _ *ai.InvocationResult) {
+			q.Messages = append(q.Messages, ai.InvocationMessage{Role: ai.RoleTool})
+		},
+		"malformed-historical-call": func(q *ai.InvocationRequest, _ *ai.InvocationResult) {
+			q.Messages[0].ToolCalls[0].Arguments = json.RawMessage(`{broken`)
+		},
 		"unknown-result": func(q *ai.InvocationRequest, _ *ai.InvocationResult) {
 			q.Messages = append(q.Messages, ai.InvocationMessage{Role: ai.RoleTool, ToolResult: &ai.ToolResult{CallID: "foreign", Value: json.RawMessage(`null`)}})
 		},
@@ -180,6 +370,24 @@ func TestValidateInvocationRejectsIdentityAndPairingErrors(t *testing.T) {
 			q.Messages = append(q.Messages, ai.InvocationMessage{Role: ai.RoleTool, ToolResult: &ai.ToolResult{CallID: "call-1", Value: json.RawMessage(`null`)}})
 			q.Messages = append(q.Messages, ai.InvocationMessage{Role: ai.RoleTool, ToolResult: &ai.ToolResult{CallID: "call-1", Value: json.RawMessage(`null`)}})
 		},
+		"unknown-stop": func(_ *ai.InvocationRequest, r *ai.InvocationResult) { r.Stop = "provider-new-stop" },
+		"empty-stop":   func(_ *ai.InvocationRequest, r *ai.InvocationResult) { r.Stop = "" },
+		"unknown-usage": func(_ *ai.InvocationRequest, r *ai.InvocationResult) {
+			r.Usage.Certainty = "probably-final"
+		},
+		"negative-usage": func(_ *ai.InvocationRequest, r *ai.InvocationResult) { r.Usage.Input = -1 },
+		"malformed-produced-call": func(_ *ai.InvocationRequest, r *ai.InvocationResult) {
+			r.Stop = ai.StopToolCalls
+			r.ToolCalls = []ai.ToolCall{{ID: "new-call", Name: "lookup", Arguments: json.RawMessage(`{broken`)}}
+		},
+		"missing-produced-call-name": func(_ *ai.InvocationRequest, r *ai.InvocationResult) {
+			r.Stop = ai.StopToolCalls
+			r.ToolCalls = []ai.ToolCall{{ID: "new-call", Arguments: json.RawMessage(`{}`)}}
+		},
+		"duplicate-produced-call-id": func(_ *ai.InvocationRequest, r *ai.InvocationResult) {
+			r.Stop = ai.StopToolCalls
+			r.ToolCalls = []ai.ToolCall{call, call}
+		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			request, got := base, result
@@ -189,6 +397,28 @@ func TestValidateInvocationRejectsIdentityAndPairingErrors(t *testing.T) {
 				t.Fatal("invalid invocation accepted")
 			}
 		})
+	}
+}
+
+func TestValidateInvocationAcceptsParallelToolHistory(t *testing.T) {
+	calls := []ai.ToolCall{
+		{ID: "call-a", Name: "lookup", Arguments: json.RawMessage(`{"q":"a"}`)},
+		{ID: "call-b", Name: "lookup", Arguments: json.RawMessage(`{"q":"b"}`)},
+	}
+
+	request := ai.InvocationRequest{InvocationID: "i1", AttemptID: "a1", Messages: []ai.InvocationMessage{
+		{Role: ai.RoleAssistant, ToolCalls: calls},
+		{Role: ai.RoleTool, ToolResult: &ai.ToolResult{CallID: "call-b", Value: json.RawMessage(`null`)}},
+		{Role: ai.RoleTool, ToolResult: &ai.ToolResult{CallID: "call-a", Value: json.RawMessage(`{"ok":true}`)}},
+	}}
+	result := ai.InvocationResult{
+		InvocationID: "i1",
+		AttemptID:    "a1",
+		Stop:         ai.StopFinal,
+		Usage:        ai.Usage{Certainty: ai.UsageUnknown},
+	}
+	if err := ai.ValidateInvocation(request, result); err != nil {
+		t.Fatalf("valid parallel history rejected: %v", err)
 	}
 }
 

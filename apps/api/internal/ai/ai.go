@@ -14,7 +14,6 @@ import (
 type Role string
 
 // The roles a model accepts.
-// Normalized model stop reasons.
 const (
 	RoleSystem    Role = "system"
 	RoleUser      Role = "user"
@@ -80,8 +79,7 @@ type ToolResult struct {
 // StopReason is the normalized provider termination reason.
 type StopReason string
 
-// Provider usage confidence levels.
-// Normalized model stop reasons.
+// StopFinal and related values are normalized model stop reasons.
 const (
 	StopFinal      StopReason = "final"
 	StopToolCalls  StopReason = "tool_calls"
@@ -97,7 +95,7 @@ const (
 // UsageCertainty says whether usage is complete, provisional, or unavailable.
 type UsageCertainty string
 
-// Provider usage confidence levels.
+// UsageFinal and related values are provider usage confidence levels.
 const (
 	UsageFinal   UsageCertainty = "final"
 	UsagePartial UsageCertainty = "partial"
