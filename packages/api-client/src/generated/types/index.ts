@@ -1,4 +1,21 @@
+export type {
+	AgentExecuteRequest,
+	AgentExecuteRequestScenarioEnumKey,
+} from "./AgentExecuteRequest";
+export type { AgentRun, AgentRunStatusEnumKey } from "./AgentRun";
+export type { AgentRunRequest, AgentRunRequestScenarioEnumKey } from "./AgentRunRequest";
 export type { AttachmentReadOutputBody } from "./AttachmentReadOutputBody";
+export type {
+	CancelAgentRunOptions,
+	CancelAgentRunPath,
+	CancelAgentRunResponse,
+	CancelAgentRunResponses,
+	CancelAgentRunStatus200,
+	CancelAgentRunStatus401,
+	CancelAgentRunStatus404,
+	CancelAgentRunStatus422,
+	CancelAgentRunStatus500,
+} from "./CancelAgentRun";
 export type {
 	CompleteAttachmentOptions,
 	CompleteAttachmentPath,
@@ -82,6 +99,33 @@ export type {
 export type { EditMessageInputBody } from "./EditMessageInputBody";
 export type { ErrorDetail } from "./ErrorDetail";
 export type { ErrorModel } from "./ErrorModel";
+export type {
+	ExecuteAgentRunBody,
+	ExecuteAgentRunHeaders,
+	ExecuteAgentRunOptions,
+	ExecuteAgentRunPath,
+	ExecuteAgentRunResponse,
+	ExecuteAgentRunResponses,
+	ExecuteAgentRunStatus200,
+	ExecuteAgentRunStatus400,
+	ExecuteAgentRunStatus401,
+	ExecuteAgentRunStatus404,
+	ExecuteAgentRunStatus409,
+	ExecuteAgentRunStatus422,
+	ExecuteAgentRunStatus500,
+	ExecuteAgentRunStatus503,
+} from "./ExecuteAgentRun";
+export type {
+	GetAgentRunOptions,
+	GetAgentRunPath,
+	GetAgentRunResponse,
+	GetAgentRunResponses,
+	GetAgentRunStatus200,
+	GetAgentRunStatus401,
+	GetAgentRunStatus404,
+	GetAgentRunStatus422,
+	GetAgentRunStatus500,
+} from "./GetAgentRun";
 export type {
 	GetAttachmentURLOptions,
 	GetAttachmentURLPath,
@@ -217,8 +261,25 @@ export type {
 	SendMessageStatus429,
 	SendMessageStatus500,
 } from "./SendMessage";
+export type {
+	StartAgentRunBody,
+	StartAgentRunHeaders,
+	StartAgentRunOptions,
+	StartAgentRunResponse,
+	StartAgentRunResponses,
+	StartAgentRunStatus201,
+	StartAgentRunStatus400,
+	StartAgentRunStatus401,
+	StartAgentRunStatus404,
+	StartAgentRunStatus409,
+	StartAgentRunStatus422,
+	StartAgentRunStatus500,
+} from "./StartAgentRun";
 export type { Upload } from "./Upload";
 export type { Usage, UsagePlanEnumKey } from "./Usage";
+export { agentExecuteRequestScenarioEnum } from "./AgentExecuteRequest";
+export { agentRunStatusEnum } from "./AgentRun";
+export { agentRunRequestScenarioEnum } from "./AgentRunRequest";
 export { messageCompletionStatusEnum, messageRoleEnum, messageTypeEnum } from "./Message";
 export { messageAttachmentMimeTypeEnum } from "./MessageAttachment";
 export { projectWorkspaceNameSourceEnum } from "./ProjectWorkspace";

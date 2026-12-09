@@ -1,3 +1,7 @@
+export { cancelAgentRun } from "./agent/cancelAgentRun";
+export { executeAgentRun } from "./agent/executeAgentRun";
+export { getAgentRun } from "./agent/getAgentRun";
+export { startAgentRun } from "./agent/startAgentRun";
 export { completeAttachment } from "./attachments/completeAttachment";
 export { deleteAttachment } from "./attachments/deleteAttachment";
 export { getAttachmentURL } from "./attachments/getAttachmentURL";
