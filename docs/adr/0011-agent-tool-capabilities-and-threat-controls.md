@@ -1,6 +1,6 @@
 # ADR 0011: Proposed Agent Tool Capabilities and Threat Controls (AH-ADR4)
 
-- Status: Proposed; security, Go lead and product acceptance pending
+- Status: Accepted for internal mock-only AH1; live services and later releases remain gated
 - Date: 2026-12-09
 - Related: PRD §§7–8, 11; proposed ADR 0009; accepted ADRs 0001 and 0004
 
@@ -95,3 +95,12 @@ AH0/AH1 have no working approval feature. Do not present a proposed taxonomy as 
 No named person acceptance or actual-resource evidence was found in issues #82/#84 or the
 reviewed source on 2026-12-09. External writes remain disabled; mock evidence cannot close
 the real-enforcement gates.
+
+## Acceptance scope
+
+On 2026-12-09, the repository owner explicitly accepted ADRs 0009–0014 in the
+implementation session for internal mock-only AH1, including lifecycle, authorization,
+retention, inference and finite mock budgets. This supersedes pending-acceptance language
+below only within that scope. Recommendations remain gated for live services, paid tests,
+pricing, executor selection and Vevo integration. Historical proposal wording records the
+reviewed design; it is not evidence of implemented behavior or real-service conformance.

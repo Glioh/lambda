@@ -1,6 +1,6 @@
 # ADR 0013: Staged Agent Billing and Test Budget (AH-ADR6)
 
-- Status: Proposed; product/billing and security acceptance pending; paid policy not approved
+- Status: Accepted for internal mock-only AH1; live services and later releases remain gated
 - Date: 2026-12-09
 - Related: PRD §§3, 11.3, 14; proposed AH-ADR8 in ADR 0012; accepted ADR 0008
 
@@ -80,3 +80,12 @@ No individual owner acceptance, bounded spend authorization, provider price or a
 rule was found in issues #82/#86 or reviewed source on 2026-12-09. Therefore live paid tests
 and paid agent availability remain blocked. Any future authorization is specific to its
 experiment and does not imply a product price.
+
+## Acceptance scope
+
+On 2026-12-09, the repository owner explicitly accepted ADRs 0009–0014 in the
+implementation session for internal mock-only AH1, including lifecycle, authorization,
+retention, inference and finite mock budgets. This supersedes pending-acceptance language
+below only within that scope. Recommendations remain gated for live services, paid tests,
+pricing, executor selection and Vevo integration. Historical proposal wording records the
+reviewed design; it is not evidence of implemented behavior or real-service conformance.

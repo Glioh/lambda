@@ -1,6 +1,6 @@
 # ADR 0009: Proposed Agent Run Ownership and Lifecycle (AH-ADR1)
 
-- Status: Proposed; Go lead, product and security acceptance pending
+- Status: Accepted for internal mock-only AH1; live services and later releases remain gated
 - Date: 2026-12-09
 - Related: PRD §§5, 7, 11; accepted ADRs 0001, 0004 and 0008
 
@@ -159,3 +159,12 @@ until deletion succeeds. These are proposed ceilings, not approved policy.
 
 No named individual or owner acceptance was present in issues #82/#83 or the reviewed repo
 docs on 2026-12-09; role ownership above is therefore pending, not inferred.
+
+## Acceptance scope
+
+On 2026-12-09, the repository owner explicitly accepted ADRs 0009–0014 in the
+implementation session for internal mock-only AH1, including lifecycle, authorization,
+retention, inference and finite mock budgets. This supersedes pending-acceptance language
+below only within that scope. Recommendations remain gated for live services, paid tests,
+pricing, executor selection and Vevo integration. Historical proposal wording records the
+reviewed design; it is not evidence of implemented behavior or real-service conformance.

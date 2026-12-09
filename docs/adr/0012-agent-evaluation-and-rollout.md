@@ -1,6 +1,6 @@
 # ADR 0012: Proposed Agent Evaluation and Rollout (AH-ADR8)
 
-- Status: Proposed; evaluation, security, Go lead and product acceptance pending
+- Status: Accepted for internal mock-only AH1; live services and later releases remain gated
 - Date: 2026-12-09
 - Related: PRD §§13–15; proposed staged AH-ADR6 in ADR 0013
 
@@ -129,3 +129,12 @@ Triggers, telemetry and rollback owner are unresolved; no switch is implemented 
 The issues and reviewed docs identify these roles only; no individual approval or measured
 agent evidence was present on 2026-12-09. No executor choice, paid evaluation, production
 rollout or price is approved here.
+
+## Acceptance scope
+
+On 2026-12-09, the repository owner explicitly accepted ADRs 0009–0014 in the
+implementation session for internal mock-only AH1, including lifecycle, authorization,
+retention, inference and finite mock budgets. This supersedes pending-acceptance language
+below only within that scope. Recommendations remain gated for live services, paid tests,
+pricing, executor selection and Vevo integration. Historical proposal wording records the
+reviewed design; it is not evidence of implemented behavior or real-service conformance.

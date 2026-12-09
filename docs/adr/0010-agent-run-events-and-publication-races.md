@@ -1,6 +1,6 @@
 # ADR 0010: Proposed Agent Run Events and Publication Races (AH-ADR5)
 
-- Status: Proposed; Go lead, security, product and web acceptance pending
+- Status: Accepted for internal mock-only AH1; live services and later releases remain gated
 - Date: 2026-12-09
 - Related: proposed ADR 0009; accepted ADRs 0001, 0004 and 0008
 
@@ -90,3 +90,12 @@ Do not preserve content merely to simplify replay.
   event observer or restart recovery requires an explicit accepted amendment and AH7 evidence.
 
 These roles were not individually named or accepted in the reviewed issue/repository sources.
+
+## Acceptance scope
+
+On 2026-12-09, the repository owner explicitly accepted ADRs 0009–0014 in the
+implementation session for internal mock-only AH1, including lifecycle, authorization,
+retention, inference and finite mock budgets. This supersedes pending-acceptance language
+below only within that scope. Recommendations remain gated for live services, paid tests,
+pricing, executor selection and Vevo integration. Historical proposal wording records the
+reviewed design; it is not evidence of implemented behavior or real-service conformance.

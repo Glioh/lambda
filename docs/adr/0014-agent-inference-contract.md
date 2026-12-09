@@ -1,6 +1,6 @@
 # ADR 0014: Proposed Agent Inference Contract (AH-ADR7 local portion)
 
-- Status: Proposed; Go lead, security, product and Vevo acceptance pending
+- Status: Accepted for internal mock-only AH1; live services and later releases remain gated
 - Date: 2026-12-09
 - Related: proposed ADRs 0009-0013; accepted ADR 0004; issue #85
 
@@ -98,3 +98,12 @@ accepted vocabulary, architecture, capability, spend or runtime decision is made
   $0 and pricing unresolved under proposed ADR 0013.
 - Vevo counterpart: publish pinned inference and lifecycle artifacts plus conformance evidence;
   this proposal does not substitute for them.
+
+## Acceptance scope
+
+On 2026-12-09, the repository owner explicitly accepted ADRs 0009–0014 in the
+implementation session for internal mock-only AH1, including lifecycle, authorization,
+retention, inference and finite mock budgets. This supersedes pending-acceptance language
+below only within that scope. Recommendations remain gated for live services, paid tests,
+pricing, executor selection and Vevo integration. Historical proposal wording records the
+reviewed design; it is not evidence of implemented behavior or real-service conformance.
