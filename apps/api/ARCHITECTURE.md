@@ -211,6 +211,50 @@ be listed again. So a Project Workspace active during paging jumps ahead of the 
 can be missed by later pages but never listed twice, and untouched ones are each listed once. Clients refetch from the
 first page after any change they make or observe, and key merged pages by `id` (GO-10).
 
+## Sandbox boundary (AH3.1, ADR 0015)
+
+`internal/sandbox` is a new cohesive owner because a sandbox has its own lifecycle, durable
+records, caps and failure handling that fit neither `agent` (run/step/invocation state) nor
+`storage` (bytes). It depends on neither `agent` nor `httpapi`; `agent` depends on it only
+through the `agent.RunReleaser` interface (`SetRunReleaser`), called after a run becomes terminal
+(including cancellation and supersession). The E2B adapter, the only importer of
+`connectrpc.com/connect`, lives in `internal/sandbox/e2b` like `ai/openai`; its generated envd
+client is private under `e2b/internal/envd` (`npm run generate:e2b`, drift check
+`npm run check:e2b`, protos vendored in `e2b/proto` with the Apache-2.0 license and source commit).
+`sandbox/sandboxtest` holds the in-memory fake. Nothing wires a model-facing tool, route or
+Code Mode path; `cmd/api` only constructs the service when `E2B_API_KEY` and `E2B_TEMPLATE_ID`
+are both set and registers it as the run releaser.
+
+- **Scope.** `Service.Exec(ctx, runID, ...)` reads the run's canonical User and status from
+  persisted state (`agent_runs` joined to its Chat and Workspace); arguments never name a User or
+  sandbox. Only `running` runs may use a sandbox. A run is allocated at most one sandbox for its
+  lifetime (unique `sandbox_allocations.run_id`): no reuse, no replacement, no cross-User sharing,
+  and an allocation whose `user_id` no longer matches the run's owner is refused.
+- **Allocation record.** The row (`allocating`) is committed before the provider create call,
+  carries the allocation ID as the E2B `Idempotency-Key`, and the sandbox is tagged
+  `lambda_run_id`, `lambda_user_id`, `lambda_env`. It becomes `active` with the provider ID after
+  create, `create_failed` on a definite refusal, `cleanup_pending` when the outcome is unknown or a
+  destroy failed, and `destroyed` only after the provider confirms (204/404). The table has no
+  foreign keys on purpose: deleting a Chat must not erase the only record of a possibly live
+  sandbox. No transaction spans a provider call.
+- **Teardown.** `ReleaseRun` (run terminal/cancel/supersession) kills in-flight commands then
+  destroys. A cancelled command is killed by the adapter (`SendSignal` by exec tag; closing the
+  stream alone leaves the process running), then the Service destroys the sandbox. A failed destroy
+  is returned (`ErrDestroyFailed`), logged by class and kept `cleanup_pending`; retry is a repeated
+  `ReleaseRun`. The periodic sweeper, expiry handling and shutdown destroy are AH3.3; until then a
+  crashed Lambda leaks at most the 300 s sandbox timeout (E2B kills on timeout).
+- **Caps.** Wall time `min(remaining run budget, 300 s)` at create and per command; stdout+stderr
+  capped in the Go stream reader (the process is killed and the outcome is `too_large`, with the
+  kept prefix reported, never silently truncated; frames above 1 MiB are `too_large` too);
+  concurrent commands per run (default 2). **CPU-time and process-count quotas are not enforceable
+  at the E2B boundary** (AH0.3 measurement; the guest user can be root), so they are not claimed
+  and not imitated with guest `ulimit`. The VM (2 vCPU / 512 MiB), deny-all egress,
+  `allowPublicTraffic=false` and `exposeLocalhostPorts=false` are enforced by E2B at create.
+- **Secrets.** `E2B_API_KEY` is only in `config.E2B` and the adapter; the per-sandbox envd token
+  is held in adapter memory, dropped at destroy, and absent from the interface, records, logs and
+  errors (errors carry an operation, class and HTTP status only). After a restart the token is
+  gone, so the next command on a still-active allocation fails (`no_credential`) and the sandbox is destroyed.
+
 ## 2. Placement
 
 1. HTTP request/response behavior: `httpapi/<domain>.go` or `<domain>_<capability>.go`.
@@ -221,18 +265,19 @@ first page after any change they make or observe, and key merged pages by `id` (
    `storage/`, `auth/` or `config/`.
 6. No existing owner fits: justify a new cohesive package and update this file first.
 
-| Package      | Owns                                                                                                                                           | Does not own                                                                   |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `httpapi`    | Routes, request decoding, HTTP validation, status/errors, response serialization, SSE protocol, transport middleware                           | Product decisions, accounting, provider execution                              |
-| `chat`       | Chat and Message lifecycle, edit/retry/branch, completion policy, Chat context, title generation, Chat authorization and orchestration         | Byte storage, independent file lifecycle, provider protocol                    |
-| `project`    | Project Workspace lifecycle, name and title finalization, settings, project authorization and project rules                                    | Internal Chat operations                                                       |
-| `attachment` | Upload/finalization, file metadata, file validation, ownership, retrieval authorization, retention, cleanup, attachment association invariants | Chat history policy, physical storage protocol                                 |
-| `usage`      | Credits, reservations, settlement, idempotent accounting                                                                                       | HTTP abuse prevention, provider wire-format decoding                           |
-| `agent`      | Mock-only run lifecycle, canonical run identity, invocation/attempt records and outcomes                                                       | Chat authorization/history/publication, Credits, artifacts, provider protocols |
-| `user`       | Canonical Lambda User identity and account lifecycle                                                                                           | External session verification                                                  |
-| `auth`       | External identity verification, session/token mechanics, authenticated principal                                                               | Resource-specific authorization, account business policy                       |
-| `ai`         | Provider invocation, routing, streaming normalization, model capabilities, provider usage metadata                                             | Chat history mutation, Credit accounting policy                                |
-| `storage`    | Object storage and byte-level operations                                                                                                       | Attachment product policy, ownership, file limits                              |
+| Package      | Owns                                                                                                                                                          | Does not own                                                                           |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `httpapi`    | Routes, request decoding, HTTP validation, status/errors, response serialization, SSE protocol, transport middleware                                          | Product decisions, accounting, provider execution                                      |
+| `chat`       | Chat and Message lifecycle, edit/retry/branch, completion policy, Chat context, title generation, Chat authorization and orchestration                        | Byte storage, independent file lifecycle, provider protocol                            |
+| `project`    | Project Workspace lifecycle, name and title finalization, settings, project authorization and project rules                                                   | Internal Chat operations                                                               |
+| `attachment` | Upload/finalization, file metadata, file validation, ownership, retrieval authorization, retention, cleanup, attachment association invariants                | Chat history policy, physical storage protocol                                         |
+| `usage`      | Credits, reservations, settlement, idempotent accounting                                                                                                      | HTTP abuse prevention, provider wire-format decoding                                   |
+| `agent`      | Mock-only run lifecycle, canonical run identity, invocation/attempt records and outcomes                                                                      | Chat authorization/history/publication, Credits, artifacts, provider protocols         |
+| `sandbox`    | Lambda `Provider` interface for disposable run-scoped sandboxes, durable allocation records, run-owned lazy lifecycle, exec/output/concurrency caps, teardown | Model-facing tools, file transfer/artifacts (AH3.2), sweeper (AH3.3), vendor protocols |
+| `user`       | Canonical Lambda User identity and account lifecycle                                                                                                          | External session verification                                                          |
+| `auth`       | External identity verification, session/token mechanics, authenticated principal                                                                              | Resource-specific authorization, account business policy                               |
+| `ai`         | Provider invocation, routing, streaming normalization, model capabilities, provider usage metadata                                                            | Chat history mutation, Credit accounting policy                                        |
+| `storage`    | Object storage and byte-level operations                                                                                                                      | Attachment product policy, ownership, file limits                                      |
 
 A table, foreign key, route prefix or endpoint is not a package boundary. Attachments are a
 separate domain because they have an independent lifecycle (upload, validation, storage,
