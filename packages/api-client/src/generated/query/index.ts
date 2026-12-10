@@ -3,6 +3,10 @@ export {
 	cancelAgentRunMutationOptions,
 } from "./agent/useCancelAgentRun";
 export {
+	detachAgentRunMutationKey,
+	detachAgentRunMutationOptions,
+} from "./agent/useDetachAgentRun";
+export {
 	getAgentArtifactQueryKey,
 	getAgentArtifactQueryOptions,
 } from "./agent/useGetAgentArtifact";

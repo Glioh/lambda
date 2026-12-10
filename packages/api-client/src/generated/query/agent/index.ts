@@ -1,4 +1,5 @@
 export { cancelAgentRunMutationKey, cancelAgentRunMutationOptions } from "./useCancelAgentRun";
+export { detachAgentRunMutationKey, detachAgentRunMutationOptions } from "./useDetachAgentRun";
 export { getAgentArtifactQueryKey, getAgentArtifactQueryOptions } from "./useGetAgentArtifact";
 export {
 	getAgentCapabilitiesQueryKey,

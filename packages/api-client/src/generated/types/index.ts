@@ -83,6 +83,20 @@ export type {
 	DeleteProjectStatus500,
 } from "./DeleteProject";
 export type {
+	DetachAgentRunBody,
+	DetachAgentRunHeaders,
+	DetachAgentRunOptions,
+	DetachAgentRunPath,
+	DetachAgentRunResponse,
+	DetachAgentRunResponses,
+	DetachAgentRunStatus202,
+	DetachAgentRunStatus401,
+	DetachAgentRunStatus404,
+	DetachAgentRunStatus422,
+	DetachAgentRunStatus500,
+	DetachAgentRunStatus503,
+} from "./DetachAgentRun";
+export type {
 	EditAndResendMessageBody,
 	EditAndResendMessageHeaders,
 	EditAndResendMessageOptions,
@@ -237,6 +251,18 @@ export type {
 export type { MessageAttachment, MessageAttachmentMimeTypeEnumKey } from "./MessageAttachment";
 export type { MessageRequest } from "./MessageRequest";
 export type { Metadata } from "./Metadata";
+export type {
+	ObserveAgentRunHeaders,
+	ObserveAgentRunOptions,
+	ObserveAgentRunPath,
+	ObserveAgentRunResponse,
+	ObserveAgentRunResponses,
+	ObserveAgentRunStatus200,
+	ObserveAgentRunStatus401,
+	ObserveAgentRunStatus404,
+	ObserveAgentRunStatus422,
+	ObserveAgentRunStatus500,
+} from "./ObserveAgentRun";
 export type { ProjectWorkspace, ProjectWorkspaceNameSourceEnumKey } from "./ProjectWorkspace";
 export type { ProjectWorkspacePage } from "./ProjectWorkspacePage";
 export type { Prompt } from "./Prompt";

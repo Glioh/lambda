@@ -1,0 +1,69 @@
+package agent
+
+import (
+	"context"
+	"encoding/json"
+
+	"github.com/google/uuid"
+
+	"github.com/Glioh/lambda/apps/api/internal/user"
+)
+
+// RunEvent is one entry of a run's replayable event projection (AH7.4). Events are derived from
+// committed records, so every observer — including one reconnecting after a browser close —
+// sees the same sequence; Seq is a stable 1-based cursor. Events carry no tool payloads.
+type RunEvent struct {
+	Seq  int    `json:"seq"`
+	Type string `json:"type" enum:"model.recorded,tool.started,tool.completed,run.terminal"`
+	// Name is the model outcome, the tool name or the terminal status.
+	Name string `json:"name" maxLength:"128"`
+	// Detail is a failure code or terminal reason, never content.
+	Detail string `json:"detail,omitempty" maxLength:"128"`
+}
+
+// RunEvents returns the events after cursor `after` and whether the run is terminal. Observation
+// never blocks or changes execution; a cursor beyond the end returns no events.
+func (s *Service) RunEvents(ctx context.Context, u user.User, runID uuid.UUID, after int) ([]RunEvent, Run, error) {
+	run, err := s.Get(ctx, u, runID)
+	if err != nil {
+		return nil, Run{}, err
+	}
+
+	facts, err := s.q.ListAgentRunFacts(ctx, runID)
+	if err != nil {
+		return nil, Run{}, err
+	}
+
+	events := make([]RunEvent, 0, 2*len(facts)+1)
+	add := func(kind, name, detail string) {
+		events = append(events, RunEvent{Seq: len(events) + 1, Type: kind, Name: name, Detail: detail})
+	}
+
+	for _, f := range facts {
+		if f.Kind == "model" {
+			add("model.recorded", f.Name, f.State)
+			continue
+		}
+
+		add("tool.started", f.Name, "")
+
+		if f.State == "completed" {
+			add("tool.completed", f.Name, "")
+		}
+	}
+
+	if run.Status != "running" {
+		var result struct {
+			Reason string `json:"reason"`
+		}
+
+		_ = json.Unmarshal(run.TerminalResult, &result)
+		add("run.terminal", run.Status, result.Reason)
+	}
+
+	if after < 0 || after >= len(events) {
+		return []RunEvent{}, run, nil
+	}
+
+	return events[after:], run, nil
+}

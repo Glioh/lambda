@@ -218,6 +218,14 @@ linters:
             - pkg: github.com/Glioh/lambda/apps/api/internal/httpapi
               desc: Application domains must not depend on HTTP transport.
 
+        temporal-sdk:
+          files:
+            - "$all"
+            - "!**/internal/durable/**"
+          deny:
+            - pkg: go.temporal.io
+              desc: Temporal imports belong in internal/durable (ADR 0017).
+
         workos-sdk:
           files:
             - "$all"

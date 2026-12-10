@@ -268,6 +268,8 @@ func (s *Server) cancelAgent(ctx context.Context, in *agentRunPath) (*agentRunOu
 		return nil, s.agentFailure(ctx, err)
 	}
 
+	s.cancelDurable(ctx, id)
+
 	return &agentRunOutput{Body: publicAgentRun(run)}, nil
 }
 

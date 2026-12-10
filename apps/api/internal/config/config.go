@@ -32,6 +32,8 @@ type Config struct {
 	AgentCodeDisabled       bool
 	AgentSandboxDisabled    bool
 	AgentBlockedTools       []string
+	AgentDurableEnabled     bool
+	Temporal                Temporal
 }
 
 // Load reads the configuration from getenv (os.Getenv in production) and validates it.
@@ -41,8 +43,15 @@ type Config struct {
 //
 //nolint:gocognit // Keep ordered environment validation and explicit defaults in one place.
 func Load(getenv func(string) string) (Config, error) {
-	if denyFlag(getenv, "AGENT_DURABLE_ENABLED", false) {
-		return Config{}, errors.New("durable agent execution is unavailable")
+	temporal, err := LoadTemporal(getenv)
+	if err != nil {
+		return Config{}, err
+	}
+
+	// Durable runs need the workflow engine; without it the flag fails closed (ADR 0017).
+	durableEnabled := denyFlag(getenv, "AGENT_DURABLE_ENABLED", false)
+	if durableEnabled && !temporal.Enabled() {
+		return Config{}, errors.New("AGENT_DURABLE_ENABLED requires TEMPORAL_ADDRESS")
 	}
 
 	databaseURL := getenv("DATABASE_URL")
@@ -140,6 +149,8 @@ func Load(getenv func(string) string) (Config, error) {
 		AgentCodeDisabled:       denyFlag(getenv, "AGENT_CODE_DISABLED", true),
 		AgentSandboxDisabled:    denyFlag(getenv, "AGENT_SANDBOX_DISABLED", true),
 		AgentBlockedTools:       engineeringUsers(getenv("AGENT_BLOCKED_TOOLS")),
+		AgentDurableEnabled:     durableEnabled,
+		Temporal:                temporal,
 		R2:                      r2,
 		E2B:                     e2b,
 		TitleModel:              titleModel,

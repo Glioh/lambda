@@ -55,3 +55,17 @@ WHERE r.status = 'running'
   AND d.updated_at < clock_timestamp() - make_interval(secs => sqlc.arg(stale_seconds)::float8)
 ORDER BY d.updated_at
 LIMIT sqlc.arg(batch);
+
+-- name: ListAgentRunFacts :many
+-- Committed facts in commit order for the replayable event projection. Tool dispatch within a run
+-- is sequential, so a reservation's completion is the next fact after it.
+SELECT kind, ref, name, state, at FROM (
+    SELECT 'model'::text AS kind, a.id AS ref, a.outcome AS name, coalesce(a.failure_code, '')::text AS state,
+        a.created_at AS at
+    FROM agent_attempts a WHERE a.run_id = sqlc.arg(run_id)
+    UNION ALL
+    SELECT 'tool'::text, t.execution_id, t.tool_name, t.state, t.created_at
+    FROM agent_tool_executions t WHERE t.run_id = sqlc.arg(run_id)
+) facts
+ORDER BY at, ref
+LIMIT 64;

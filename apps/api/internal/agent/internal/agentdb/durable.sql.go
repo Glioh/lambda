@@ -216,6 +216,55 @@ func (q *Queries) ListAgentDurableAttempts(ctx context.Context, arg ListAgentDur
 	return items, nil
 }
 
+const listAgentRunFacts = `-- name: ListAgentRunFacts :many
+SELECT kind, ref, name, state, at FROM (
+    SELECT 'model'::text AS kind, a.id AS ref, a.outcome AS name, coalesce(a.failure_code, '')::text AS state,
+        a.created_at AS at
+    FROM agent_attempts a WHERE a.run_id = $1
+    UNION ALL
+    SELECT 'tool'::text, t.execution_id, t.tool_name, t.state, t.created_at
+    FROM agent_tool_executions t WHERE t.run_id = $1
+) facts
+ORDER BY at, ref
+LIMIT 64
+`
+
+type ListAgentRunFactsRow struct {
+	Kind  string
+	Ref   uuid.UUID
+	Name  string
+	State string
+	At    time.Time
+}
+
+// Committed facts in commit order for the replayable event projection. Tool dispatch within a run
+// is sequential, so a reservation's completion is the next fact after it.
+func (q *Queries) ListAgentRunFacts(ctx context.Context, runID uuid.UUID) ([]ListAgentRunFactsRow, error) {
+	rows, err := q.db.Query(ctx, listAgentRunFacts, runID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListAgentRunFactsRow
+	for rows.Next() {
+		var i ListAgentRunFactsRow
+		if err := rows.Scan(
+			&i.Kind,
+			&i.Ref,
+			&i.Name,
+			&i.State,
+			&i.At,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listAgentStepAttempts = `-- name: ListAgentStepAttempts :many
 SELECT s.step_number, s.invocation_id, a.id AS attempt_id, a.outcome, a.result
 FROM agent_steps s JOIN agent_attempts a ON a.step_id = s.id

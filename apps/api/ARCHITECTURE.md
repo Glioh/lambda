@@ -360,6 +360,52 @@ are both set and registers it as the run releaser.
   errors (errors carry an operation, class and HTTP status only). After a restart the token is
   gone, so the next command on a still-active allocation fails (`no_credential`) and the sandbox is destroyed.
 
+## Durable runs and the job queue (ADR 0017)
+
+Temporal is the workflow engine and job queue. `internal/durable` is its only importer
+(depguard). It owns the client/worker lifecycle, the `agent.run.v1` workflow, versioned activity
+adapters and maintenance Schedules; it writes no table. `agent` owns the durable operations in
+`agent/durable.go` (`PrepareDurable`, `ClaimDurable`, `StepDurable`, `DispatchDurable`,
+`FinishDurable`), migration 00022 (`agent_durable_runs`, `agent_durable_attempts`) and the
+replayable projection in `agent/observe.go`. No owner imports `durable`.
+
+- **Payloads.** Workflow and activity payloads carry identifiers, epochs, step numbers and
+  classes only; a codec rejects any payload over 2 KiB and activity failures carry only a class.
+  Tasks, model output and tool results live in PostgreSQL, so Chat deletion still erases them.
+- **Identity and fencing.** Workflow ID `agent-run/<run>` (reject-duplicate, use-existing): one
+  execution per run. `ClaimDurable` takes the request-owned execution claim and advances
+  `agent_durable_runs.epoch` under the Workspace, Chat, run lock order; every step checks the
+  epoch, and starting a model attempt re-checks it under the durable row lock. A run claimed by a
+  request first can never become durable, and vice versa.
+- **Steps.** Each activity rebuilds context from the first completed attempt of each earlier step
+  and the completed tool results, with a deterministic invocation ID and deadline, so a retry has
+  the same step fingerprint. A committed result replays without a model call. A `started`
+  attempt without a recorded result is marked `unknown`; at most two invocations per step, and
+  retries consume the run's invocation budget. Durable steps never offload context to artifacts
+  and refuse opaque continuation (`incomplete/unsupported_continuation`).
+- **Tools.** `DispatchDurable` reuses `dispatchCalls`/`DispatchTool`; completed calls replay. A
+  reservation without a result is an unknown effect: the run ends `incomplete/tool_effect_unknown`
+  and the call is never re-executed (AH7.2 adds per-effect-class reconciliation).
+- **Worker loss.** Worker shutdown cancels an activity with cause `ErrExecutorLost`;
+  `finishInterrupted` then records nothing and Temporal retries the activity on another worker.
+  Workflow cancellation cancels normally and the workflow finalizes `cancelled` in a disconnected
+  context. Cancel commits in PostgreSQL first, then `CancelAgentRun` is delivered.
+- **Reconciliation.** The `reconcile_agent_runs` job starts durable runs whose start was lost and
+  finalizes `incomplete/workflow_lost` runs whose workflow closed or vanished.
+- **Maintenance.** With `TEMPORAL_ADDRESS` set, `cmd/api` starts none of the attachment,
+  artifact, sandbox or billing loops; `cmd/worker` registers one Schedule per job (overlap Skip)
+  instead. Without Temporal the in-process loops remain. Sandbox `Shutdown` stays in `cmd/api`.
+- **HTTP.** `POST /api/agent-runs/{runId}/detach` (202) prepares and starts a durable run;
+  `GET /api/agent-runs/{runId}/observe` streams `agent.event.v1` with monotonic `id`s derived
+  from committed rows and resumes from `Last-Event-ID`; observers never block workers and a
+  browser disconnect does not cancel a durable run. `AGENT_DURABLE_ENABLED` requires
+  `TEMPORAL_ADDRESS`; routes stay engineering-only. Durable mode uses the scripted mock model,
+  like the request-owned routes.
+- **Tests.** `internal/durable` tests need `TEST_TEMPORAL_ADDRESS` (compose service `temporal`,
+  port 57233, namespace `lambda-test`) and `TEST_DATABASE_URL`; they skip otherwise.
+
+ADR 0004's no-queue rule remains true for ordinary Chat completions only.
+
 ## Artifact transfer and publication (AH3.2, ADR 0015)
 
 `internal/artifact` is a small new owner rather than an extension of `internal/attachment`.
@@ -432,6 +478,7 @@ adds its route and generated contract.
 | `user`       | Canonical Lambda User identity and account lifecycle                                                                                                                                  | External session verification                                                     |
 | `auth`       | External identity verification, session/token mechanics, authenticated principal                                                                                                      | Resource-specific authorization, account business policy                          |
 | `ai`         | Provider invocation, routing, streaming normalization, model capabilities, provider usage metadata                                                                                    | Chat history mutation, Credit accounting policy                                   |
+| `durable`    | Temporal client/worker lifecycle, workflow definitions, activity adapters, maintenance schedules                                                                                      | Business state, policy, authorization, table writes                               |
 | `storage`    | Object storage and byte-level operations                                                                                                                                              | Attachment product policy, ownership, file limits                                 |
 
 A table, foreign key, route prefix or endpoint is not a package boundary. Attachments are a

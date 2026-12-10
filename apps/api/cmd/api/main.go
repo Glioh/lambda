@@ -19,6 +19,7 @@ import (
 	"github.com/Glioh/lambda/apps/api/internal/chat"
 	"github.com/Glioh/lambda/apps/api/internal/config"
 	"github.com/Glioh/lambda/apps/api/internal/database"
+	"github.com/Glioh/lambda/apps/api/internal/durable"
 	"github.com/Glioh/lambda/apps/api/internal/httpapi"
 	"github.com/Glioh/lambda/apps/api/internal/project"
 	"github.com/Glioh/lambda/apps/api/internal/sandbox"
@@ -41,6 +42,7 @@ func main() {
 	}
 }
 
+//nolint:gocognit // Process wiring: optional owners and their background loops in dependency order.
 func run(logger *slog.Logger, level *slog.LevelVar) error {
 	cfg, err := config.Load(os.Getenv)
 	if err != nil {
@@ -112,8 +114,30 @@ func run(logger *slog.Logger, level *slog.LevelVar) error {
 		sandboxes.SetAdmissionDisabled(cfg.AgentSandboxDisabled)
 	}
 
+	// With Temporal configured, maintenance runs as scheduled jobs on cmd/worker (ADR 0017): each
+	// job has exactly one scheduler, so the in-process loops below stay off.
+	var (
+		workflows   *durable.Client
+		durableRuns httpapi.DurableRuns
+	)
+
+	if cfg.Temporal.Enabled() {
+		workflows, err = durable.Dial(ctx, cfg.Temporal, logger)
+		if err != nil {
+			return err
+		}
+		defer workflows.Close()
+
+		if cfg.AgentDurableEnabled {
+			durableRuns = workflows
+		}
+	}
+
+	inProcessMaintenance := workflows == nil
+
 	model := openai.NewModel(http.DefaultClient, cfg.OpenAIKey, cfg.OpenAIBaseURL, cfg.ChatModel)
 	server := httpapi.NewServer(httpapi.Dependencies{
+		Durable:               durableRuns,
 		Attachments:           attachments,
 		Authenticator:         verifier,
 		Users:                 user.NewService(pool, directory, logger),
@@ -137,7 +161,7 @@ func run(logger *slog.Logger, level *slog.LevelVar) error {
 		return err
 	}
 
-	if attachments != nil {
+	if attachments != nil && inProcessMaintenance {
 		sweepCtx, stopSweep := context.WithCancel(ctx)
 
 		sweepDone := make(chan struct{})
@@ -152,7 +176,13 @@ func run(logger *slog.Logger, level *slog.LevelVar) error {
 		sandboxCtx, stopSandboxes := context.WithCancel(ctx)
 
 		sandboxDone := make(chan struct{})
-		go func() { defer close(sandboxDone); sandboxes.RunSweeper(sandboxCtx) }()
+		go func() {
+			defer close(sandboxDone)
+
+			if inProcessMaintenance {
+				sandboxes.RunSweeper(sandboxCtx)
+			}
+		}()
 
 		defer func() {
 			stopSandboxes()
@@ -175,21 +205,26 @@ func run(logger *slog.Logger, level *slog.LevelVar) error {
 
 		agentRuns.SetContextArtifacts(artifacts)
 
-		sweepCtx, stopSweep := context.WithCancel(ctx)
+		if inProcessMaintenance {
+			sweepCtx, stopSweep := context.WithCancel(ctx)
 
-		sweepDone := make(chan struct{})
-		go func() { defer close(sweepDone); artifacts.RunSweep(sweepCtx) }()
+			sweepDone := make(chan struct{})
+			go func() { defer close(sweepDone); artifacts.RunSweep(sweepCtx) }()
 
-		defer func() { stopSweep(); <-sweepDone }()
+			defer func() { stopSweep(); <-sweepDone }()
+		}
 	}
 
 	handler, _ := server.Routes()
-	billingCtx, stopBilling := context.WithCancel(ctx)
 
-	billingDone := make(chan struct{})
-	go func() { defer close(billingDone); credits.RunAgentReconciliation(billingCtx, logger) }()
+	if inProcessMaintenance {
+		billingCtx, stopBilling := context.WithCancel(ctx)
 
-	defer func() { stopBilling(); <-billingDone }()
+		billingDone := make(chan struct{})
+		go func() { defer close(billingDone); credits.RunAgentReconciliation(billingCtx, logger) }()
+
+		defer func() { stopBilling(); <-billingDone }()
+	}
 
 	return httpapi.Serve(ctx, listener, handler, logger)
 }

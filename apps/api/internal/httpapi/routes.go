@@ -163,6 +163,7 @@ func (s *Server) Routes() (http.Handler, huma.API) {
 		OperationID: "cancelAgentRun", Method: http.MethodPost, Path: "/api/agent-runs/{runId}/cancel",
 		Summary: "Cancel an owned agent run", Tags: []string{"agent"}, Errors: []int{404},
 	}), s.cancelAgent)
+	s.durableRoutes(api)
 	huma.Register(api, s.protected(api, huma.Operation{
 		OperationID: "executeAgentRun",
 		Method:      http.MethodPost,

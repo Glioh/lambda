@@ -34,14 +34,14 @@ queue. This ADR is the AH-ADR7 workflow/queue contract. It changes three earlier
 
 ### Ownership
 
-| Concern                                                                                   | Owner                                                   |
-| ----------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| Run, invocation, attempt, tool-execution, nested-call and event rows; run policy/budgets  | `agent` (PostgreSQL, authoritative)                     |
-| Chat publication, generation fences                                                       | `chat`                                                  |
-| Holds, settlement, unknown-usage liability                                                | `usage`                                                 |
-| Sandbox allocations/teardown, artifacts                                                   | `sandbox`, `artifact`                                   |
-| Execution history, timers, signals, cancellation delivery, activity retries, task queues | Temporal                                                |
-| Temporal client/worker lifecycle, workflow definitions, activity adapters, schedules      | new `internal/durable` (sole importer of `go.temporal.io`) |
+| Concern                                                                                  | Owner                                                      |
+| ---------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Run, invocation, attempt, tool-execution, nested-call and event rows; run policy/budgets | `agent` (PostgreSQL, authoritative)                        |
+| Chat publication, generation fences                                                      | `chat`                                                     |
+| Holds, settlement, unknown-usage liability                                               | `usage`                                                    |
+| Sandbox allocations/teardown, artifacts                                                  | `sandbox`, `artifact`                                      |
+| Execution history, timers, signals, cancellation delivery, activity retries, task queues | Temporal                                                   |
+| Temporal client/worker lifecycle, workflow definitions, activity adapters, schedules     | new `internal/durable` (sole importer of `go.temporal.io`) |
 
 `durable` depends on owner services; no owner imports `durable`. Workflow code only sequences
 activities and reacts to signals/timers; every decision that reads or writes business state runs in
@@ -60,14 +60,14 @@ that replaces error messages with their class. Tests assert a canary never reach
 
 ### Identity, fencing and admission
 
-| Identity             | Value                                                    | Guarantee                                                                                                   |
-| -------------------- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Workflow ID          | `agent-run/<run UUID>`                                   | `WorkflowIDReusePolicy=RejectDuplicate`, conflict policy `UseExisting`: at most one workflow per run, ever |
-| Durable epoch        | `agent_runs.durable_epoch`, incremented by `claim`       | Every durable write is conditional on the epoch; a stale workflow execution or zombie attempt cannot commit |
-| Invocation           | Stable per `(run, step)`                                 | A retried step replays a recorded result; never re-invokes when a completed attempt exists                  |
-| Attempt              | New UUID per activity attempt                            | Correlation and settlement only; never the logical identity                                                 |
-| Tool execution       | `(run, invocation, call)` + canonical argument digest    | Existing `reserved`/`completed` record; completed replays, reserved is classified below                     |
-| Maintenance schedule | `maintenance/<job>`                                      | Overlap policy `Skip`; one schedule per job                                                                 |
+| Identity             | Value                                                 | Guarantee                                                                                                   |
+| -------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Workflow ID          | `agent-run/<run UUID>`                                | `WorkflowIDReusePolicy=RejectDuplicate`, conflict policy `UseExisting`: at most one workflow per run, ever  |
+| Durable epoch        | `agent_runs.durable_epoch`, incremented by `claim`    | Every durable write is conditional on the epoch; a stale workflow execution or zombie attempt cannot commit |
+| Invocation           | Stable per `(run, step)`                              | A retried step replays a recorded result; never re-invokes when a completed attempt exists                  |
+| Attempt              | New UUID per activity attempt                         | Correlation and settlement only; never the logical identity                                                 |
+| Tool execution       | `(run, invocation, call)` + canonical argument digest | Existing `reserved`/`completed` record; completed replays, reserved is classified below                     |
+| Maintenance schedule | `maintenance/<job>`                                   | Overlap policy `Skip`; one schedule per job                                                                 |
 
 The `claim` activity binds the run to the Temporal workflow execution: in one transaction under the
 run lock it verifies the run is `running`, owned, not superseded and in `durable` mode, increments
@@ -85,14 +85,14 @@ operations API, not through an unbounded in-process channel.
 Activity names are versioned (`agent.v1.*`, `maintenance.v1.*`). A behavior change ships as a new
 name or behind `workflow.GetVersion`; old workers keep the old name until their histories drain.
 
-| Activity                 | Start-to-close / heartbeat     | Retry policy                                    | Non-retryable classes                                                         |
-| ------------------------ | ------------------------------ | ----------------------------------------------- | ----------------------------------------------------------------------------- |
-| `agent.v1.claim`         | 10 s / —                       | 1 s ×2, max 5 attempts                          | `not_found`, `terminal`, `superseded`, `stale_epoch`, `invalid`               |
-| `agent.v1.step`          | invocation deadline (≤120 s) / 20 s | 2 s, max 2 attempts (one paid retry at most) | above + `budget`, `unknown_usage_unaffordable`, `refusal`                     |
-| `agent.v1.dispatch`      | tool deadline (≤60 s) / 15 s   | 1 s ×2, max 3 attempts, read-only effects only  | above + `effect_unknown`, `denied`, `invalid_output`                          |
-| `agent.v1.finalize`      | 15 s / —                       | 1 s ×2 capped 30 s, max 20 attempts             | `not_found` (Chat deleted: nothing to publish)                                |
-| `agent.v1.release`       | 60 s / —                       | 5 s ×2 capped 5 min, max 10 attempts            | none; exhaustion leaves `cleanup_pending` for the sandbox sweep               |
-| `maintenance.v1.<job>`   | 5 min / 30 s                   | 30 s ×2, max 3 attempts                         | none                                                                          |
+| Activity               | Start-to-close / heartbeat          | Retry policy                                   | Non-retryable classes                                           |
+| ---------------------- | ----------------------------------- | ---------------------------------------------- | --------------------------------------------------------------- |
+| `agent.v1.claim`       | 10 s / —                            | 1 s ×2, max 5 attempts                         | `not_found`, `terminal`, `superseded`, `stale_epoch`, `invalid` |
+| `agent.v1.step`        | invocation deadline (≤120 s) / 20 s | 2 s, max 2 attempts (one paid retry at most)   | above + `budget`, `unknown_usage_unaffordable`, `refusal`       |
+| `agent.v1.dispatch`    | tool deadline (≤60 s) / 15 s        | 1 s ×2, max 3 attempts, read-only effects only | above + `effect_unknown`, `denied`, `invalid_output`            |
+| `agent.v1.finalize`    | 15 s / —                            | 1 s ×2 capped 30 s, max 20 attempts            | `not_found` (Chat deleted: nothing to publish)                  |
+| `agent.v1.release`     | 60 s / —                            | 5 s ×2 capped 5 min, max 10 attempts           | none; exhaustion leaves `cleanup_pending` for the sandbox sweep |
+| `maintenance.v1.<job>` | 5 min / 30 s                        | 30 s ×2, max 3 attempts                        | none                                                            |
 
 Model invocation is read-only but paid. A retry of `step` is allowed only when the earlier attempt
 is recorded (`failed`/`cancelled`/`unknown`) and AH5 accounting can settle the earlier attempt's
@@ -115,15 +115,15 @@ reconciliation or AH7.3 approval before another attempt. External writes stay di
 
 ### Reconciliation of cross-store gaps
 
-| Gap                                                                    | Resolution                                                                                                        |
-| ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Activity committed in PostgreSQL, completion ack to Temporal lost      | Temporal retries; the activity finds the committed record and returns it without external I/O                     |
-| Provider/connector responded, record commit lost                       | Retry finds the attempt `started` without a result → records `unknown`; settlement and effect class decide retry  |
-| Run committed in `durable` mode, `StartWorkflow` failed or unknown     | Start is idempotent by workflow ID; `maintenance.v1.reconcile_runs` restarts durable runs with no workflow         |
-| Workflow failed/terminated without a terminal run                      | Reconciler finalizes `incomplete/workflow_lost` and releases resources                                            |
-| Run terminal in PostgreSQL (cancel, supersede, delete), workflow open  | Activities fail `terminal`/`not_found`; the workflow exits; the reconciler cancels stragglers                     |
-| Worker crash or lease loss                                             | Heartbeat timeout reschedules on another worker; epoch and record checks make the retry replay or classify       |
-| Paid retry with unknown usage                                          | Settle at reserved maximum before admitting a retry; never double-settle (settlement keyed by attempt)            |
+| Gap                                                                   | Resolution                                                                                                       |
+| --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Activity committed in PostgreSQL, completion ack to Temporal lost     | Temporal retries; the activity finds the committed record and returns it without external I/O                    |
+| Provider/connector responded, record commit lost                      | Retry finds the attempt `started` without a result → records `unknown`; settlement and effect class decide retry |
+| Run committed in `durable` mode, `StartWorkflow` failed or unknown    | Start is idempotent by workflow ID; `maintenance.v1.reconcile_runs` restarts durable runs with no workflow       |
+| Workflow failed/terminated without a terminal run                     | Reconciler finalizes `incomplete/workflow_lost` and releases resources                                           |
+| Run terminal in PostgreSQL (cancel, supersede, delete), workflow open | Activities fail `terminal`/`not_found`; the workflow exits; the reconciler cancels stragglers                    |
+| Worker crash or lease loss                                            | Heartbeat timeout reschedules on another worker; epoch and record checks make the retry replay or classify       |
+| Paid retry with unknown usage                                         | Settle at reserved maximum before admitting a retry; never double-settle (settlement keyed by attempt)           |
 
 ### Queue: workflow-mediated vs direct jobs
 

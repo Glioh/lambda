@@ -2,16 +2,27 @@ package config
 
 import "testing"
 
-func TestDurableAgentModeRemainsUnavailable(t *testing.T) {
-	_, err := Load(func(key string) string {
-		if key == "AGENT_DURABLE_ENABLED" {
-			return "true"
-		}
+func TestDurableAgentModeRequiresTemporal(t *testing.T) {
+	env := map[string]string{
+		"DATABASE_URL": "fixture", "WORKOS_CLIENT_ID": "fixture", "WORKOS_API_KEY": "fixture",
+		"AGENT_DURABLE_ENABLED": "true",
+	}
 
-		return "fixture"
-	})
-	if err == nil {
-		t.Fatal("unavailable durable execution accepted")
+	if _, err := Load(func(key string) string { return env[key] }); err == nil {
+		t.Fatal("durable execution accepted without a workflow engine")
+	}
+
+	env["TEMPORAL_ADDRESS"] = "localhost:7233"
+
+	cfg, err := Load(func(key string) string { return env[key] })
+	if err != nil || !cfg.AgentDurableEnabled || !cfg.Temporal.Enabled() || cfg.Temporal.Namespace != "default" {
+		t.Fatalf("cfg=%+v err=%v", cfg.Temporal, err)
+	}
+
+	env["TEMPORAL_ADDRESS"] = "no-port"
+
+	if _, err := Load(func(key string) string { return env[key] }); err == nil {
+		t.Fatal("malformed TEMPORAL_ADDRESS accepted")
 	}
 }
 

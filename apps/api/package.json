@@ -5,6 +5,7 @@
 	"scripts": {
 		"dev": "go run github.com/air-verse/air@v1.67.4 -c .air.toml",
 		"start": "node --env-file-if-exists=../../.env --env-file-if-exists=.env -e \"process.exit(require('node:child_process').spawnSync('go',['run','./cmd/api'], {stdio:'inherit'}).status ?? 1)\"",
+		"worker": "node --env-file-if-exists=../../.env --env-file-if-exists=.env -e \"process.exit(require('node:child_process').spawnSync('go',['run','./cmd/worker'], {stdio:'inherit'}).status ?? 1)\"",
 		"generate": "go run ./cmd/openapi",
 		"format": "go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0 fmt",
 		"format:check": "go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0 fmt --diff",

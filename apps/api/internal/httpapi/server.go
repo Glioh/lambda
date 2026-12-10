@@ -30,6 +30,8 @@ type Dependencies struct {
 	AgentEngineeringUsers []string
 	Completions           *chat.Completion
 	Logger                *slog.Logger
+	// Durable enables detached agent execution; nil keeps it unavailable.
+	Durable DurableRuns
 }
 
 // Server holds the dependencies handlers use; handlers are methods on it.
@@ -45,6 +47,7 @@ type Server struct {
 	agentModel            func(string) ai.InvocationModel
 	completions           *chat.Completion
 	logger                *slog.Logger
+	durable               DurableRuns
 }
 
 // NewServer constructs the HTTP transport.
@@ -66,6 +69,7 @@ func NewServer(deps Dependencies) *Server {
 		agentModel:            func(scenario string) ai.InvocationModel { return agent.ScriptedModel{Scenario: scenario} },
 		completions:           deps.Completions,
 		logger:                deps.Logger,
+		durable:               deps.Durable,
 	}
 }
 
