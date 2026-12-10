@@ -83,6 +83,18 @@ export type {
 	DeleteProjectStatus500,
 } from "./DeleteProject";
 export type {
+	DeleteSecretOptions,
+	DeleteSecretPath,
+	DeleteSecretResponse,
+	DeleteSecretResponses,
+	DeleteSecretStatus204,
+	DeleteSecretStatus401,
+	DeleteSecretStatus404,
+	DeleteSecretStatus422,
+	DeleteSecretStatus500,
+	DeleteSecretStatus503,
+} from "./DeleteSecret";
+export type {
 	EditAndResendMessageBody,
 	EditAndResendMessageHeaders,
 	EditAndResendMessageOptions,
@@ -229,6 +241,15 @@ export type {
 	ListProjectsStatus500,
 } from "./ListProjects";
 export type {
+	ListSecretsOptions,
+	ListSecretsResponse,
+	ListSecretsResponses,
+	ListSecretsStatus200,
+	ListSecretsStatus401,
+	ListSecretsStatus500,
+	ListSecretsStatus503,
+} from "./ListSecrets";
+export type {
 	Message,
 	MessageCompletionStatusEnumKey,
 	MessageRoleEnumKey,
@@ -240,6 +261,20 @@ export type { Metadata } from "./Metadata";
 export type { ProjectWorkspace, ProjectWorkspaceNameSourceEnumKey } from "./ProjectWorkspace";
 export type { ProjectWorkspacePage } from "./ProjectWorkspacePage";
 export type { Prompt } from "./Prompt";
+export type {
+	PutSecretBody,
+	PutSecretOptions,
+	PutSecretPath,
+	PutSecretResponse,
+	PutSecretResponses,
+	PutSecretStatus200,
+	PutSecretStatus400,
+	PutSecretStatus401,
+	PutSecretStatus413,
+	PutSecretStatus422,
+	PutSecretStatus500,
+	PutSecretStatus503,
+} from "./PutSecret";
 export type { Quantity, QuantityCertaintyEnumKey } from "./Quantity";
 export type { ReleaseHealth } from "./ReleaseHealth";
 export type {
@@ -289,9 +324,24 @@ export type {
 	RetryMessageStatus429,
 	RetryMessageStatus500,
 } from "./RetryMessage";
+export type {
+	RevokeSecretOptions,
+	RevokeSecretPath,
+	RevokeSecretResponse,
+	RevokeSecretResponses,
+	RevokeSecretStatus200,
+	RevokeSecretStatus401,
+	RevokeSecretStatus404,
+	RevokeSecretStatus422,
+	RevokeSecretStatus500,
+	RevokeSecretStatus503,
+} from "./RevokeSecret";
 export type { RunAction, RunActionStateEnumKey } from "./RunAction";
 export type { RunArtifact } from "./RunArtifact";
 export type { RunSummary, RunSummaryBillingStatusEnumKey } from "./RunSummary";
+export type { Secret } from "./Secret";
+export type { SecretListOutputBody } from "./SecretListOutputBody";
+export type { SecretValue } from "./SecretValue";
 export type {
 	SendMessageBody,
 	SendMessageHeaders,

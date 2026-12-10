@@ -205,6 +205,7 @@ func (s *Server) Routes() (http.Handler, huma.API) {
 		Errors: []int{404},
 	}), s.agentArtifact)
 	s.attachmentRoutes(api)
+	s.secretRoutes(api)
 	huma.Register(api, s.protected(api, huma.Operation{
 		OperationID: "getAgentOperations",
 		Method:      http.MethodGet,

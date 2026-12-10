@@ -13,6 +13,7 @@ import (
 	"github.com/Glioh/lambda/apps/api/internal/attachment"
 	"github.com/Glioh/lambda/apps/api/internal/chat"
 	"github.com/Glioh/lambda/apps/api/internal/project"
+	"github.com/Glioh/lambda/apps/api/internal/secrets"
 	"github.com/Glioh/lambda/apps/api/internal/usage"
 	"github.com/Glioh/lambda/apps/api/internal/user"
 )
@@ -30,6 +31,8 @@ type Dependencies struct {
 	AgentEngineeringUsers []string
 	Completions           *chat.Completion
 	Logger                *slog.Logger
+	// Secrets is nil when no KEK ring is configured; its routes then answer 503.
+	Secrets *secrets.Service
 }
 
 // Server holds the dependencies handlers use; handlers are methods on it.
@@ -45,6 +48,7 @@ type Server struct {
 	agentModel            func(string) ai.InvocationModel
 	completions           *chat.Completion
 	logger                *slog.Logger
+	secrets               *secrets.Service
 }
 
 // NewServer constructs the HTTP transport.
@@ -66,6 +70,7 @@ func NewServer(deps Dependencies) *Server {
 		agentModel:            func(scenario string) ai.InvocationModel { return scriptedAgentModel{scenario: scenario} },
 		completions:           deps.Completions,
 		logger:                deps.Logger,
+		secrets:               deps.Secrets,
 	}
 }
 

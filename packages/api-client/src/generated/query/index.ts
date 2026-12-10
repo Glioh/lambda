@@ -55,4 +55,8 @@ export {
 	renameProjectMutationKey,
 	renameProjectMutationOptions,
 } from "./projects/useRenameProject";
+export { deleteSecretMutationKey, deleteSecretMutationOptions } from "./secrets/useDeleteSecret";
+export { listSecretsQueryKey, listSecretsQueryOptions } from "./secrets/useListSecrets";
+export { putSecretMutationKey, putSecretMutationOptions } from "./secrets/usePutSecret";
+export { revokeSecretMutationKey, revokeSecretMutationOptions } from "./secrets/useRevokeSecret";
 export { getUsageQueryKey, getUsageQueryOptions } from "./usage/useGetUsage";
