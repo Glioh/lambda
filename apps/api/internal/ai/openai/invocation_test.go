@@ -35,6 +35,38 @@ func semanticRequest() ai.InvocationRequest {
 	}
 }
 
+func TestInvokeSingleToolCallConfiguration(t *testing.T) {
+	for _, disabled := range []bool{false, true} {
+		t.Run(fmt.Sprint(disabled), func(t *testing.T) {
+			model := serve(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				var body map[string]json.RawMessage
+				if json.NewDecoder(r.Body).Decode(&body) != nil {
+					t.Fatal("invalid request")
+				}
+
+				value, present := body["parallel_tool_calls"]
+				if disabled && (!present || string(value) != "false") || !disabled && present {
+					t.Error("parallel-call configuration did not match semantic request")
+				}
+
+				var tools []struct{ Function struct{ Name string } }
+				if json.Unmarshal(body["tools"], &tools) != nil || len(tools) != 1 {
+					t.Fatal("missing semantic tool")
+				}
+
+				w.Header().Set("Content-Type", "text/event-stream")
+				_, _ = io.WriteString(w, semanticWire(tools[0].Function.Name))
+			}))
+
+			request := semanticRequest()
+			request.DisableParallelToolCalls = disabled
+			if _, err := model.Invoke(t.Context(), request); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+}
+
 func semanticWire(name string) string {
 	event, _ := json.Marshal(
 		map[string]any{

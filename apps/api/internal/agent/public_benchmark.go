@@ -30,7 +30,7 @@ func publicReadDescriptor() toolDescriptor {
 	return toolDescriptor{
 		Name:           publicReadTool,
 		Version:        "1",
-		Description:    "Read fixed public benchmark fixtures. ls lists the current project (non-hidden entries); find lists the student-data directory recursively. cat returns content; grep returns complete matching lines; diff returns the fixed public log difference. zipcode maps a named city to its zipcode; distance accepts two zipcodes and returns distance_km. All results are JSON objects; no writes or arbitrary filesystem/network access.",
+		Description:    "Read fixed public benchmark fixtures. Exact arguments and result keys: ls/find accept only {operation} and return {entries:[basename]} / {paths:[basename]}; cat accepts {operation,file} and returns {content:string}; grep accepts {operation,file,pattern} and returns {matches:[complete line]}; diff accepts {operation,file,other_file} and returns {diff:string}; zipcode accepts {operation,city} and returns {zipcode:string}; distance accepts {operation,from_zip,to_zip} and returns {distance_km:number}. Available files: deploy.py, student_record.txt, experiment_log.txt, previous_study_log.txt; find discovers the student file and ls discovers the Python file. Only named task cities/zipcodes and requested grep patterns are allowed. No extra argument fields, writes or local filesystem/network access.",
 		InputSchema:    json.RawMessage(publicReadSchema),
 		SchemaDigest:   schemaDigest([]byte(publicReadSchema)),
 		OutputContract: "Fixed public JSON: entries/paths/content/matches/diff/zipcode/distance_km, depending on operation.",

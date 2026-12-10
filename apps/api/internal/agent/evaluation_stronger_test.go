@@ -192,6 +192,7 @@ func TestEvaluationEvenPairMedian(t *testing.T) {
 }
 
 type strongerEvaluationReport struct {
+	PriorModelUpperMicroUSD     int64                    `json:"prior_model_cost_upper_micro_usd,omitempty"`
 	Commit                      string                   `json:"commit"`
 	Manifest                    string                   `json:"manifest_sha256"`
 	PublicSource                string                   `json:"public_source_sha256"`
@@ -278,9 +279,39 @@ func TestStrongerAgentEvaluation(t *testing.T) {
 		t.Skip("separate bounded stronger-model suite opt-in required")
 	}
 
+	runStrongerAgentEvaluation(t, false)
+}
+
+func TestCodeInterfaceAgentEvaluation(t *testing.T) {
+	if os.Getenv("LAMBDA_AGENT_INTERFACE_EVAL") != "1" {
+		t.Skip("separate one-shot interface correction suite opt-in required")
+	}
+
+	runStrongerAgentEvaluation(t, true)
+}
+
+func runStrongerAgentEvaluation(t *testing.T, interfaceRound bool) {
+	t.Helper()
+
 	assertStrongerManifest(t)
 
-	manifestHash := sha256.Sum256(strongerEvaluationManifest)
+	manifest := strongerEvaluationManifest
+	evaluationID := strongerEvaluationID
+	outputDirectory := "ah44-stronger-evaluation"
+	historicalSandbox := int64(9_000_000)
+	priorModelCost := int64(0)
+
+	if interfaceRound {
+		assertInterfaceManifest(t)
+
+		manifest = interfaceEvaluationManifest
+		evaluationID = "ah44-interface-public-v1"
+		outputDirectory = "ah44-interface-evaluation"
+		historicalSandbox += 18_600
+		priorModelCost = 378_714
+	}
+
+	manifestHash := sha256.Sum256(manifest)
 	commit := evaluationGit(t, "rev-parse", "HEAD")
 	if commit != os.Getenv("LAMBDA_AGENT_EVAL_COMMIT") ||
 		hex.EncodeToString(manifestHash[:]) != os.Getenv("LAMBDA_AGENT_EVAL_MANIFEST_SHA256") {
@@ -306,6 +337,9 @@ func TestStrongerAgentEvaluation(t *testing.T) {
 	}
 
 	root := evaluationGit(t, "rev-parse", "--show-toplevel")
+	if interfaceRound {
+		verifyInterfacePriorEvidence(t, root)
+	}
 
 	privateDir := os.Getenv("LAMBDA_AGENT_EVAL_PRIVATE_DIR")
 	relative, err := filepath.Rel(root, privateDir)
@@ -314,22 +348,23 @@ func TestStrongerAgentEvaluation(t *testing.T) {
 		t.Fatal("private capture must be outside the repository")
 	}
 
-	dir := filepath.Join(root, "docs", "research", "raw", "ah44-stronger-evaluation")
+	dir := filepath.Join(root, "docs", "research", "raw", outputDirectory)
 	if err = os.MkdirAll(dir, 0o700); err != nil {
 		t.Fatal(err)
 	}
 	// The claim ID is independent of commit/manifest, preventing a changed candidate from silently rerunning this authorization.
 	claim := publicAnswer(map[string]any{
-		"evaluation_id":                         strongerEvaluationID,
+		"evaluation_id":                         evaluationID,
 		"commit":                                commit,
 		"manifest_sha256":                       hex.EncodeToString(manifestHash[:]),
 		"model_cap_micro_usd":                   20_000_000,
 		"max_vm_creates":                        20,
-		"historical_sandbox_reserved_micro_usd": 9_000_000,
+		"historical_sandbox_reserved_micro_usd": historicalSandbox,
+		"prior_model_cost_upper_micro_usd":      priorModelCost,
 		"state":                                 "started",
 	})
 	if err = writeEvaluationFile(
-		filepath.Join(dir, strongerEvaluationID+".claim.json"),
+		filepath.Join(dir, evaluationID+".claim.json"),
 		append(claim, '\n'),
 	); err != nil {
 		t.Fatal("suite already claimed; no automatic retry")
@@ -382,7 +417,7 @@ func TestStrongerAgentEvaluation(t *testing.T) {
 	client := &http.Client{}
 	t.Cleanup(client.CloseIdleConnections)
 	model := openaiadapter.NewModel(client, os.Getenv("OPENAI_API_KEY"), openaiadapter.BaseURL, strongerEvaluationModel)
-	budget := &evaluationBudget{}
+	budget := &evaluationBudget{confirmedSpent: priorModelCost}
 	sourceHash := sha256.Sum256(publicBenchmarkSource)
 
 	report := strongerEvaluationReport{
@@ -391,7 +426,8 @@ func TestStrongerAgentEvaluation(t *testing.T) {
 		PublicSource:              hex.EncodeToString(sourceHash[:]),
 		Model:                     strongerEvaluationModel,
 		PerCallHold:               2_103_344,
-		HistoricalSandboxReserved: 9_000_000,
+		HistoricalSandboxReserved: historicalSandbox,
+		PriorModelUpperMicroUSD:   priorModelCost,
 		PreflightControl:          "not_attempted",
 	}
 	defer func() {
@@ -405,7 +441,7 @@ func TestStrongerAgentEvaluation(t *testing.T) {
 
 		raw, _ := json.MarshalIndent(report, "", "\t")
 		if err := writeEvaluationFile(
-			filepath.Join(dir, strongerEvaluationID+".report.json"),
+			filepath.Join(dir, evaluationID+".report.json"),
 			append(raw, '\n'),
 		); err != nil {
 			t.Error("report persistence failed")

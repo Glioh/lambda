@@ -212,25 +212,25 @@ func (s *Service) Execute(
 			return Run{}, err
 		}
 
-		definitions := make([]ai.ToolDefinition, 0, len(tools.Tools))
+		catalog := tools.Tools[:0]
 		for _, tool := range tools.Tools {
 			if tool.Name == contextReadTool && len(inputContext.references) == 0 {
 				continue
 			}
 
-			definitions = append(definitions, ai.ToolDefinition{
-				Name: tool.Name, Description: tool.Description,
-				Parameters: append(json.RawMessage(nil), tool.InputSchema...),
-			})
+			catalog = append(catalog, tool)
 		}
 
+		definitions, singleCall := invocationToolDefinitions(catalog)
+
 		request := ai.InvocationRequest{
-			InvocationID: uuid.NewString(),
-			AttemptID:    uuid.NewString(),
-			Messages:     messages,
-			Tools:        definitions,
-			MaxTokens:    maxOutputTokens,
-			Deadline:     deadline,
+			InvocationID:             uuid.NewString(),
+			AttemptID:                uuid.NewString(),
+			Messages:                 messages,
+			Tools:                    definitions,
+			DisableParallelToolCalls: singleCall,
+			MaxTokens:                maxOutputTokens,
+			Deadline:                 deadline,
 		}
 
 		request, err = s.prepareContext(runCtx, inputContext, request, limits.inputBytes)

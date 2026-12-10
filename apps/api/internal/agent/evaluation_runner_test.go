@@ -161,6 +161,8 @@ func (m *measuredEvaluationModel) Invoke(
 	}
 
 	request.Tools = tools
+	// Match the actual exposed arm: direct reads retain provider parallel calls.
+	request.DisableParallelToolCalls = m.arm == "code"
 	prepared, _ := json.Marshal(request)
 	hash := sha256.Sum256(prepared)
 	m.requestHashes = append(m.requestHashes, hex.EncodeToString(hash[:]))

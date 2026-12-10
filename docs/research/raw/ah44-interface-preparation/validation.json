@@ -1,0 +1,30 @@
+{
+	"format": "passed",
+	"format_check": "passed",
+	"feature_lint": "passed",
+	"root_lint": "one existing baseline_server_test.go:108 whitespace issue",
+	"typecheck": "passed",
+	"full_agent_ai_sandbox_postgresql_tests": "passed; agent81.394s",
+	"final_targeted_offline_tests": "passed; agent9.629s",
+	"original_and_stronger_evidence": "unchanged hashes verified",
+	"model_calls": 0,
+	"real_vm_allocations": 0,
+	"inventory": {
+		"at": "2026-12-10T18:42:23.706Z",
+		"http_status": 200,
+		"running_or_paused": 0,
+		"pagination": false
+	},
+	"model_prior_micro_usd": 378714,
+	"sandbox_prior_reserved_micro_usd": 9018600,
+	"source_sha256": {
+		"apps/api/internal/agent/code_interface.go": "79970b7885d7ad5fffa0b72e176b33b9511fd5460c459f68d361134531960cb2",
+		"apps/api/internal/agent/execute.go": "bf264dd843c586aad070b16ce5b661ed4e25275740c672fde67e1f58f105d39c",
+		"apps/api/internal/ai/ai.go": "e2ad7813a3dee72a4dc361c8c347a55d6cb501de8dc55d7d33f15d47d9e826f2",
+		"apps/api/internal/ai/openai/invocation.go": "4d2b0fd1bb59e85850eb478a0d686988dc456f7782f9a394a2b77885e295c1b2",
+		"apps/api/internal/agent/evaluation_runner_test.go": "6af80f5da0d9d4dd126e2f59c6f41c1340e556ceca43e204838281840234d9ea",
+		"apps/api/internal/agent/evaluation_stronger_test.go": "3f724a11daa2018a13eb228447604db76d0d479419cb2cd289fab0fe00961ee0",
+		"apps/api/internal/agent/evaluation_interface_test.go": "3381d2a0d79a8633789c111899296d40ddc25673d9cc4d76da75da6c3aac1ef4",
+		"apps/api/internal/agent/testdata/interface-model-evaluation-v1.json": "f3f04d006b8bd2575ec81d1c117479f2ea6877ea0893d9e56a436572f4eca28f"
+	}
+}

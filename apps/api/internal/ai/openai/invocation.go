@@ -242,6 +242,10 @@ func (m *Model) invocationBody(request ai.InvocationRequest) ([]byte, map[string
 		payload["tools"] = tools
 	}
 
+	if request.DisableParallelToolCalls {
+		payload["parallel_tool_calls"] = false
+	}
+
 	body, err := json.Marshal(payload)
 	if err != nil || len(body) > maxPreparedInvocationBytes {
 		return nil, nil, invalid
