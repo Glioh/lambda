@@ -409,6 +409,32 @@ adds its route and generated contract.
 - **Not covered here:** teardown/loss (AH3.3), adversarial isolation (AH3.4), an HTTP route.
   Deleting a Chat cascades the rows but leaves objects for `Sweep`; `RunSweep` is cancelled and joined by `cmd/api` when R2 and E2B are configured.
 
+## Secrets manager (AH7.6, ADR 0018)
+
+`internal/secrets` is a new owner because no existing package fits: credentials have their
+own lifecycle (put/replace, revoke, delete, KEK rotation), their own authorization (owner for
+writes, persisted run state for resolution) and their own audit. It depends on nothing but
+its generated queries; `agent` imports it and `httpapi` calls its owner operations. It never
+imports `agent`, and it reads `agent_runs` only to prove a grant's run is live and owned.
+
+- **Envelope.** Each write draws a fresh 256-bit DEK and AES-256-GCM-seals the value; the DEK
+  is sealed by the active KEK of the configured ring. Both AADs bind a domain label, the User,
+  secret ID, purpose and version, and the DEK wrap also binds the KEK ID. The stored envelope is
+  one versioned binary blob whose decoder is strict and fuzzed; any tamper fails closed.
+- **Owner API.** Put/replace (one secret per User and purpose, version increments), list
+  metadata, revoke, delete. No operation returns a value. HTTP lives in `httpapi/secrets.go`.
+- **Resolution.** `Resolve(ctx, Grant)` is for trusted callers only. The grant is built from the
+  persisted run (User, run) and the connector descriptor (purpose), never model or sandbox
+  input. One transaction locks the secret `FOR SHARE` (serializing with revoke/replace/delete),
+  checks the run is `running` and owned, decrypts and records a content-free audit row; the value
+  is released only after commit. It returns `secrets.Value`, whose String/Format/JSON/Text/slog
+  and gob encodings emit a fixed marker, so it cannot reach logs, HTTP, rows or Temporal payloads.
+- **Rotation.** `Rotate` re-wraps DEKs held under non-active KEKs with conditional writes;
+  ciphertext is unchanged. Retired KEKs stay in the ring until `Rotate` reports none remain.
+- **Audit.** `secret_access_events` holds action/outcome/version/KEK ID only. It has no foreign
+  key to the secret (survives delete), cascades with the User, and nulls `run_id` when the run's
+  Chat is deleted.
+
 ## 2. Placement
 
 1. HTTP request/response behavior: `httpapi/<domain>.go` or `<domain>_<capability>.go`.
@@ -429,6 +455,7 @@ adds its route and generated contract.
 | `agent`      | Mock-only run lifecycle, canonical run identity, invocation/attempt records and outcomes                                                                                              | Chat authorization/history/publication, Credits, artifacts, provider protocols    |
 | `sandbox`    | Lambda `Provider` interface for disposable run-scoped sandboxes, durable allocation records, run-owned lazy lifecycle, exec/output/concurrency caps, teardown, confined file transfer | Model-facing tools, artifact policy and records, vendor protocols                 |
 | `artifact`   | Run-owned input copy authorization, output validation (caps, checksum, type, archives), artifact rows and R2 objects, owner-only retrieval, artifact sweep                            | Sandbox lifecycle, Attachment upload/validation, provider protocols, Chat history |
+| `secrets`    | Per-User credential envelopes (KEK ring, DEK wrap, AAD), write-only owner operations, metadata, revoke/delete, KEK rotation, content-free access audit, trusted run-bound resolution  | Connector protocols, run lifecycle, HTTP, cloud KMS                               |
 | `user`       | Canonical Lambda User identity and account lifecycle                                                                                                                                  | External session verification                                                     |
 | `auth`       | External identity verification, session/token mechanics, authenticated principal                                                                                                      | Resource-specific authorization, account business policy                          |
 | `ai`         | Provider invocation, routing, streaming normalization, model capabilities, provider usage metadata                                                                                    | Chat history mutation, Credit accounting policy                                   |
