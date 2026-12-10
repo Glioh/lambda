@@ -22,6 +22,7 @@ const BaseURL = "https://api.openai.com/v1"
 // Model streams responses from one OpenAI model.
 type Model struct {
 	completions openaisdk.ChatCompletionService
+	semantic    openaisdk.Client
 	name        string
 }
 
@@ -34,7 +35,19 @@ var _ ai.Model = (*Model)(nil)
 // disabled, so the caller's deadline holds and the caller decides whether a failed
 // response is retried.
 func NewModel(client *http.Client, apiKey, baseURL, name string) *Model {
+	semanticHTTP := *client
+	semanticHTTP.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+
 	return &Model{
+		// Explicit options avoid inheriting SDK environment configuration for semantic calls.
+		semantic: openaisdk.Client{Options: []option.RequestOption{
+			option.WithAPIKey(
+				apiKey,
+			),
+			option.WithBaseURL(baseURL),
+			option.WithMaxRetries(0),
+			option.WithHTTPClient(&semanticHTTP),
+		}},
 		completions: openaisdk.NewChatCompletionService(
 			option.WithAPIKey(apiKey),
 			option.WithBaseURL(baseURL),

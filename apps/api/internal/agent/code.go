@@ -73,6 +73,10 @@ func (s *Service) toolCatalog() []toolDescriptor {
 		catalog = append(catalog, codeDescriptor())
 	}
 
+	if s.evaluationTools {
+		catalog = append(catalog, recordsDescriptor())
+	}
+
 	return catalog
 }
 

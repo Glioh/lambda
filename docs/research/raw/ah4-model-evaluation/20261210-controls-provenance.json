@@ -1,0 +1,38 @@
+{
+	"scope": "scripted controls only; no model-quality claim",
+	"base_commit": "74388579a15831bf9b551341668d815f5b7b7e35",
+	"manifest_sha256": "984a3c772613d6faa60c860a2fd58a36eb9ec89656250aaafa6ea0d3b2e9476a",
+	"source_sha256": {
+		"apps/api/ARCHITECTURE.md": "780db1380cb36af76e602848e97ad819f548661f18a4f99f94bc064ef530e9a4",
+		"apps/api/internal/agent/code.go": "99129ed22f2f0b49af1f74fbc2e1e60288f1ecd7582ed03433dda5f86e8a38f0",
+		"apps/api/internal/agent/evaluation.go": "b05e2d49c6493b022039693b229e903e85cb1f7e9dc422cfbd2508d54337bbcb",
+		"apps/api/internal/agent/evaluation_runner_test.go": "9a21283a30e3ca79b328e1ca17e04519c0282698fa7cc52f7c4553a7cf79f4df",
+		"apps/api/internal/agent/evaluation_summary_test.go": "96db7cf905103b2cde6151a9663233703f132110c683b8080372cc95196cc22c",
+		"apps/api/internal/agent/evaluation_test.go": "6d5e6aec1989fc10461fb77e745a94863e7694f254addf5b5c97c019ae8778a6",
+		"apps/api/internal/agent/execute.go": "3c05c9c4deb693fc7eea17fbcc86a7207884f5257048a3669b4aa8b7ab905f16",
+		"apps/api/internal/agent/registry.go": "c590de43639789c2f61c4dff0e06f1fa698b17ba84c801a337959f2bf6478e13",
+		"apps/api/internal/agent/run.go": "ef9bcec6b5d92ade60718b243f3911f7d85484f19fd21540c514ae39c6140dc0",
+		"apps/api/internal/agent/testdata/model-evaluation-v1.json": "984a3c772613d6faa60c860a2fd58a36eb9ec89656250aaafa6ea0d3b2e9476a",
+		"apps/api/internal/ai/openai/invocation.go": "59788ccab70c126dc3695ea227c19b0078f4c59335ac585a1260a76f850e7332",
+		"apps/api/internal/ai/openai/invocation_test.go": "d893905e9b6876b0e0ee4c19a492415ebe5e907e2a267f0004b844bce4f9cb4a",
+		"apps/api/internal/ai/openai/openai.go": "b6a783fbbf93f01dddd1ac4ddae6b8e4be6c3c9ec4c3d50dc3432b2332a2178e",
+		"apps/api/internal/ai/openai/wire.go": "e0caf1a9729d83600b8f5f852c3bfe4498febad864dc2066cb7b5efc834de090",
+		"apps/api/migrations/00019_evaluation_steps.sql": "9d67abc43a5714d1ebb255a1cb8746cb56ec8d87afab7d2788cb5d50b3cb20f9"
+	},
+	"e2b": {
+		"template": "rki5dems9wqfm4r03t7g",
+		"configuration": "e2b-restricted-v1",
+		"cases": 15,
+		"passed": 15,
+		"empty_cleanup_listings": 15,
+		"duration_seconds": 53.101,
+		"max_vm_seconds": 450,
+		"estimated_list_price_upper_usd": 0.014,
+		"paid_model_calls": 0
+	},
+	"direct": {
+		"cases": 15,
+		"passed": 15
+	},
+	"validation_snapshot": "clean HEAD archive plus listed source changes; node_modules junction; unrelated working edits excluded"
+}

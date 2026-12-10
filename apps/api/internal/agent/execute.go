@@ -111,7 +111,7 @@ func (s *Service) Execute(
 		return s.finish(runCtx, u, runID, "failed", "invalid_task")
 	}
 
-	if run.ConfigVersion != "mock-v1" {
+	if !s.enabledConfig(run.ConfigVersion) {
 		return s.finish(runCtx, u, runID, "failed", "invalid_config")
 	}
 
@@ -145,7 +145,8 @@ func (s *Service) Execute(
 	seenTools := map[string]bool{}
 	eventBytes := 0
 
-	for step := int16(1); step <= maxModelAttempts; step++ {
+	limits := limitsFor(run.ConfigVersion)
+	for step := int16(1); step <= limits.attempts; step++ {
 		if runCtx.Err() != nil {
 			return s.finishInterrupted(ctx, u, runID, runCtx.Err())
 		}
@@ -171,7 +172,7 @@ func (s *Service) Execute(
 			return Run{}, err
 		}
 
-		if attempts >= maxModelAttempts {
+		if attempts >= int32(limits.attempts) {
 			return s.finish(runCtx, u, runID, "budget_exhausted", "model_invocations")
 		}
 
@@ -196,7 +197,7 @@ func (s *Service) Execute(
 			MaxTokens:    maxOutputTokens,
 			Deadline:     deadline,
 		}
-		if inputTokens(request) > maxInputTokens {
+		if inputTokens(request) > limits.inputBytes {
 			return s.finish(runCtx, u, runID, "budget_exhausted", "input_tokens")
 		}
 
@@ -209,6 +210,7 @@ func (s *Service) Execute(
 			model,
 			int(toolCalls),
 			eventBytes,
+			limits,
 		)
 		if err != nil {
 			return Run{}, err
@@ -317,6 +319,7 @@ func (s *Service) runStep(
 	request ai.InvocationRequest,
 	model ai.InvocationModel,
 	priorCalls, eventBytes int,
+	limits invocationLimits,
 ) (ai.InvocationResult, int, *Run, error) {
 	result, invokeErr := model.Invoke(ctx, request)
 	if result.Usage.Certainty == "" {
@@ -324,8 +327,8 @@ func (s *Service) runStep(
 	}
 
 	payloadBytes := invocationBytes(result)
-	if result.Usage.Input > maxInputTokens || result.Usage.Output > maxOutputTokens ||
-		payloadBytes > maxResultBytes || outputTokens(result) > maxOutputTokens || eventBytes+payloadBytes > maxEventPayload {
+	if result.Usage.Input > limits.inputTokens || result.Usage.Output > maxOutputTokens ||
+		payloadBytes > maxResultBytes || outputTokens(result) > limits.outputBytes || eventBytes+payloadBytes > maxEventPayload {
 		run, err := s.finish(ctx, u, runID, "budget_exhausted", "output")
 		return ai.InvocationResult{}, 0, &run, err
 	}
@@ -662,7 +665,7 @@ func (s *Service) claimExecution(ctx context.Context, userID uuid.UUID, expected
 		return false, nil
 	}
 
-	if run.GenerationID != expected.GenerationID || run.ConfigVersion != "mock-v1" ||
+	if run.GenerationID != expected.GenerationID || !s.enabledConfig(run.ConfigVersion) ||
 		current != run.GenerationID {
 		if current != run.GenerationID {
 			terminalResult, _ := json.Marshal(struct {
@@ -835,17 +838,15 @@ func (s *Service) dispatchTrusted(
 	}
 
 	if replay {
-		if tool.Backend == "e2b_code" {
-			// shortcut: JSONB can expand exponent notation past the cap; version storage if byte-stable numeric replay is required.
-			var compact bytes.Buffer
-			if json.Compact(&compact, reservation) != nil {
-				return nil, "", "", ErrInvalidRequest
-			}
-
-			reservation = compact.Bytes()
+		// shortcut: JSONB can expand exponent notation past the cap; version storage if byte-stable numeric replay is required.
+		var compact bytes.Buffer
+		if json.Compact(&compact, reservation) != nil {
+			return nil, "", "", ErrInvalidRequest
 		}
 
-		if validateToolOutput(tool, scope, reservation) != nil {
+		reservation = compact.Bytes()
+
+		if validateToolOutput(tool, scope, reservation, call.Arguments) != nil {
 			return nil, "", "", ErrInvalidRequest
 		}
 
@@ -870,6 +871,8 @@ func (s *Service) dispatchTrusted(
 	var encoded json.RawMessage
 
 	switch tool.Backend {
+	case "native_fixture":
+		encoded, err = dispatchRecords(toolCtx, scope, call.Arguments)
 	case "e2b_code":
 		encoded, err = s.executeCode(toolCtx, scope, invocationID, attemptID, call)
 	case "native_mock":
@@ -896,7 +899,7 @@ func (s *Service) dispatchTrusted(
 		return nil, "", "", ErrInvalidRequest
 	}
 
-	if validateToolOutput(tool, scope, encoded) != nil {
+	if validateToolOutput(tool, scope, encoded, call.Arguments) != nil {
 		return nil, "", "", ErrInvalidRequest
 	}
 
@@ -1166,8 +1169,12 @@ func mockToolDescriptor(name string) (toolDescriptor, bool) {
 }
 
 func (s *Service) toolDescriptor(name, configVersion string) (toolDescriptor, bool) {
-	if name == "codemode" && configVersion == "mock-v1" && s.codeSandbox != nil {
+	if name == "codemode" && s.enabledConfig(configVersion) && s.codeSandbox != nil {
 		return codeDescriptor(), true
+	}
+
+	if name == recordsToolName && configVersion == evaluationConfig && s.evaluationTools {
+		return recordsDescriptor(), true
 	}
 
 	if configVersion == "mock-v1" {
@@ -1197,6 +1204,20 @@ func authorizedMockDescriptor(tool toolDescriptor, inputBytes int) bool {
 }
 
 func authorizedToolDescriptor(tool toolDescriptor, inputBytes int) bool {
+	if tool.Backend == "native_fixture" {
+		want := recordsDescriptor()
+
+		return tool.Name == want.Name && tool.Version == want.Version && tool.Capability == want.Capability &&
+			tool.Effect == want.Effect &&
+			tool.RetryClass == want.RetryClass &&
+			tool.TimeoutMillis == want.TimeoutMillis &&
+			tool.SchemaDigest == want.SchemaDigest &&
+			tool.OutputContract == want.OutputContract &&
+			tool.MaxInputBytes == want.MaxInputBytes &&
+			tool.MaxOutputBytes == want.MaxOutputBytes &&
+			inputBytes <= want.MaxInputBytes
+	}
+
 	if tool.Backend == "e2b_code" {
 		want := codeDescriptor()
 
@@ -1226,16 +1247,23 @@ func canonicalToolArgumentDigest(call ai.ToolCall) (string, error) {
 		return "", ErrInvalidRequest
 	}
 
-	if call.Name == "codemode" {
+	switch call.Name {
+	case recordsToolName:
+		if _, err := parseRecordsSeed(call.Arguments); err != nil {
+			return "", err
+		}
+	case "codemode":
 		if _, err := parseCode(call.Arguments); err != nil {
 			return "", err
 		}
-	} else if call.Name == mockToolName {
+	case mockToolName:
 		if _, err := parseMockKey(call.Arguments); err != nil {
 			return "", err
 		}
-	} else if err := validateGitHubArguments(call.Name, call.Arguments); err != nil {
-		return "", err
+	default:
+		if err := validateGitHubArguments(call.Name, call.Arguments); err != nil {
+			return "", err
+		}
 	}
 
 	decoder := json.NewDecoder(bytes.NewReader(call.Arguments))
@@ -1315,7 +1343,7 @@ func validateMockOutput(scope runScope, value []byte) (MockResource, error) {
 	return got, nil
 }
 
-func validateToolOutput(tool toolDescriptor, scope runScope, value []byte) error {
+func validateToolOutput(tool toolDescriptor, scope runScope, value, arguments []byte) error {
 	if len(value) == 0 || len(value) > tool.MaxOutputBytes || !json.Valid(value) {
 		return ErrInvalidRequest
 	}
@@ -1323,6 +1351,20 @@ func validateToolOutput(tool toolDescriptor, scope runScope, value []byte) error
 	if tool.Backend == "native_mock" {
 		_, err := validateMockOutput(scope, value)
 		return err
+	}
+
+	if tool.Backend == "native_fixture" {
+		seed, err := parseRecordsSeed(arguments)
+		if err != nil {
+			return err
+		}
+
+		expected, err := recordsValue(scope, seed)
+		if err != nil || !sameJSON(expected, value) {
+			return ErrInvalidRequest
+		}
+
+		return nil
 	}
 
 	if tool.Backend == "e2b_code" {

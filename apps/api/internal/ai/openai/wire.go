@@ -18,25 +18,25 @@ type openAIUsage struct {
 	Completion *int64 `json:"completion_tokens"`
 }
 
+const maxOpenAIStreamBytes = 8 << 20
+
 // DecodeOpenAIStream normalizes a complete OpenAI Chat Completions SSE stream. It is
-// intentionally a decoder only; semantic invocations are not enabled on the live adapter.
+// shared by offline fixtures and the opt-in semantic invocation transport.
 //
 //nolint:gocognit // Ordered deltas must be assembled in one pass to preserve stream identity.
 func DecodeOpenAIStream(reader io.Reader, invocationID, attemptID string) (ai.InvocationResult, error) {
-	const maxStreamBytes = 8 << 20
-
 	result := ai.InvocationResult{
 		InvocationID: invocationID,
 		AttemptID:    attemptID,
 		Usage:        ai.Usage{Certainty: ai.UsageUnknown},
 	}
 
-	stream, err := io.ReadAll(io.LimitReader(reader, maxStreamBytes+1))
+	stream, err := io.ReadAll(io.LimitReader(reader, maxOpenAIStreamBytes+1))
 	if err != nil {
 		return failedOpenAIInvocation(result, "read OpenAI stream", err)
 	}
 
-	if len(stream) > maxStreamBytes {
+	if len(stream) > maxOpenAIStreamBytes {
 		return failedOpenAIInvocation(result, "OpenAI stream exceeds size limit", nil)
 	}
 

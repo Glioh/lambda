@@ -94,15 +94,16 @@ type Run struct {
 // Service stores request-owned agent run state. No provider or tool call runs in a
 // transaction; this service only records their outcomes.
 type Service struct {
-	pool        *pgxpool.Pool
-	chats       *chat.Service
-	q           *agentdb.Queries
-	mockBackend func(context.Context, runScope, ai.ToolCall) (json.RawMessage, error)
-	connector   toolConnector
-	codeSandbox *sandbox.Service
-	activeMu    sync.Mutex
-	activeRuns  map[uuid.UUID]*activeExecution
-	releaser    RunReleaser
+	pool            *pgxpool.Pool
+	chats           *chat.Service
+	q               *agentdb.Queries
+	mockBackend     func(context.Context, runScope, ai.ToolCall) (json.RawMessage, error)
+	connector       toolConnector
+	codeSandbox     *sandbox.Service
+	evaluationTools bool
+	activeMu        sync.Mutex
+	activeRuns      map[uuid.UUID]*activeExecution
+	releaser        RunReleaser
 }
 
 // RunReleaser frees run-owned external resources, such as a sandbox, once a run is terminal.
@@ -171,7 +172,7 @@ func (s *Service) Start(
 		return replayStart(ctx, tx, q, u.ID, key, fingerprint)
 	}
 
-	if configVersion != "mock-v1" {
+	if !s.enabledConfig(configVersion) {
 		return Run{}, false, ErrInvalidRequest
 	}
 
@@ -259,7 +260,17 @@ func (s *Service) RecordAttempt(
 	if u.ID == uuid.Nil || runID == uuid.Nil || invocationID == uuid.Nil || attemptID == uuid.Nil ||
 		request.InvocationID != invocationID.String() || request.AttemptID != attemptID.String() ||
 		result.InvocationID != invocationID.String() || result.AttemptID != attemptID.String() ||
-		stepNumber < 1 || stepNumber > 2 {
+		stepNumber < 1 || stepNumber > 4 {
+		return false, ErrInvalidRequest
+	}
+
+	run, err := s.q.GetAgentRun(ctx, agentdb.GetAgentRunParams{ID: runID, UserID: u.ID})
+	if err != nil {
+		return false, runLookupError(err)
+	}
+
+	limits := limitsFor(run.ConfigVersion)
+	if stepNumber > limits.attempts {
 		return false, ErrInvalidRequest
 	}
 
@@ -293,7 +304,7 @@ func (s *Service) RecordAttempt(
 			return false, fmt.Errorf("invalid completed invocation: %w", err)
 		}
 
-		if result.Usage.Input > maxInputTokens || result.Usage.Output > maxOutputTokens ||
+		if result.Usage.Input > limits.inputTokens || result.Usage.Output > maxOutputTokens ||
 			len(result.ToolCalls) > maxToolCalls {
 			return false, ErrInvalidRequest
 		}
@@ -327,7 +338,7 @@ func (s *Service) RecordAttempt(
 		}
 	}
 
-	if result.Usage.Input < 0 || result.Usage.Output < 0 || result.Usage.Input > maxInputTokens ||
+	if result.Usage.Input < 0 || result.Usage.Output < 0 || result.Usage.Input > limits.inputTokens ||
 		result.Usage.Output > maxOutputTokens {
 		return false, ErrInvalidRequest
 	}
@@ -354,11 +365,6 @@ func (s *Service) RecordAttempt(
 	}
 
 	requestFingerprint := sha256.Sum256(requestBytes)
-
-	run, err := s.q.GetAgentRun(ctx, agentdb.GetAgentRunParams{ID: runID, UserID: u.ID})
-	if err != nil {
-		return false, runLookupError(err)
-	}
 
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
@@ -475,7 +481,7 @@ func (s *Service) RecordAttempt(
 		return false, err
 	}
 
-	if count > maxModelAttempts {
+	if count > int32(limits.attempts) {
 		return false, ErrInvalidRequest
 	}
 

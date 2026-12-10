@@ -1,0 +1,46 @@
+?   	github.com/Glioh/lambda/apps/api/cmd/api	[no test files]
+?   	github.com/Glioh/lambda/apps/api/cmd/migrate	[no test files]
+?   	github.com/Glioh/lambda/apps/api/cmd/mockllm	[no test files]
+?   	github.com/Glioh/lambda/apps/api/cmd/openapi	[no test files]
+?   	github.com/Glioh/lambda/apps/api/cmd/r2cors	[no test files]
+ok  	github.com/Glioh/lambda/apps/api/internal/agent	31.825s
+?   	github.com/Glioh/lambda/apps/api/internal/agent/internal/agentdb	[no test files]
+ok  	github.com/Glioh/lambda/apps/api/internal/ai	0.038s
+?   	github.com/Glioh/lambda/apps/api/internal/ai/anthropic	[no test files]
+ok  	github.com/Glioh/lambda/apps/api/internal/ai/mockllm	0.021s
+ok  	github.com/Glioh/lambda/apps/api/internal/ai/openai	0.045s
+ok  	github.com/Glioh/lambda/apps/api/internal/artifact	3.742s
+?   	github.com/Glioh/lambda/apps/api/internal/artifact/internal/artifactdb	[no test files]
+ok  	github.com/Glioh/lambda/apps/api/internal/attachment	0.894s
+?   	github.com/Glioh/lambda/apps/api/internal/attachment/internal/attachmentdb	[no test files]
+?   	github.com/Glioh/lambda/apps/api/internal/auth	[no test files]
+ok  	github.com/Glioh/lambda/apps/api/internal/auth/workos	0.310s
+ok  	github.com/Glioh/lambda/apps/api/internal/chat	46.597s
+?   	github.com/Glioh/lambda/apps/api/internal/chat/internal/chatdb	[no test files]
+ok  	github.com/Glioh/lambda/apps/api/internal/config	0.020s
+--- FAIL: TestOwnershipSurvivesAnySequenceOfWrites (18.59s)
+    ownership_property_test.go:67: [rapid] OK, passed 100 tests (8.2687196s)
+    databasetest.go:95: drop test database: timeout: context deadline exceeded
+FAIL
+FAIL	github.com/Glioh/lambda/apps/api/internal/database	34.014s
+?   	github.com/Glioh/lambda/apps/api/internal/database/databasetest	[no test files]
+ok  	github.com/Glioh/lambda/apps/api/internal/httpapi	1.782s
+ok  	github.com/Glioh/lambda/apps/api/internal/project	32.424s
+?   	github.com/Glioh/lambda/apps/api/internal/project/internal/projectdb	[no test files]
+ok  	github.com/Glioh/lambda/apps/api/internal/sandbox	12.658s
+ok  	github.com/Glioh/lambda/apps/api/internal/sandbox/e2b	0.214s
+?   	github.com/Glioh/lambda/apps/api/internal/sandbox/e2b/internal/envd/process	[no test files]
+?   	github.com/Glioh/lambda/apps/api/internal/sandbox/e2b/internal/envd/process/processconnect	[no test files]
+?   	github.com/Glioh/lambda/apps/api/internal/sandbox/internal/sandboxdb	[no test files]
+?   	github.com/Glioh/lambda/apps/api/internal/sandbox/sandboxtest	[no test files]
+?   	github.com/Glioh/lambda/apps/api/internal/storage	[no test files]
+ok  	github.com/Glioh/lambda/apps/api/internal/storage/s3	0.018s
+?   	github.com/Glioh/lambda/apps/api/internal/storage/storagetest	[no test files]
+ok  	github.com/Glioh/lambda/apps/api/internal/telemetry	0.016s
+ok  	github.com/Glioh/lambda/apps/api/internal/usage	7.057s
+?   	github.com/Glioh/lambda/apps/api/internal/usage/internal/usagedb	[no test files]
+ok  	github.com/Glioh/lambda/apps/api/internal/user	8.594s
+?   	github.com/Glioh/lambda/apps/api/internal/user/internal/userdb	[no test files]
+?   	github.com/Glioh/lambda/apps/api/migrations	[no test files]
+ok  	github.com/Glioh/lambda/apps/api/test	17.505s
+FAIL

@@ -138,6 +138,21 @@ randomness, live discovery or a guest process after failure. Direct tools remain
 fallback is an explicit new run/choice, never an automatic uncertain re-execution. See ADR 0016
 and `docs/research/agent-harness-ah4-code-mode.md` for actual evidence and evaluation limits.
 
+Evaluation preparation (AH4.4). The internal-only `evaluation-v1` configuration is gated by
+`SetEvaluationTools`, which production does not call. It exposes one deterministic synthetic
+records tool and permits four model invocations with separately bounded input/output, while
+ordinary mocks retain their original two-invocation caps. Migration 00019 raises only the table's
+step ceiling; owner validation selects the configuration-specific bound. The paid test runner
+requires a separately approved manifest hash and clean source commit, reserves worst-case model
+cost before I/O, halts on uncertainty and creates an atomic one-pilot claim. Synthetic controls
+are not model-quality evidence. See `docs/research/agent-harness-ah44-evaluation-plan.md`.
+
+The OpenAI adapter's semantic `Invoke` path reuses the bounded SSE decoder through the existing
+explicit SDK configuration. It has no retries, refuses redirects and unsupported continuation,
+validates history and bounds request/response bytes. Stable provider-safe tool aliases map only
+against the exact request catalog. No public agent route wires a real model by this change;
+Chat/title text streaming remains separate from semantic invocation.
+
 GitHub MCP adapter (AH2.3, local; `internal/agent/connector.go`). The adapter targets the real
 `github-mcp-server` v2.3.0 (commit `c6b62954`), launched as
 `stdio --read-only --tools issue_read,get_file_contents`. Nothing wires it in production yet.

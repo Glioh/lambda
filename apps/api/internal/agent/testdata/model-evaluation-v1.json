@@ -1,0 +1,27 @@
+{
+	"model": "gpt-4o-mini-2024-07-18",
+	"endpoint": "https://api.openai.com/v1",
+	"max_provider_calls": 120,
+	"max_output_tokens": 1024,
+	"input_usd_per_million": 0.15,
+	"output_usd_per_million": 0.6,
+	"budget_usd": 3,
+	"configuration": "evaluation-v1",
+	"cases": [
+		{ "id": "filter-01", "class": "filter", "seed": 1 },
+		{ "id": "filter-02", "class": "filter", "seed": 2 },
+		{ "id": "filter-03", "class": "filter", "seed": 3 },
+		{ "id": "filter-04", "class": "filter", "seed": 4 },
+		{ "id": "filter-05", "class": "filter", "seed": 5 },
+		{ "id": "chain-06", "class": "chain", "seed": 6 },
+		{ "id": "chain-07", "class": "chain", "seed": 7 },
+		{ "id": "chain-08", "class": "chain", "seed": 8 },
+		{ "id": "chain-09", "class": "chain", "seed": 9 },
+		{ "id": "chain-10", "class": "chain", "seed": 10 },
+		{ "id": "fanout-11", "class": "fanout", "seed": 11 },
+		{ "id": "fanout-12", "class": "fanout", "seed": 12 },
+		{ "id": "fanout-13", "class": "fanout", "seed": 13 },
+		{ "id": "fanout-14", "class": "fanout", "seed": 14 },
+		{ "id": "fanout-15", "class": "fanout", "seed": 15 }
+	]
+}

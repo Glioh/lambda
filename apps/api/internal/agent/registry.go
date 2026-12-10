@@ -156,7 +156,7 @@ func validToolName(name string) bool {
 }
 
 func validBackend(backend string) bool {
-	return backend == "native_mock" || backend == "mcp_stdio" || backend == "e2b_code"
+	return backend == "native_mock" || backend == "mcp_stdio" || backend == "e2b_code" || backend == "native_fixture"
 }
 
 // validateSchema accepts a small JSON Schema subset as metadata; it does not validate tool inputs.
@@ -314,6 +314,12 @@ func authorizedCatalog(catalog []toolDescriptor, configVersion string) []toolDes
 	var allowed []toolDescriptor
 
 	for _, tool := range catalog {
+		if configVersion == evaluationConfig &&
+			(tool.Name == "codemode" && tool.Backend == "e2b_code" || tool.Name == recordsToolName && tool.Backend == "native_fixture") &&
+			authorizedToolDescriptor(tool, 0) {
+			allowed = append(allowed, cloneTool(tool))
+		}
+
 		if configVersion == "mock-v1" && tool.Name == "codemode" && tool.Backend == "e2b_code" &&
 			tool.Capability == "code.execute" &&
 			tool.Effect == "sandbox_local" {
@@ -437,7 +443,7 @@ func (s *Service) DiscoverTools(
 		return toolPage{}, ErrRunTerminal
 	}
 
-	if run.ConfigVersion != "mock-v1" && (run.ConfigVersion != "github-mcp-v1" || s.connector == nil) {
+	if !s.enabledConfig(run.ConfigVersion) && (run.ConfigVersion != "github-mcp-v1" || s.connector == nil) {
 		return toolPage{}, ErrInvalidRequest
 	}
 

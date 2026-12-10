@@ -143,3 +143,5 @@ Final raw evidence: [live suite](raw/ah4-code-mode/live-final.txt), [paired rows
 Final verification passed in order: `npm run format`, `npm run format:check`, `npm run lint` (zero Go issues), `npm run typecheck`; then full serial `go test -p 1 -count=1 ./...` against real local PostgreSQL, and Linux Go 1.27.4 `go test -race -p 1 -count=1 ./internal/agent ./internal/sandbox/...`. SQLC drift check passed. The final cloud suite passed all twenty Code Mode cases (including the whole loop) and all nine paired controls. HTTP/generated-client checks were unnecessary because no HTTP contract changed.
 
 The code-envelope fuzz target completed 23,484 executions in a bounded three-second fuzz run without an invariant failure.
+
+Subsequent AH4.4 preparation adds a bounded live semantic transport, meaningful synthetic large-payload controls and an opt-in pilot runner. The historical missing-gate inventory above describes the original implementation checkpoint. See the [current evaluation/approval packet](agent-harness-ah44-evaluation-plan.md); paid execution and threshold ratification still await approval.
