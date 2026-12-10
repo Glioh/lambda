@@ -216,6 +216,32 @@ func (s *Service) ClaimDurable(ctx context.Context, runID uuid.UUID, workflowRun
 	return DurableClaim{Epoch: epoch, MaxSteps: limitsFor(run.ConfigVersion).attempts, Deadline: durable.Deadline}, nil
 }
 
+type durableExecutionKey struct{}
+
+// transientDurable reports an error a durable activity should retry rather than record as a
+// terminal failure: anything that is not a definite refusal or classified tool outcome, such
+// as an unavailable database.
+func transientDurable(ctx context.Context, err error) bool {
+	if ctx.Value(durableExecutionKey{}) == nil || err == nil || ctx.Err() != nil {
+		return false
+	}
+
+	if _, ok := errors.AsType[*codeFailure](err); ok {
+		return false
+	}
+
+	for _, definite := range []error{
+		ErrInvalidRequest, ErrIdentityMismatch, ErrToolBackend, ErrToolBudgetExceeded, ErrRunNotFound,
+		context.DeadlineExceeded, context.Canceled, ErrSuperseded, ErrRunTerminal,
+	} {
+		if errors.Is(err, definite) {
+			return false
+		}
+	}
+
+	return true
+}
+
 type durableRun struct {
 	run     agentdb.AgentRun
 	durable agentdb.AgentDurableRun
@@ -468,7 +494,7 @@ func (s *Service) StepDurable(
 		return s.durableTerminal(ctx, d, "budget_exhausted", "input_tokens")
 	}
 
-	stepCtx, cancel := context.WithDeadline(ctx, d.durable.Deadline)
+	stepCtx, cancel := context.WithDeadline(context.WithValue(ctx, durableExecutionKey{}, true), d.durable.Deadline)
 	defer cancel()
 
 	inputContext := &runContext{scope: d.scope, route: modelRoute(model)}
@@ -580,6 +606,8 @@ func (s *Service) durableTerminal(ctx context.Context, d durableRun, status, rea
 // without a result may have reached its backend: that is an unknown effect, finalized as
 // incomplete rather than re-executed (AH7.2 adds reconciliation per effect class).
 func (s *Service) DispatchDurable(ctx context.Context, runID uuid.UUID, epoch int64, step int16) (DurableStep, error) {
+	ctx = context.WithValue(ctx, durableExecutionKey{}, true)
+
 	d, err := s.fenceDurable(ctx, runID, epoch)
 	if err != nil {
 		return DurableStep{}, err

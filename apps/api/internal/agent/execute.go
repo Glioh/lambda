@@ -414,6 +414,12 @@ func (s *Service) runStep(
 		recordCancel()
 	}
 
+	// A durable step retries an unavailable database instead of failing the run; the attempt
+	// stays started and becomes unknown if the result was never recorded.
+	if transientDurable(ctx, recordErr) {
+		return ai.InvocationResult{}, 0, nil, recordErr
+	}
+
 	if recordErr != nil {
 		if errors.Is(recordErr, ErrCommitUnconfirmed) {
 			return ai.InvocationResult{}, 0, nil, recordErr
@@ -560,6 +566,10 @@ func (s *Service) dispatchCalls(
 			if errors.Is(err, ErrSuperseded) || errors.Is(err, ErrRunTerminal) {
 				run, getErr := s.Get(requestCtx, u, runID)
 				return nil, &run, 0, getErr
+			}
+
+			if transientDurable(runCtx, err) {
+				return nil, nil, 0, err
 			}
 
 			reason := "tool_error"
