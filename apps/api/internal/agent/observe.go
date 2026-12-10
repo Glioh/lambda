@@ -3,11 +3,16 @@ package agent
 import (
 	"context"
 	"encoding/json"
+	"errors"
 
 	"github.com/google/uuid"
 
 	"github.com/Glioh/lambda/apps/api/internal/user"
 )
+
+// ErrCursorReset reports a Last-Event-ID beyond the run's committed events; the full sequence is
+// returned alongside it.
+var ErrCursorReset = errors.New("agent event cursor reset")
 
 // RunEvent is one entry of a run's replayable event projection (AH7.4). Events are derived from
 // committed records, so every observer — including one reconnecting after a browser close —
@@ -75,7 +80,13 @@ func (s *Service) RunEvents(ctx context.Context, u user.User, runID uuid.UUID, a
 		add("run.terminal", run.Status, result.Reason)
 	}
 
-	if after < 0 || after >= len(events) {
+	if after > len(events) {
+		// A cursor from beyond this run's projection cannot be honored: replay from the start
+		// with ErrCursorReset so the observer can discard what it showed.
+		return events, run, ErrCursorReset
+	}
+
+	if after < 0 || after == len(events) {
 		return []RunEvent{}, run, nil
 	}
 

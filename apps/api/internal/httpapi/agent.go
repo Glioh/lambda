@@ -45,6 +45,8 @@ type agentCapabilitiesOutput struct {
 		Enabled      bool `json:"enabled"`
 		Paid         bool `json:"paid"`
 		RequestOwned bool `json:"requestOwned"`
+		// Durable reports that detached execution, observation and approvals are available.
+		Durable bool `json:"durable"`
 	}
 }
 
@@ -57,6 +59,7 @@ func (s *Server) agentCapabilities(ctx context.Context, _ *struct{}) (*agentCapa
 	out := &agentCapabilitiesOutput{}
 	out.Body.Enabled = s.agentEnabled(u.WorkOSUserID) && s.agentRuns.Available()
 	out.Body.RequestOwned = true
+	out.Body.Durable = out.Body.Enabled && s.durable != nil
 
 	return out, nil
 }

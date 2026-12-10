@@ -114,6 +114,9 @@
 						"readOnly": true,
 						"type": "string"
 					},
+					"durable": {
+						"type": "boolean"
+					},
 					"enabled": {
 						"type": "boolean"
 					},
@@ -124,7 +127,7 @@
 						"type": "boolean"
 					}
 				},
-				"required": ["enabled", "paid", "requestOwned"],
+				"required": ["enabled", "paid", "requestOwned", "durable"],
 				"type": "object"
 			},
 			"AgentExecuteRequest": {

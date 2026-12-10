@@ -169,8 +169,13 @@ func TestDetachedRunIsObservableAfterReconnect(t *testing.T) {
 		t.Fatalf("resumed ids=%v", resumed)
 	}
 
-	if past, _ := read("99"); len(past) != 0 {
-		t.Fatalf("cursor beyond end ids=%v", past)
+	if past, pastTypes := read("99"); strings.Join(past, ",") != "1,2,3,4,5,6,7" ||
+		pastTypes[0] != "agent.cursor_reset.v1" {
+		t.Fatalf("cursor beyond end ids=%v types=%v", past, pastTypes)
+	}
+
+	if done, _ := read("7"); len(done) != 0 {
+		t.Fatalf("cursor at end ids=%v", done)
 	}
 
 	_, _ = do(http.MethodPost, "/api/agent-runs/"+run.ID+"/cancel", "alice", "", nil)
