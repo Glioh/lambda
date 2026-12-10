@@ -1,0 +1,11 @@
+=== RUN   TestE2BLiveIsolation
+    live_isolation_test.go:107: evidence: {"network_denied": {"private10": true, "private172": true, "private192": true, "ipv6_metadata": true, "public_tls": true, "public_http": true}, "dns_udp_denied": 2, "dns_tcp_denied": true, "redirect_entry_denied": true, "mmds": "accepted_schema_only", "canary_files_scanned": 280, "root_environment_canary_absent": true}
+    live_isolation_test.go:129: evidence: forbidden_artifact_reads=6 denied
+    live_isolation_test.go:143: evidence: cross_user distinct_vm=true marker_absent=true
+    live_isolation_test.go:180: evidence: public_port=403 unauthenticated_envd=401
+    live_isolation_test.go:187: evidence: output_flood outcome=too_large retained_bytes=4096
+    live_isolation_test.go:204: evidence: runaway cpu_loop=true children=8 outcome=timeout vm_destroyed=true
+    live_isolation_test.go:75: evidence: cleanup remaining=0
+--- PASS: TestE2BLiveIsolation (16.33s)
+PASS
+ok  	github.com/Glioh/lambda/apps/api/internal/sandbox	16.350s

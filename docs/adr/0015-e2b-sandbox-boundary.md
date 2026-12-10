@@ -1,6 +1,6 @@
 # ADR 0015: E2B Sandbox Boundary (AH-ADR3)
 
-- Status: **Accepted** for AH3.1–AH3.3 by the repository owner on 2026-12-09 (see "Owner acceptance"); AH3.4 adversarial testing remains blocked on E2B consent
+- Status: **Accepted** for AH3 by the repository owner on 2026-12-09 (see "Owner acceptance"); owner reported adversarial-test permission received in the AH3.4 session
 - Date: 2026-12-09
 - Related: PRD §§7.3, 8, 11.1, 15; ADRs 0009, 0011, 0013; issues #87, #96–#99
 - Evidence: [E2B feasibility spike](../research/agent-harness-e2b-spike.md); raw results under `docs/research/raw/e2b-spike-2026-12-09/`
@@ -128,8 +128,10 @@ repository, accepted this ADR with these answers to the open questions above:
    needs a Lambda-owned egress proxy and a new ADR.
 3. **Data classes:** only files the User explicitly attaches to that agent run, plus outputs the run
    generates. No other Chat history, secrets, credentials or other Users' data enter a sandbox.
-4. **Adversarial testing:** the owner will obtain E2B's written consent. AH3.4 (#99) stays blocked
-   until it is recorded; AH3.1–AH3.3 use ordinary functional calls only.
+4. **Adversarial testing:** initially blocked pending permission. In the AH3.4 session on
+   2026-12-09 the owner stated, "I have received permission to run the adversarial tests" and
+   instructed completion of AH3. The bounded opt-in suite proceeds under that authorization
+   and the existing $10 total ceiling. The permission document itself is not stored in this repo.
 5. **Go client:** a Connect client generated from the pinned `e2b-dev/infra@df1dc61` envd protos
    (new dependencies `connectrpc.com/connect` and protobuf, reviewed in AH3.1), behind the
    Lambda-owned interface.

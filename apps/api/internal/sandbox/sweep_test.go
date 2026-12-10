@@ -152,8 +152,33 @@ func TestFailedDestroyIsRetriedWithBoundedBackoffUntilConfirmed(t *testing.T) {
 	}
 }
 
+type listingProvider struct {
+	sandbox.Provider
+	list func(context.Context, map[string]string) ([]sandbox.Info, error)
+}
+
+func (p listingProvider) List(ctx context.Context, tags map[string]string) ([]sandbox.Info, error) {
+	return p.list(ctx, tags)
+}
+
 func TestTwoSweepersNeverHandleTheSameRow(t *testing.T) {
 	f := newFixture(t)
+	// Isolate row leases: an orphan pass may retry an idempotent destroy from a stale listing.
+	provider := listingProvider{
+		Provider: f.fake,
+		list: func(context.Context, map[string]string) ([]sandbox.Info, error) {
+			return nil, nil
+		},
+	}
+
+	var err error
+
+	f.svc, err = sandbox.NewService(f.pool, provider, sandbox.Config{
+		TemplateID: "tmpl_pinned", ConfigVersion: "e2b-restricted-v1", Env: "test",
+	}, slog.New(slog.DiscardHandler))
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	const n = 12
 
@@ -166,7 +191,7 @@ func TestTwoSweepersNeverHandleTheSameRow(t *testing.T) {
 		f.expire(t, run.ID)
 	}
 
-	other, err := sandbox.NewService(f.pool, f.fake, sandbox.Config{
+	other, err := sandbox.NewService(f.pool, provider, sandbox.Config{
 		TemplateID: "tmpl_pinned", ConfigVersion: "e2b-restricted-v1", Env: "test",
 		Sweep: sandbox.SweepConfig{Batch: 3, Concurrency: 2},
 	}, slog.New(slog.DiscardHandler))
@@ -217,6 +242,46 @@ func TestTwoSweepersNeverHandleTheSameRow(t *testing.T) {
 
 	if len(f.fake.Live()) != 0 {
 		t.Fatal("expired sandboxes remain")
+	}
+}
+
+func TestOrphanSweepAcceptsAStaleListingAfterConfirmedDestroy(t *testing.T) {
+	f := newFixture(t)
+	_, run := f.newRun(t)
+	if _, err := f.svc.Exec(t.Context(), run.ID, exec("x")); err != nil {
+		t.Fatal(err)
+	}
+
+	stale, err := f.fake.List(t.Context(), map[string]string{sandbox.TagEnv: "test"})
+	if err != nil || len(stale) != 1 {
+		t.Fatalf("listing = %v, %v", stale, err)
+	}
+
+	if err := f.svc.ReleaseRun(t.Context(), run.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	provider := listingProvider{
+		Provider: f.fake,
+		list: func(context.Context, map[string]string) ([]sandbox.Info, error) {
+			return stale, nil
+		},
+	}
+
+	other, err := sandbox.NewService(f.pool, provider, sandbox.Config{
+		TemplateID: "tmpl_pinned", ConfigVersion: "e2b-restricted-v1", Env: "test",
+	}, slog.New(slog.DiscardHandler))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	res, err := other.SweepOnce(t.Context())
+	if err != nil || res.Claimed != 0 || res.OrphansDestroyed != 1 || len(f.fake.Destroys()) != 2 {
+		t.Fatalf("stale-list retry = %+v, %v", res, err)
+	}
+
+	if a := f.allocation(t, run.ID); a.State != "destroyed" || len(f.fake.Live()) != 0 {
+		t.Fatal("idempotent orphan retry changed confirmed cleanup")
 	}
 }
 
