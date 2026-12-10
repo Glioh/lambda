@@ -395,4 +395,3 @@ test/agent-preview.e2e.mts 4ms (unchanged)
 
 > @lambda/api@0.1.0 format
 > go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0 fmt
-

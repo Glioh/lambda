@@ -23,4 +23,3 @@ npm error command C:\WINDOWS\system32\cmd.exe /d /s /c go run github.com/golangc
 
 > @lambda/web@0.1.0 lint
 > eslint .
-

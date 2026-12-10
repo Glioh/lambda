@@ -17,4 +17,3 @@
 
 > @lambda/loadtest@0.1.0 typecheck
 > tsc --noEmit -p tsconfig.json && tsc --noEmit -p k6/tsconfig.json
-

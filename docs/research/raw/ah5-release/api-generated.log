@@ -36,7 +36,7 @@ Woohoo! Your API description is valid. 🎉
 > @lambda/api-client@0.1.0 generate
 > kubb generate --config ./kubb.config.ts && npx --no-install prettier --config ../../.prettierrc src/generated --write
 
-Notice: Kubb collects anonymous telemetry data to help improve the tool. No personal data or file contents are collected. 
+Notice: Kubb collects anonymous telemetry data to help improve the tool. No personal data or file contents are collected.
 To disable, set KUBB_DISABLE_TELEMETRY=1.
 
 Generate TypeScript types, API clients, React Query hooks, Zod schemas, and more from an OpenAPI specification. Reads kubb.config.ts by default. Pass an OpenAPI file path as the first argument to override the input without editing the config. (kubb v5.0.0-beta.110)
@@ -363,4 +363,3 @@ src/generated/types/Usage.ts 1ms
 
 > @lambda/api-client@0.1.0 typecheck
 > tsc --noEmit
-
