@@ -63,7 +63,7 @@ func NewServer(deps Dependencies) *Server {
 		chats:                 deps.Chats,
 		agentRuns:             deps.AgentRuns,
 		agentEngineeringUsers: engineeringUsers,
-		agentModel:            func(scenario string) ai.InvocationModel { return scriptedAgentModel{scenario: scenario} },
+		agentModel:            func(scenario string) ai.InvocationModel { return agent.ScriptedModel{Scenario: scenario} },
 		completions:           deps.Completions,
 		logger:                deps.Logger,
 	}

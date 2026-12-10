@@ -17,5 +17,19 @@ services:
       timeout: 3s
       retries: 30
 
+  # Temporal dev server for durable agent runs and maintenance jobs (ADR 0017). In-memory
+  # persistence: history is lost on restart, which is acceptable for local tests only.
+  temporal:
+    image: temporalio/temporal:1.10.2
+    command: ["server", "start-dev", "--ip", "0.0.0.0", "--namespace", "lambda-test"]
+    ports:
+      - "57233:7233"
+      - "58233:8233"
+    healthcheck:
+      test: ["CMD", "temporal", "operator", "cluster", "health", "--address", "127.0.0.1:7233"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
 volumes:
   postgres:

@@ -1,0 +1,654 @@
+package agent
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strconv"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/Glioh/lambda/apps/api/internal/agent/internal/agentdb"
+	"github.com/Glioh/lambda/apps/api/internal/ai"
+	"github.com/Glioh/lambda/apps/api/internal/user"
+)
+
+// Durable execution (ADR 0017). Each operation below is one idempotent activity that a Temporal
+// workflow sequences. Every activity re-derives User, Chat and generation from persisted state,
+// reconstructs model context from committed attempts and tool results, and replays a committed
+// outcome instead of repeating I/O. Nothing here imports Temporal: workflow history only ever
+// sees the identifiers, epochs and outcome classes these methods return.
+
+const (
+	maxDurableRunDuration = 10 * time.Minute
+	// maxDurableStepAttempts bounds paid re-invocation of one step after an unknown outcome.
+	maxDurableStepAttempts = 2
+)
+
+var (
+	// ErrDurableEpoch rejects an activity from a superseded workflow execution or attempt.
+	ErrDurableEpoch = errors.New("durable run epoch is stale")
+	// ErrExecutorLost is the cancellation cause a durable worker sets on shutdown: the activity is
+	// abandoned for another worker, so no interrupted terminal outcome is recorded.
+	ErrExecutorLost = errors.New("durable executor lost")
+	// ErrDurableNotPrepared means the run was never bound to durable execution.
+	ErrDurableNotPrepared = errors.New("agent run is not durable")
+)
+
+// DurableClaim is the result of binding a workflow execution to a run.
+type DurableClaim struct {
+	Epoch    int64
+	MaxSteps int16
+	Deadline time.Time
+}
+
+// DurableStep is the history-safe outcome of one model step.
+type DurableStep struct {
+	// Terminal reports that the run reached a terminal state in this step.
+	Terminal bool
+	// Calls is the number of tool calls the step's committed result requests.
+	Calls int
+}
+
+// PrepareDurable binds a started, not yet executed run to durable execution and stores its
+// task request. Repeating it with the same request is a no-op; a different request is rejected.
+//
+//nolint:gocognit // Authorization, start-key binding and idempotent insert are one ordered check.
+func (s *Service) PrepareDurable(
+	ctx context.Context, u user.User, runID uuid.UUID, requestKey string, request []byte,
+) (Run, error) {
+	if u.ID == uuid.Nil || runID == uuid.Nil || !validKey(requestKey) || len(request) > maxResultBytes {
+		return Run{}, ErrInvalidRequest
+	}
+
+	run, err := s.Get(ctx, u, runID)
+	if err != nil {
+		return Run{}, err
+	}
+
+	start, err := s.q.GetAgentStart(ctx, agentdb.GetAgentStartParams{UserID: u.ID, RequestKey: requestKey})
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return Run{}, ErrInvalidRequest
+		}
+
+		return Run{}, err
+	}
+
+	fingerprint := startFingerprint(run.ChatID, run.ConfigVersion, request)
+	if !start.RunID.Valid || start.RunID.UUID != runID || !bytes.Equal(start.Fingerprint, fingerprint[:]) {
+		return Run{}, ErrInvalidRequest
+	}
+
+	if task, err := decodeTask(request); err != nil || task == "" || !utf8Text(task) || len(task) > maxContentBytes {
+		return Run{}, ErrInvalidRequest
+	}
+
+	if !s.enabledConfig(run.ConfigVersion) || !s.Available() {
+		return Run{}, ErrInvalidRequest
+	}
+
+	stored, err := json.Marshal(json.RawMessage(request))
+	if err != nil {
+		return Run{}, ErrInvalidRequest
+	}
+
+	existing, err := s.q.GetAgentDurableRun(ctx, runID)
+	if err == nil {
+		if !sameJSON(existing.Request, stored) {
+			return Run{}, ErrIdempotencyMismatch
+		}
+
+		return run, nil
+	}
+
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return Run{}, err
+	}
+
+	if run.Status != "running" || run.ExecutionClaimed {
+		return Run{}, ErrInvalidRequest
+	}
+
+	if _, err := s.q.CreateAgentDurableRun(ctx, agentdb.CreateAgentDurableRunParams{
+		RunID: runID, UserID: u.ID, Request: stored, Deadline: time.Now().Add(maxDurableRunDuration),
+	}); err != nil {
+		return Run{}, err
+	}
+
+	existing, err = s.q.GetAgentDurableRun(ctx, runID)
+	if err != nil {
+		return Run{}, err
+	}
+
+	if !sameJSON(existing.Request, stored) {
+		return Run{}, ErrIdempotencyMismatch
+	}
+
+	return run, nil
+}
+
+// ClaimDurable binds the calling workflow execution to the run and advances the fencing epoch.
+// It also takes the request-owned execution claim, so a request cannot execute the run too.
+func (s *Service) ClaimDurable(ctx context.Context, runID uuid.UUID, workflowRunID string) (DurableClaim, error) {
+	if runID == uuid.Nil || workflowRunID == "" || len(workflowRunID) > 128 {
+		return DurableClaim{}, ErrInvalidRequest
+	}
+
+	owner, err := s.q.GetAgentRunByID(ctx, runID)
+	if err != nil {
+		return DurableClaim{}, runLookupError(err)
+	}
+
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return DurableClaim{}, err
+	}
+
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	current, err := s.chats.LockAgentPublicationTx(ctx, tx, owner.UserID, owner.ChatID)
+	if err != nil {
+		return DurableClaim{}, err
+	}
+
+	q := s.q.WithTx(tx)
+
+	run, err := q.GetAgentRunForUpdate(ctx, agentdb.GetAgentRunForUpdateParams{ID: runID, UserID: owner.UserID})
+	if err != nil {
+		return DurableClaim{}, runLookupError(err)
+	}
+
+	if run.Status != "running" {
+		return DurableClaim{}, ErrRunTerminal
+	}
+
+	if current != run.GenerationID {
+		return DurableClaim{}, ErrSuperseded
+	}
+
+	durable, err := q.GetAgentDurableRunForUpdate(ctx, runID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return DurableClaim{}, ErrDurableNotPrepared
+		}
+
+		return DurableClaim{}, err
+	}
+
+	if durable.UserID != run.UserID {
+		return DurableClaim{}, ErrRunNotFound
+	}
+
+	if run.ExecutionClaimed && durable.Epoch == 0 {
+		// A request-owned execution claimed this run first; it remains its only executor.
+		return DurableClaim{}, ErrInvalidRequest
+	}
+
+	if !run.ExecutionClaimed {
+		if _, err := q.ClaimAgentExecution(
+			ctx, agentdb.ClaimAgentExecutionParams{ID: runID, UserID: run.UserID},
+		); err != nil {
+			return DurableClaim{}, err
+		}
+	}
+
+	epoch, err := q.AdvanceAgentDurableEpoch(ctx, agentdb.AdvanceAgentDurableEpochParams{
+		RunID: runID, WorkflowRunID: pgtype.Text{String: workflowRunID, Valid: true},
+	})
+	if err != nil {
+		return DurableClaim{}, err
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return DurableClaim{}, fmt.Errorf("%w: %w", ErrCommitUnconfirmed, err)
+	}
+
+	return DurableClaim{Epoch: epoch, MaxSteps: limitsFor(run.ConfigVersion).attempts, Deadline: durable.Deadline}, nil
+}
+
+type durableRun struct {
+	run     agentdb.AgentRun
+	durable agentdb.AgentDurableRun
+	user    user.User
+	scope   runScope
+}
+
+// fenceDurable loads a running durable run and checks the caller's epoch.
+func (s *Service) fenceDurable(ctx context.Context, runID uuid.UUID, epoch int64) (durableRun, error) {
+	run, err := s.q.GetAgentRunByID(ctx, runID)
+	if err != nil {
+		return durableRun{}, runLookupError(err)
+	}
+
+	durable, err := s.q.GetAgentDurableRun(ctx, runID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return durableRun{}, ErrDurableNotPrepared
+		}
+
+		return durableRun{}, err
+	}
+
+	if durable.UserID != run.UserID {
+		return durableRun{}, ErrRunNotFound
+	}
+
+	if run.Status != "running" {
+		return durableRun{}, ErrRunTerminal
+	}
+
+	if durable.Epoch != epoch {
+		return durableRun{}, ErrDurableEpoch
+	}
+
+	return durableRun{
+		run: run, durable: durable, user: user.User{ID: run.UserID},
+		scope: runScope{
+			userID: run.UserID, workspaceID: run.ProjectWorkspaceID, chatID: run.ChatID, runID: run.ID,
+			generationID: run.GenerationID, configVersion: run.ConfigVersion,
+		},
+	}, nil
+}
+
+type durableStepRecord struct {
+	invocationID, attemptID uuid.UUID
+	result                  storedInvocation
+}
+
+type durableHistory struct {
+	messages   []ai.InvocationMessage
+	seen       map[string]bool
+	eventBytes int
+	toolCalls  int
+	steps      map[int16]durableStepRecord
+}
+
+// history rebuilds model context from committed records for every step before upTo. The
+// first completed attempt of a step is authoritative; a later stale attempt is evidence only.
+func (s *Service) durableHistory(ctx context.Context, d durableRun, upTo int16) (durableHistory, error) {
+	task, err := decodeTask(d.durable.Request)
+	if err != nil {
+		return durableHistory{}, ErrInvalidRequest
+	}
+
+	rows, err := s.q.ListAgentStepAttempts(ctx, d.run.ID)
+	if err != nil {
+		return durableHistory{}, err
+	}
+
+	results, err := s.q.ListAgentCompletedToolResults(ctx, d.run.ID)
+	if err != nil {
+		return durableHistory{}, err
+	}
+
+	toolResults := make(map[string]json.RawMessage, len(results))
+	for _, r := range results {
+		toolResults[r.InvocationID.String()+"\x00"+r.ProviderCallID] = r.Result
+	}
+
+	h := durableHistory{
+		messages: []ai.InvocationMessage{{Role: ai.RoleUser, Content: task}},
+		seen:     map[string]bool{}, steps: map[int16]durableStepRecord{},
+	}
+
+	for _, row := range rows {
+		if row.Outcome != "completed" || h.steps[row.StepNumber].attemptID != uuid.Nil {
+			continue
+		}
+
+		var stored storedInvocation
+		if err := json.Unmarshal(row.Result, &stored); err != nil {
+			return durableHistory{}, ErrIdentityMismatch
+		}
+
+		h.steps[row.StepNumber] = durableStepRecord{
+			invocationID: row.InvocationID, attemptID: row.AttemptID, result: stored,
+		}
+	}
+
+	for step := int16(1); step < upTo; step++ {
+		record, ok := h.steps[step]
+		if !ok || record.result.Stop != ai.StopToolCalls {
+			return durableHistory{}, ErrIdentityMismatch
+		}
+
+		h.messages = append(h.messages, ai.InvocationMessage{
+			Role: ai.RoleAssistant, Content: contentText(record.result.Content),
+			ToolCalls: cloneCalls(record.result.ToolCalls),
+		})
+		h.toolCalls += len(record.result.ToolCalls)
+		h.eventBytes += len(contentText(record.result.Content))
+
+		for _, call := range record.result.ToolCalls {
+			value, ok := toolResults[record.invocationID.String()+"\x00"+call.ID]
+			if !ok {
+				return durableHistory{}, ErrIdentityMismatch
+			}
+
+			h.seen[call.Name+"\x00"+string(call.Arguments)] = true
+			h.eventBytes += len(value)
+			h.messages = append(h.messages, ai.InvocationMessage{
+				Role:       ai.RoleTool,
+				ToolResult: &ai.ToolResult{CallID: call.ID, Value: append(json.RawMessage(nil), value...)},
+			})
+		}
+	}
+
+	return h, nil
+}
+
+func durableInvocationID(runID uuid.UUID, step int16) uuid.UUID {
+	return uuid.NewSHA1(runID, []byte("agent-durable-invocation:"+strconv.Itoa(int(step))))
+}
+
+// StepDurable runs or replays model step `step`. A committed result is replayed without a model
+// call. An attempt that started but never recorded is unknown: it is never treated as success,
+// and at most maxDurableStepAttempts invocations are made for one step.
+//
+//nolint:gocognit // The replay, unknown-attempt and record paths are one ordered protocol.
+func (s *Service) StepDurable(
+	ctx context.Context, runID uuid.UUID, epoch int64, step int16,
+	modelFor func(request []byte) (ai.InvocationModel, error),
+) (DurableStep, error) {
+	if modelFor == nil || step < 1 {
+		return DurableStep{}, ErrInvalidRequest
+	}
+
+	d, err := s.fenceDurable(ctx, runID, epoch)
+	if err != nil {
+		return DurableStep{}, err
+	}
+
+	model, err := modelFor(d.durable.Request)
+	if err != nil || model == nil {
+		return s.durableTerminal(ctx, d, "failed", "invalid_config")
+	}
+
+	limits := limitsFor(d.run.ConfigVersion)
+	if step > limits.attempts {
+		return s.durableTerminal(ctx, d, "budget_exhausted", "model_invocations")
+	}
+
+	if time.Now().After(d.durable.Deadline) {
+		return s.durableTerminal(ctx, d, "failed", "deadline")
+	}
+
+	h, err := s.durableHistory(ctx, d, step)
+	if err != nil {
+		return DurableStep{}, err
+	}
+
+	if record, ok := h.steps[step]; ok {
+		return s.replayDurableStep(ctx, d, record)
+	}
+
+	// Retries consume the run's invocation budget; stop before a model call that cannot record.
+	if recorded, err := s.q.CountAgentAttempts(ctx, runID); err != nil {
+		return DurableStep{}, err
+	} else if recorded >= int32(limits.attempts) {
+		return s.durableTerminal(ctx, d, "budget_exhausted", "model_invocations")
+	}
+
+	attempts, err := s.q.ListAgentDurableAttempts(
+		ctx, agentdb.ListAgentDurableAttemptsParams{RunID: runID, StepNumber: step},
+	)
+	if err != nil {
+		return DurableStep{}, err
+	}
+
+	for _, a := range attempts {
+		if a.State == "started" {
+			if err := s.q.MarkAgentDurableAttempt(ctx, agentdb.MarkAgentDurableAttemptParams{
+				RunID: runID, AttemptID: a.AttemptID, State: "unknown",
+			}); err != nil {
+				return DurableStep{}, err
+			}
+		}
+	}
+
+	if len(attempts) >= maxDurableStepAttempts {
+		return s.durableTerminal(ctx, d, "incomplete", "invocation_unknown")
+	}
+
+	attemptID := uuid.New()
+	if err := s.startDurableAttempt(ctx, d, step, attemptID); err != nil {
+		return DurableStep{}, err
+	}
+
+	tools, err := s.DiscoverTools(ctx, d.user, runID, "", maxDiscoveryPage)
+	if err != nil {
+		return DurableStep{}, err
+	}
+
+	definitions := make([]ai.ToolDefinition, 0, len(tools.Tools))
+	for _, tool := range tools.Tools {
+		if tool.Name == contextReadTool {
+			continue
+		}
+
+		definitions = append(definitions, ai.ToolDefinition{
+			Name:        tool.Name,
+			Description: tool.Description,
+			Parameters:  append(json.RawMessage(nil), tool.InputSchema...),
+		})
+	}
+
+	request := ai.InvocationRequest{
+		InvocationID: durableInvocationID(runID, step).String(),
+		AttemptID:    attemptID.String(),
+		Messages:     h.messages,
+		Tools:        definitions,
+		MaxTokens:    maxOutputTokens,
+		Deadline:     d.durable.Deadline.UTC(),
+	}
+
+	// Durable steps do not offload context to artifacts: a retried offload would publish twice.
+	if ai.ValidateInvocation(request, ai.InvocationResult{
+		InvocationID: request.InvocationID, AttemptID: request.AttemptID, Stop: ai.StopFinal,
+		Usage: ai.Usage{Certainty: ai.UsageUnknown},
+	}) != nil {
+		return s.durableTerminal(ctx, d, "failed", "context_unavailable")
+	}
+
+	if invocationRequestBytes(request) > limits.inputBytes {
+		return s.durableTerminal(ctx, d, "budget_exhausted", "input_tokens")
+	}
+
+	stepCtx, cancel := context.WithDeadline(ctx, d.durable.Deadline)
+	defer cancel()
+
+	inputContext := &runContext{scope: d.scope, route: modelRoute(model)}
+
+	result, _, terminal, err := s.runStep(
+		stepCtx, d.user, runID, step, request, model, h.toolCalls, h.eventBytes, limits, inputContext,
+	)
+	if err != nil {
+		return DurableStep{}, err
+	}
+
+	if markErr := s.q.MarkAgentDurableAttempt(ctx, agentdb.MarkAgentDurableAttemptParams{
+		RunID: runID, AttemptID: attemptID, State: "recorded",
+	}); markErr != nil && ctx.Err() == nil {
+		return DurableStep{}, markErr
+	}
+
+	if terminal != nil {
+		return DurableStep{Terminal: true}, nil
+	}
+
+	if inputContext.continuation != nil {
+		// Opaque provider state cannot cross activities without persisting it; refuse explicitly.
+		return s.durableTerminal(ctx, d, "incomplete", "unsupported_continuation")
+	}
+
+	record := durableStepRecord{
+		invocationID: durableInvocationID(runID, step), attemptID: attemptID,
+		result: storedInvocation{Content: result.Content, ToolCalls: result.ToolCalls, Stop: result.Stop},
+	}
+
+	return s.replayDurableStep(ctx, d, record)
+}
+
+func (s *Service) startDurableAttempt(ctx context.Context, d durableRun, step int16, attemptID uuid.UUID) error {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	q := s.q.WithTx(tx)
+
+	locked, err := q.GetAgentDurableRunForUpdate(ctx, d.run.ID)
+	if err != nil {
+		return err
+	}
+
+	if locked.Epoch != d.durable.Epoch {
+		return ErrDurableEpoch
+	}
+
+	if err := q.CreateAgentDurableAttempt(ctx, agentdb.CreateAgentDurableAttemptParams{
+		RunID: d.run.ID, AttemptID: attemptID, StepNumber: step, Epoch: locked.Epoch,
+	}); err != nil {
+		return err
+	}
+
+	return tx.Commit(ctx)
+}
+
+// replayDurableStep turns a committed step result into its outcome. A final result is published
+// through the idempotent Finalize (stable publication identity), so a replay never appends twice.
+func (s *Service) replayDurableStep(ctx context.Context, d durableRun, record durableStepRecord) (DurableStep, error) {
+	switch record.result.Stop {
+	case ai.StopFinal:
+		if contentText(record.result.Content) == "" {
+			return s.durableTerminal(ctx, d, "incomplete", "empty_final")
+		}
+
+		if _, err := s.Finalize(ctx, d.user, d.run.ID, "succeeded", contentText(record.result.Content)); err != nil &&
+			!errors.Is(err, ErrRunTerminal) && !errors.Is(err, ErrSuperseded) {
+			return DurableStep{}, err
+		}
+
+		return DurableStep{Terminal: true}, nil
+	case ai.StopToolCalls:
+		return DurableStep{Calls: len(record.result.ToolCalls)}, nil
+	default:
+		return s.durableTerminal(ctx, d, "incomplete", "incomplete_invocation")
+	}
+}
+
+func (s *Service) durableTerminal(ctx context.Context, d durableRun, status, reason string) (DurableStep, error) {
+	if _, err := s.finish(ctx, d.user, d.run.ID, status, reason); err != nil &&
+		!errors.Is(err, ErrRunTerminal) && !errors.Is(err, ErrSuperseded) {
+		return DurableStep{}, err
+	}
+
+	return DurableStep{Terminal: true}, nil
+}
+
+// DispatchDurable dispatches the tool calls of committed step `step` through the shared trusted
+// boundary. Completed calls replay their committed results. A call whose reservation exists
+// without a result may have reached its backend: that is an unknown effect, finalized as
+// incomplete rather than re-executed (AH7.2 adds reconciliation per effect class).
+func (s *Service) DispatchDurable(ctx context.Context, runID uuid.UUID, epoch int64, step int16) (DurableStep, error) {
+	d, err := s.fenceDurable(ctx, runID, epoch)
+	if err != nil {
+		return DurableStep{}, err
+	}
+
+	h, err := s.durableHistory(ctx, d, step)
+	if err != nil {
+		return DurableStep{}, err
+	}
+
+	record, ok := h.steps[step]
+	if !ok || record.result.Stop != ai.StopToolCalls {
+		return DurableStep{}, ErrIdentityMismatch
+	}
+
+	request := ai.InvocationRequest{InvocationID: record.invocationID.String(), AttemptID: record.attemptID.String()}
+
+	_, terminal, _, err := s.dispatchCalls(
+		ctx, ctx, d.user, runID, d.scope, record.result.ToolCalls, request, h.seen, h.eventBytes,
+	)
+	if err != nil {
+		if errors.Is(err, ErrToolInProgress) {
+			return s.durableTerminal(ctx, d, "incomplete", "tool_effect_unknown")
+		}
+
+		return DurableStep{}, err
+	}
+
+	return DurableStep{Terminal: terminal != nil}, nil
+}
+
+// FinishDurable records a terminal outcome decided by the workflow (deadline, step budget,
+// cancellation or a lost workflow). It is idempotent and never overrides an earlier terminal.
+func (s *Service) FinishDurable(ctx context.Context, runID uuid.UUID, status, reason string) error {
+	run, err := s.q.GetAgentRunByID(ctx, runID)
+	if err != nil {
+		return runLookupError(err)
+	}
+
+	if run.Status != "running" {
+		return nil
+	}
+
+	_, err = s.finish(ctx, user.User{ID: run.UserID}, runID, status, reason)
+	if errors.Is(err, ErrRunTerminal) || errors.Is(err, ErrSuperseded) {
+		return nil
+	}
+
+	return err
+}
+
+// RequestDurableCancel records cancellation intent before the caller signals the workflow, then
+// finalizes the run cancelled through the ordinary idempotent Cancel.
+func (s *Service) RequestDurableCancel(ctx context.Context, u user.User, runID uuid.UUID) (Run, error) {
+	if _, err := s.Get(ctx, u, runID); err != nil {
+		return Run{}, err
+	}
+
+	if err := s.q.RequestAgentDurableCancel(ctx, runID); err != nil {
+		return Run{}, err
+	}
+
+	return s.Cancel(ctx, u, runID)
+}
+
+// StaleDurableRun is a durable run still running whose workflow should be checked.
+type StaleDurableRun struct {
+	RunID         uuid.UUID
+	WorkflowRunID string
+	Deadline      time.Time
+}
+
+// StaleDurableRuns lists running durable runs not updated for staleAfter (database clock), oldest
+// first.
+func (s *Service) StaleDurableRuns(
+	ctx context.Context,
+	staleAfter time.Duration,
+	batch int32,
+) ([]StaleDurableRun, error) {
+	rows, err := s.q.ListOrphanedAgentDurableRuns(
+		ctx, agentdb.ListOrphanedAgentDurableRunsParams{StaleSeconds: staleAfter.Seconds(), Batch: batch},
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	out := make([]StaleDurableRun, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, StaleDurableRun{RunID: r.RunID, WorkflowRunID: r.WorkflowRunID.String, Deadline: r.Deadline})
+	}
+
+	return out, nil
+}

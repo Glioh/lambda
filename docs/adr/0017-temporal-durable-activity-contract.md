@@ -1,0 +1,164 @@
+# ADR 0017: Temporal Durable Activity and Queue Contract (AH-ADR7)
+
+- Status: **Accepted for implementation** — the repository owner selected Temporal as the durable
+  workflow engine and job queue on 2026-12-10 ("develop the durable workflow agent infrastructure as
+  well as the durable queue using Temporal"). Production activation of durable runs stays disabled
+  until the AH7.5 recovery gates pass.
+- Date: 2026-12-10
+- Related: [AH6-D.1 #111](https://github.com/Glioh/lambda/issues/111), [AH6-D.2 #112](https://github.com/Glioh/lambda/issues/112),
+  AH7 [#113](https://github.com/Glioh/lambda/issues/113)–[#117](https://github.com/Glioh/lambda/issues/117),
+  ADRs [0004](0004-rewrite-backend-in-go.md), [0009](0009-agent-run-ownership-and-lifecycle.md),
+  [0010](0010-agent-run-events-and-publication-races.md), [0011](0011-agent-tool-capabilities-and-threat-controls.md),
+  [0013](0013-agent-billing-and-test-budget.md), [0015](0015-e2b-sandbox-boundary.md), [PRD §§5, 9–11, 16](../product/agent-harness-prd.md)
+- Basis: Temporal Server 1.32.3 (`temporalio/temporal` CLI 1.10.2 dev server), Go SDK
+  `go.temporal.io/sdk` v1.53.0, published at [docs.temporal.io](https://docs.temporal.io).
+
+## Context
+
+AH6-D required "actual published workflow and queue activity APIs" and forbade inventing them.
+The roadmap assumed a Vevo workflow service that has not been published. The owner has now chosen
+Temporal, a published, versioned workflow engine whose task queues also serve as Lambda's job
+queue. This ADR is the AH-ADR7 workflow/queue contract. It changes three earlier assumptions:
+
+1. **Vevo workflow → Temporal.** "Vevo owns generic workflow history" in #112 reads "Temporal owns
+   workflow history and task-queue delivery". Lambda still owns policy and authoritative business
+   state; no second workflow engine is written in Go.
+2. **AH6-I is no longer an AH6-D/AH7 entry dependency.** Durable runs invoke models through the
+   existing `ai` adapters. Published Vevo inference (#108–#110) remains a separate gate and is not
+   implied by this ADR, and this ADR does not imply it.
+3. **ADR 0004 amendment.** Its no-queue, request-goroutine rule remains the behavior of ordinary
+   Chat completions. Durable agent runs and maintenance jobs may run on Temporal workers. The
+   "future custom Rust workflow runtime" in `ARCHITECTURE.md` is superseded for agent runs.
+
+## Decision
+
+### Ownership
+
+| Concern                                                                                   | Owner                                                   |
+| ----------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| Run, invocation, attempt, tool-execution, nested-call and event rows; run policy/budgets  | `agent` (PostgreSQL, authoritative)                     |
+| Chat publication, generation fences                                                       | `chat`                                                  |
+| Holds, settlement, unknown-usage liability                                                | `usage`                                                 |
+| Sandbox allocations/teardown, artifacts                                                   | `sandbox`, `artifact`                                   |
+| Execution history, timers, signals, cancellation delivery, activity retries, task queues | Temporal                                                |
+| Temporal client/worker lifecycle, workflow definitions, activity adapters, schedules      | new `internal/durable` (sole importer of `go.temporal.io`) |
+
+`durable` depends on owner services; no owner imports `durable`. Workflow code only sequences
+activities and reacts to signals/timers; every decision that reads or writes business state runs in
+an activity that calls the owning service. Temporal history is never consulted as business truth:
+a Temporal query is not a user-facing state API.
+
+### Payload rule (privacy and deletion)
+
+Workflow inputs, activity inputs/results, signals, memos, search attributes and failure messages
+carry only identifiers, epochs, step indexes, enumerated outcome classes and digests. They never
+carry prompts, model output, tool arguments/results, artifact bytes, continuation state or
+credentials. Chat/Workspace deletion must remove content from PostgreSQL and R2; Temporal history
+is retained per namespace retention and cannot be selectively erased, so it must never hold content.
+`durable` installs a payload converter that rejects any payload over 2 KiB and a failure converter
+that replaces error messages with their class. Tests assert a canary never reaches history.
+
+### Identity, fencing and admission
+
+| Identity             | Value                                                    | Guarantee                                                                                                   |
+| -------------------- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Workflow ID          | `agent-run/<run UUID>`                                   | `WorkflowIDReusePolicy=RejectDuplicate`, conflict policy `UseExisting`: at most one workflow per run, ever |
+| Durable epoch        | `agent_runs.durable_epoch`, incremented by `claim`       | Every durable write is conditional on the epoch; a stale workflow execution or zombie attempt cannot commit |
+| Invocation           | Stable per `(run, step)`                                 | A retried step replays a recorded result; never re-invokes when a completed attempt exists                  |
+| Attempt              | New UUID per activity attempt                            | Correlation and settlement only; never the logical identity                                                 |
+| Tool execution       | `(run, invocation, call)` + canonical argument digest    | Existing `reserved`/`completed` record; completed replays, reserved is classified below                     |
+| Maintenance schedule | `maintenance/<job>`                                      | Overlap policy `Skip`; one schedule per job                                                                 |
+
+The `claim` activity binds the run to the Temporal workflow execution: in one transaction under the
+run lock it verifies the run is `running`, owned, not superseded and in `durable` mode, increments
+`durable_epoch` and records the Temporal run ID. Temporal guarantees a single open execution per
+workflow ID; the epoch additionally fences an execution that was reset or replaced and any activity
+attempt still running after its workflow moved on.
+
+Admission stays in Lambda: the start path keeps AH5 holds, per-run caps and operator admission.
+Worker concurrency is bounded by `MaxConcurrentActivityExecutionSize` and
+`MaxConcurrentWorkflowTaskExecutionSize`; queue backlog is visible through Temporal and the
+operations API, not through an unbounded in-process channel.
+
+### Activities, timeouts and retry classes
+
+Activity names are versioned (`agent.v1.*`, `maintenance.v1.*`). A behavior change ships as a new
+name or behind `workflow.GetVersion`; old workers keep the old name until their histories drain.
+
+| Activity                 | Start-to-close / heartbeat     | Retry policy                                    | Non-retryable classes                                                         |
+| ------------------------ | ------------------------------ | ----------------------------------------------- | ----------------------------------------------------------------------------- |
+| `agent.v1.claim`         | 10 s / —                       | 1 s ×2, max 5 attempts                          | `not_found`, `terminal`, `superseded`, `stale_epoch`, `invalid`               |
+| `agent.v1.step`          | invocation deadline (≤120 s) / 20 s | 2 s, max 2 attempts (one paid retry at most) | above + `budget`, `unknown_usage_unaffordable`, `refusal`                     |
+| `agent.v1.dispatch`      | tool deadline (≤60 s) / 15 s   | 1 s ×2, max 3 attempts, read-only effects only  | above + `effect_unknown`, `denied`, `invalid_output`                          |
+| `agent.v1.finalize`      | 15 s / —                       | 1 s ×2 capped 30 s, max 20 attempts             | `not_found` (Chat deleted: nothing to publish)                                |
+| `agent.v1.release`       | 60 s / —                       | 5 s ×2 capped 5 min, max 10 attempts            | none; exhaustion leaves `cleanup_pending` for the sandbox sweep               |
+| `maintenance.v1.<job>`   | 5 min / 30 s                   | 30 s ×2, max 3 attempts                         | none                                                                          |
+
+Model invocation is read-only but paid. A retry of `step` is allowed only when the earlier attempt
+is recorded (`failed`/`cancelled`/`unknown`) and AH5 accounting can settle the earlier attempt's
+usage (unknown usage settles at the reserved maximum) and admit the new one. A tool reservation
+without a completed result from an earlier attempt is re-executable only for the `read` effect class
+under a new execution attempt; any other effect class is `effect_unknown` and requires AH7.2
+reconciliation or AH7.3 approval before another attempt. External writes stay disabled until AH7.3.
+
+### Signals, timers and cancellation
+
+- **Cancel:** the HTTP cancel path records intent in PostgreSQL first, then calls
+  `RequestCancelWorkflow`. The workflow observes cancellation, stops scheduling new work, and runs
+  `finalize(cancelled)` and `release` in a disconnected context. Cancellation delivered before intent
+  commits is impossible because the API orders them; intent without delivery is repaired by the
+  reconciler.
+- **Approval (AH7.3):** signal `approval.v1` carries only an approval ID. The workflow waits on
+  the signal or an expiry timer; the next activity re-reads and consumes the approval record under
+  the run lock, rejecting changed digests, expired, revoked or already consumed approvals.
+- **Deadline:** a workflow timer bounds total run time; expiry finalizes `failed/deadline`.
+
+### Reconciliation of cross-store gaps
+
+| Gap                                                                    | Resolution                                                                                                        |
+| ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Activity committed in PostgreSQL, completion ack to Temporal lost      | Temporal retries; the activity finds the committed record and returns it without external I/O                     |
+| Provider/connector responded, record commit lost                       | Retry finds the attempt `started` without a result → records `unknown`; settlement and effect class decide retry  |
+| Run committed in `durable` mode, `StartWorkflow` failed or unknown     | Start is idempotent by workflow ID; `maintenance.v1.reconcile_runs` restarts durable runs with no workflow         |
+| Workflow failed/terminated without a terminal run                      | Reconciler finalizes `incomplete/workflow_lost` and releases resources                                            |
+| Run terminal in PostgreSQL (cancel, supersede, delete), workflow open  | Activities fail `terminal`/`not_found`; the workflow exits; the reconciler cancels stragglers                     |
+| Worker crash or lease loss                                             | Heartbeat timeout reschedules on another worker; epoch and record checks make the retry replay or classify       |
+| Paid retry with unknown usage                                          | Settle at reserved maximum before admitting a retry; never double-settle (settlement keyed by attempt)            |
+
+### Queue: workflow-mediated vs direct jobs
+
+Temporal task queue `lambda-agent` carries agent workflows and their activities. Task queue
+`lambda-maintenance` carries scheduled maintenance: attachment sweep, artifact sweep, sandbox
+cleanup sweep, AH5 billing reconciliation and durable-run reconciliation. Each job runs through
+exactly one path: when `TEMPORAL_ADDRESS` is configured, `cmd/api` does not start the in-process
+sweepers and the worker registers Temporal Schedules instead; without Temporal, the in-process
+loops remain. Run-scoped cleanup (`release`) is scheduled only by the run workflow, never also by a
+schedule; the sandbox sweep remains the backstop for its exhausted retries, which is the existing
+lease-protected path, not a second scheduler of the same activity.
+
+### Observation (AH7.4)
+
+Run progress is an append-only `agent_run_events` table with a per-run monotonic sequence written
+in the same transaction as the state change it describes. SSE resumes from `Last-Event-ID`; an
+expired cursor returns a snapshot event, then continues. Observers never block workers. A browser
+disconnect does not cancel a durable run.
+
+### Deployment
+
+`cmd/worker` hosts the Temporal worker; `cmd/api` may host one in development. Graceful shutdown
+stops polling, lets in-flight activities finish within `WorkerStopTimeout` (25 s), then cancels
+them; their heartbeats lapse and Temporal retries elsewhere. `apps/api/compose.yaml` provides a
+Temporal dev server for tests. Production namespace, retention (proposed 7 days, consistent with
+the payload rule) and Temporal Cloud vs self-hosting are deployment decisions outside this ADR.
+
+## Consequences
+
+- AH6-D can be implemented and tested against a real engine; AH7 builds on it without waiting for
+  Vevo. AH6-I stays open on its own gate.
+- Temporal becomes a required dependency only when durable mode or Temporal-backed maintenance is
+  configured; ordinary Chat and request-owned agent runs are unchanged.
+- Workflow determinism constraints apply to `durable` workflow code; the Temporal replayer is run
+  in tests against recorded histories to catch nondeterministic changes.
+- Rejected: Temporal as source of truth for run state (breaks deletion and existing transactions);
+  an in-Go workflow engine (#112 forbids it); a separate message broker for maintenance (Temporal
+  task queues and schedules already provide retryable, leased delivery).

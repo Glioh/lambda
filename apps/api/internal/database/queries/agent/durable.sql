@@ -1,0 +1,57 @@
+-- name: CreateAgentDurableRun :execrows
+INSERT INTO agent_durable_runs (run_id, user_id, request, deadline)
+VALUES (sqlc.arg(run_id), sqlc.arg(user_id), sqlc.arg(request), sqlc.arg(deadline))
+ON CONFLICT DO NOTHING;
+
+-- name: GetAgentDurableRun :one
+SELECT * FROM agent_durable_runs WHERE run_id = sqlc.arg(run_id);
+
+-- name: GetAgentDurableRunForUpdate :one
+SELECT * FROM agent_durable_runs WHERE run_id = sqlc.arg(run_id) FOR UPDATE;
+
+-- name: AdvanceAgentDurableEpoch :one
+UPDATE agent_durable_runs SET epoch = epoch + 1, workflow_run_id = sqlc.arg(workflow_run_id),
+    updated_at = clock_timestamp()
+WHERE run_id = sqlc.arg(run_id)
+RETURNING epoch;
+
+-- name: RequestAgentDurableCancel :exec
+UPDATE agent_durable_runs SET cancel_requested_at = coalesce(cancel_requested_at, clock_timestamp()),
+    updated_at = clock_timestamp()
+WHERE run_id = sqlc.arg(run_id);
+
+-- name: CreateAgentDurableAttempt :exec
+INSERT INTO agent_durable_attempts (run_id, attempt_id, step_number, epoch, state)
+VALUES (sqlc.arg(run_id), sqlc.arg(attempt_id), sqlc.arg(step_number), sqlc.arg(epoch), 'started');
+
+-- name: ListAgentDurableAttempts :many
+SELECT * FROM agent_durable_attempts
+WHERE run_id = sqlc.arg(run_id) AND step_number = sqlc.arg(step_number)
+ORDER BY created_at, attempt_id;
+
+-- name: MarkAgentDurableAttempt :exec
+UPDATE agent_durable_attempts SET state = sqlc.arg(state), updated_at = clock_timestamp()
+WHERE run_id = sqlc.arg(run_id) AND attempt_id = sqlc.arg(attempt_id) AND state = 'started';
+
+-- name: GetAgentRunByID :one
+SELECT * FROM agent_runs WHERE id = sqlc.arg(id);
+
+-- name: ListAgentStepAttempts :many
+SELECT s.step_number, s.invocation_id, a.id AS attempt_id, a.outcome, a.result
+FROM agent_steps s JOIN agent_attempts a ON a.step_id = s.id
+WHERE s.run_id = sqlc.arg(run_id)
+ORDER BY s.step_number, a.created_at, a.id;
+
+-- name: ListAgentCompletedToolResults :many
+SELECT invocation_id, provider_call_id, result FROM agent_tool_executions
+WHERE run_id = sqlc.arg(run_id) AND state = 'completed';
+
+-- name: ListOrphanedAgentDurableRuns :many
+-- Durable runs still running whose last update is older than the cutoff; the reconciler asks
+-- Temporal about each and finalizes runs whose workflow no longer exists.
+SELECT d.run_id, d.user_id, d.deadline, d.workflow_run_id FROM agent_durable_runs d
+JOIN agent_runs r ON r.id = d.run_id
+WHERE r.status = 'running'
+  AND d.updated_at < clock_timestamp() - make_interval(secs => sqlc.arg(stale_seconds)::float8)
+ORDER BY d.updated_at
+LIMIT sqlc.arg(batch);

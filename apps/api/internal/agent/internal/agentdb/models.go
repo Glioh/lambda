@@ -26,6 +26,28 @@ type AgentAttempt struct {
 	UsageDetail    []byte
 }
 
+type AgentDurableAttempt struct {
+	RunID      uuid.UUID
+	AttemptID  uuid.UUID
+	StepNumber int16
+	Epoch      int64
+	State      string
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+}
+
+type AgentDurableRun struct {
+	RunID             uuid.UUID
+	UserID            uuid.UUID
+	Request           []byte
+	Epoch             int64
+	WorkflowRunID     pgtype.Text
+	Deadline          time.Time
+	CancelRequestedAt pgtype.Timestamptz
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
+}
+
 type AgentNestedCall struct {
 	RunID          uuid.UUID
 	InvocationID   uuid.UUID

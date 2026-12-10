@@ -14,7 +14,6 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/Glioh/lambda/apps/api/internal/agent"
-	"github.com/Glioh/lambda/apps/api/internal/ai"
 	"github.com/Glioh/lambda/apps/api/internal/user"
 )
 
@@ -415,53 +414,6 @@ func writeAgentDone(w http.ResponseWriter, controller *http.ResponseController) 
 	if err := controller.Flush(); err != nil {
 		return
 	}
-}
-
-type scriptedAgentModel struct{ scenario string }
-
-func (m scriptedAgentModel) Invoke(ctx context.Context, req ai.InvocationRequest) (ai.InvocationResult, error) {
-	if err := ctx.Err(); err != nil {
-		return ai.InvocationResult{
-			InvocationID: req.InvocationID,
-			AttemptID:    req.AttemptID,
-			Stop:         ai.StopCancelled,
-			Cancelled:    true,
-			Err:          err,
-		}, err
-	}
-
-	toolResult := false
-
-	for _, message := range req.Messages {
-		if message.ToolResult != nil {
-			toolResult = true
-		}
-	}
-
-	result := ai.InvocationResult{
-		InvocationID: req.InvocationID,
-		AttemptID:    req.AttemptID,
-		Usage:        ai.Usage{Certainty: ai.UsageFinal},
-	}
-	if !toolResult && m.scenario != "zero" {
-		result.Stop = ai.StopToolCalls
-		result.ToolCalls = []ai.ToolCall{
-			{ID: "mock-alpha", Name: "mock.v1.read", Arguments: json.RawMessage(`{"key":"alpha"}`)},
-		}
-		if m.scenario == "batch" {
-			result.ToolCalls = append(
-				result.ToolCalls,
-				ai.ToolCall{ID: "mock-beta", Name: "mock.v1.read", Arguments: json.RawMessage(`{"key":"beta"}`)},
-			)
-		}
-
-		return result, nil
-	}
-
-	result.Stop = ai.StopFinal
-	result.Content = []ai.ContentBlock{{Text: "The deterministic mock task completed."}}
-
-	return result, nil
 }
 
 func (s *Server) agentFailure(ctx context.Context, err error) error {

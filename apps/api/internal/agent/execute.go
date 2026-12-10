@@ -1572,6 +1572,12 @@ func (s *Service) finish(ctx context.Context, u user.User, runID uuid.UUID, stat
 }
 
 func (s *Service) finishInterrupted(ctx context.Context, u user.User, runID uuid.UUID, cause error) (Run, error) {
+	// A durable executor that lost its worker leaves the run to the next attempt; only the
+	// request-owned path and explicit cancellation record an interrupted terminal outcome.
+	if errors.Is(context.Cause(ctx), ErrExecutorLost) {
+		return Run{}, ErrExecutorLost
+	}
+
 	status, reason := "failed", "provider_error"
 	if errors.Is(cause, context.Canceled) {
 		status, reason = "cancelled", "cancelled"
