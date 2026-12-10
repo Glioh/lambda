@@ -11,6 +11,8 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/Glioh/lambda/apps/api/internal/agent"
 	"github.com/Glioh/lambda/apps/api/internal/ai/openai"
 	"github.com/Glioh/lambda/apps/api/internal/artifact"
@@ -24,6 +26,7 @@ import (
 	"github.com/Glioh/lambda/apps/api/internal/project"
 	"github.com/Glioh/lambda/apps/api/internal/sandbox"
 	"github.com/Glioh/lambda/apps/api/internal/sandbox/e2b"
+	"github.com/Glioh/lambda/apps/api/internal/secrets"
 	"github.com/Glioh/lambda/apps/api/internal/storage"
 	"github.com/Glioh/lambda/apps/api/internal/storage/s3"
 	"github.com/Glioh/lambda/apps/api/internal/usage"
@@ -135,6 +138,11 @@ func run(logger *slog.Logger, level *slog.LevelVar) error {
 
 	inProcessMaintenance := workflows == nil
 
+	secretStore, err := newSecretStore(cfg.Secrets, pool, logger)
+	if err != nil {
+		return err
+	}
+
 	model := openai.NewModel(http.DefaultClient, cfg.OpenAIKey, cfg.OpenAIBaseURL, cfg.ChatModel)
 	server := httpapi.NewServer(httpapi.Dependencies{
 		Durable:               durableRuns,
@@ -153,7 +161,8 @@ func run(logger *slog.Logger, level *slog.LevelVar) error {
 			cfg.ChatTimeout,
 			cfg.VisionTimeout,
 		),
-		Logger: logger,
+		Logger:  logger,
+		Secrets: secretStore,
 	})
 
 	listener, err := net.Listen("tcp", cfg.Address)
@@ -227,6 +236,20 @@ func run(logger *slog.Logger, level *slog.LevelVar) error {
 	}
 
 	return httpapi.Serve(ctx, listener, handler, logger)
+}
+
+// newSecretStore enables the secrets manager only with a KEK ring; without one its routes answer 503.
+func newSecretStore(cfg config.Secrets, pool *pgxpool.Pool, logger *slog.Logger) (*secrets.Service, error) {
+	if !cfg.Enabled() {
+		return nil, nil
+	}
+
+	ring, err := secrets.NewKeyring(cfg.ActiveKEK, cfg.KEKs)
+	if err != nil {
+		return nil, err
+	}
+
+	return secrets.NewService(pool, ring, logger), nil
 }
 
 // sandboxShutdownTimeout bounds the final destroy of in-flight sandboxes after the server drains.

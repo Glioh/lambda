@@ -25,4 +25,8 @@ export { deleteProject } from "./projects/deleteProject";
 export { getProject } from "./projects/getProject";
 export { listProjects } from "./projects/listProjects";
 export { renameProject } from "./projects/renameProject";
+export { deleteSecret } from "./secrets/deleteSecret";
+export { listSecrets } from "./secrets/listSecrets";
+export { putSecret } from "./secrets/putSecret";
+export { revokeSecret } from "./secrets/revokeSecret";
 export { getUsage } from "./usage/getUsage";

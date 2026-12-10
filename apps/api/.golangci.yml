@@ -141,6 +141,7 @@ linters:
             - "**/internal/attachment/**"
             - "**/internal/chat/**"
             - "**/internal/project/**"
+            - "**/internal/secrets/**"
             - "**/internal/usage/**"
             - "**/internal/user/**"
           deny:
@@ -225,6 +226,13 @@ linters:
           deny:
             - pkg: go.temporal.io
               desc: Temporal imports belong in internal/durable (ADR 0017).
+        secrets-domain:
+          files:
+            - "**/internal/secrets/**"
+            - "!**/*_test.go"
+          deny:
+            - pkg: github.com/Glioh/lambda/apps/api/internal/agent
+              desc: agent depends on secrets, not the reverse.
 
         workos-sdk:
           files:

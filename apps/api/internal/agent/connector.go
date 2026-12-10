@@ -16,6 +16,8 @@ import (
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"github.com/Glioh/lambda/apps/api/internal/secrets"
 )
 
 const (
@@ -49,9 +51,16 @@ func pinnedGitHubToolDigests() map[string]string {
 	}
 }
 
+// toolConnector receives the persisted run scope so it can resolve the owning User's credential;
+// nothing model-supplied reaches it except the validated tool arguments.
 type toolConnector interface {
-	Validate(context.Context) error
-	Call(context.Context, string, json.RawMessage) (json.RawMessage, error)
+	Validate(context.Context, runScope) error
+	Call(context.Context, runScope, string, json.RawMessage) (json.RawMessage, error)
+}
+
+// credentialResolver is the trusted secrets owner (*secrets.Service in production).
+type credentialResolver interface {
+	Resolve(context.Context, secrets.Grant) (secrets.Value, error)
 }
 
 type connectorBudgetKey struct{}
@@ -86,6 +95,9 @@ func beginConnectorBudget(ctx context.Context, limit time.Duration) (time.Durati
 
 type commandConnector struct {
 	command func(context.Context) (*exec.Cmd, error)
+	// credentials resolves the GitHub token per launch. It is nil only for test fixtures that
+	// set their own child environment.
+	credentials credentialResolver
 }
 
 // newPinnedGitHubMCP builds the connector for the pinned GitHub MCP server binary.
@@ -94,11 +106,14 @@ type commandConnector struct {
 // expectedSHA256 the lowercase hex digest of the reviewed build. The file is hashed before every
 // launch and the launch is refused on a mismatch. This narrows but does not close a TOCTOU window:
 // a writer that can replace the file between the hash and the exec wins, so the executable and its
-// directory must be writable only by the trusted operator. The child environment is exactly the
-// named secret; on Windows os/exec appends SYSTEMROOT itself, which is all the Go runtime needs.
-func newPinnedGitHubMCP(token, executable, expectedSHA256 string) (*commandConnector, error) {
+// directory must be writable only by the trusted operator. The token is resolved through
+// credentials for the run's owning User on every launch, after the digest check; the child
+// environment is exactly the named secret. On Windows os/exec appends SYSTEMROOT itself, which is
+// all the Go runtime needs.
+func newPinnedGitHubMCP(credentials credentialResolver, executable, expectedSHA256 string) (*commandConnector, error) {
 	digest, err := hex.DecodeString(expectedSHA256)
-	if token == "" || err != nil || len(digest) != sha256.Size || strings.ToLower(expectedSHA256) != expectedSHA256 ||
+	if credentials == nil || err != nil || len(digest) != sha256.Size ||
+		strings.ToLower(expectedSHA256) != expectedSHA256 ||
 		!filepath.IsAbs(executable) || filepath.Clean(executable) != executable {
 		return nil, errors.New("invalid GitHub MCP connector configuration")
 	}
@@ -110,10 +125,10 @@ func newPinnedGitHubMCP(token, executable, expectedSHA256 string) (*commandConne
 
 		//nolint:gosec // The path is trusted configuration and its digest was verified just above.
 		cmd := exec.CommandContext(ctx, executable, "stdio", "--read-only", "--tools", "issue_read,get_file_contents")
-		cmd.Env = []string{githubMCPSecretEnv + "=" + token}
+		cmd.Env = []string{}
 
 		return cmd, nil
-	}}, nil
+	}, credentials: credentials}, nil
 }
 
 func verifyExecutableDigest(path, expected string) error {
@@ -146,8 +161,30 @@ func fixtureConnector(command func(context.Context) *exec.Cmd) *commandConnector
 	return &commandConnector{command: func(ctx context.Context) (*exec.Cmd, error) { return command(ctx), nil }}
 }
 
-func (c *commandConnector) connect(ctx context.Context) (*mcp.ClientSession, error) {
+// launch builds the child command and, for a credentialed connector, adds the token resolved for
+// the persisted run. The grant comes only from scope (persisted run state) and this connector's
+// fixed purpose. Resolution errors are fixed strings, so neither the token nor its state leaks.
+func (c *commandConnector) launch(ctx context.Context, scope runScope) (*exec.Cmd, error) {
 	cmd, err := c.command(ctx)
+	if err != nil || c.credentials == nil {
+		return cmd, err
+	}
+
+	token, err := c.credentials.Resolve(ctx, secrets.Grant{
+		UserID: scope.userID, RunID: scope.runID, Purpose: secrets.PurposeGitHubMCP,
+	})
+	if err != nil {
+		return nil, errors.New("MCP connector credential unavailable")
+	}
+
+	cmd.Env = append(cmd.Env, githubMCPSecretEnv+"="+token.Reveal())
+	token.Destroy()
+
+	return cmd, nil
+}
+
+func (c *commandConnector) connect(ctx context.Context, scope runScope) (*mcp.ClientSession, error) {
+	cmd, err := c.launch(ctx, scope)
 	if err != nil {
 		return nil, err
 	}
@@ -162,8 +199,8 @@ func (c *commandConnector) connect(ctx context.Context) (*mcp.ClientSession, err
 	}, nil)
 }
 
-func (c *commandConnector) Validate(ctx context.Context) error {
-	session, err := c.connect(ctx)
+func (c *commandConnector) Validate(ctx context.Context, scope runScope) error {
+	session, err := c.connect(ctx, scope)
 	if err != nil {
 		return errors.New("MCP server initialization failed")
 	}
@@ -181,7 +218,12 @@ func validateConnectorSession(ctx context.Context, session *mcp.ClientSession) e
 	return validateConnectorTools(ctx, session)
 }
 
-func (c *commandConnector) Call(ctx context.Context, name string, args json.RawMessage) (json.RawMessage, error) {
+func (c *commandConnector) Call(
+	ctx context.Context,
+	scope runScope,
+	name string,
+	args json.RawMessage,
+) (json.RawMessage, error) {
 	if err := validateGitHubArguments(name, args); err != nil {
 		return nil, err
 	}
@@ -191,7 +233,7 @@ func (c *commandConnector) Call(ctx context.Context, name string, args json.RawM
 		return nil, err
 	}
 
-	session, err := c.connect(ctx)
+	session, err := c.connect(ctx, scope)
 	if err != nil {
 		return nil, errors.New("MCP server initialization failed")
 	}

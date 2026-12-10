@@ -52,14 +52,19 @@ func TestGitHubMCPLiveSmoke(t *testing.T) {
 
 	wantHeading := readmeHeadingAtPinnedCommit(t)
 
-	connector, err := newPinnedGitHubMCP(token, binary, digest)
+	f := newBoundaryFixture(t)
+	target := policyTargets()[1]
+	s := newPolicyScenario(t, f, target, nil)
+
+	// The token reaches the connector only through the secrets owner, resolved for the run's owner.
+	store := testSecrets(t, f.pool)
+	putToken(t, store, s.owner.ID, token)
+
+	connector, err := newPinnedGitHubMCP(store, binary, digest)
 	if err != nil {
 		t.Fatalf("connector configuration: %v", err)
 	}
 
-	f := newBoundaryFixture(t)
-	target := policyTargets()[1]
-	s := newPolicyScenario(t, f, target, nil)
 	issueCall := ai.ToolCall{ID: "smoke-issue", Name: "issue_read", Arguments: json.RawMessage(`{"issue_number":82}`)}
 	fileCall := ai.ToolCall{
 		ID:        "smoke-file",
@@ -213,14 +218,21 @@ func assertNoToken(t *testing.T, token string, s *policyScenario, released ...js
 
 // TestGitHubMCPBinaryIdentityAndCatalog launches the pinned binary with a placeholder token and runs only
 // the adapter's identity and catalog validation (initialize and tools/list; no tool call, no credential).
-// It skips unless LAMBDA_GH_MCP_BIN and LAMBDA_GH_MCP_SHA256 are set.
+// It skips unless LAMBDA_GH_MCP_BIN, LAMBDA_GH_MCP_SHA256 and TEST_DATABASE_URL are set.
 func TestGitHubMCPBinaryIdentityAndCatalog(t *testing.T) {
 	binary, digest := os.Getenv("LAMBDA_GH_MCP_BIN"), os.Getenv("LAMBDA_GH_MCP_SHA256")
-	if binary == "" || digest == "" {
-		t.Skip("set LAMBDA_GH_MCP_BIN and LAMBDA_GH_MCP_SHA256 to validate the pinned binary offline")
+	if binary == "" || digest == "" || os.Getenv("TEST_DATABASE_URL") == "" {
+		t.Skip(
+			"set LAMBDA_GH_MCP_BIN, LAMBDA_GH_MCP_SHA256 and TEST_DATABASE_URL to validate the pinned binary offline",
+		)
 	}
 
-	connector, err := newPinnedGitHubMCP("placeholder-token-not-a-credential", binary, digest)
+	f := newBoundaryFixture(t)
+	store := testSecrets(t, f.pool)
+	owner, run, _, _, _ := f.start(t, "identity-check")
+	putToken(t, store, owner.ID, "placeholder-token-not-a-credential")
+
+	connector, err := newPinnedGitHubMCP(store, binary, digest)
 	if err != nil {
 		t.Fatalf("connector configuration: %v", err)
 	}
@@ -228,7 +240,7 @@ func TestGitHubMCPBinaryIdentityAndCatalog(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	defer cancel()
 
-	if err := connector.Validate(ctx); err != nil {
+	if err := connector.Validate(ctx, runScope{userID: owner.ID, runID: run.ID}); err != nil {
 		t.Fatalf("pinned binary failed identity/catalog validation: %v", err)
 	}
 }

@@ -13,6 +13,7 @@ import (
 	"github.com/Glioh/lambda/apps/api/internal/attachment"
 	"github.com/Glioh/lambda/apps/api/internal/chat"
 	"github.com/Glioh/lambda/apps/api/internal/project"
+	"github.com/Glioh/lambda/apps/api/internal/secrets"
 	"github.com/Glioh/lambda/apps/api/internal/usage"
 	"github.com/Glioh/lambda/apps/api/internal/user"
 )
@@ -32,6 +33,8 @@ type Dependencies struct {
 	Logger                *slog.Logger
 	// Durable enables detached agent execution; nil keeps it unavailable.
 	Durable DurableRuns
+	// Secrets is nil when no KEK ring is configured; its routes then answer 503.
+	Secrets *secrets.Service
 }
 
 // Server holds the dependencies handlers use; handlers are methods on it.
@@ -48,6 +51,7 @@ type Server struct {
 	completions           *chat.Completion
 	logger                *slog.Logger
 	durable               DurableRuns
+	secrets               *secrets.Service
 }
 
 // NewServer constructs the HTTP transport.
@@ -70,6 +74,7 @@ func NewServer(deps Dependencies) *Server {
 		completions:           deps.Completions,
 		logger:                deps.Logger,
 		durable:               deps.Durable,
+		secrets:               deps.Secrets,
 	}
 }
 

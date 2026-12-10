@@ -14,6 +14,7 @@ import (
 type Config struct {
 	R2                      R2
 	E2B                     E2B
+	Secrets                 Secrets
 	TitleModel              string
 	ChatTimeout             time.Duration
 	VisionTimeout           time.Duration
@@ -140,6 +141,11 @@ func Load(getenv func(string) string) (Config, error) {
 		return Config{}, err
 	}
 
+	secrets, err := LoadSecrets(getenv)
+	if err != nil {
+		return Config{}, err
+	}
+
 	agentEngineeringUsers := engineeringUsers(getenv("AGENT_ENGINEERING_USERS"))
 
 	return Config{
@@ -153,6 +159,7 @@ func Load(getenv func(string) string) (Config, error) {
 		Temporal:                temporal,
 		R2:                      r2,
 		E2B:                     e2b,
+		Secrets:                 secrets,
 		TitleModel:              titleModel,
 		ChatTimeout:             timeout,
 		VisionTimeout:           visionTimeout,

@@ -326,7 +326,7 @@ func TestPinnedGitHubCommandUsesOnlyTheNamedSecretEnvironment(t *testing.T) {
 
 	digest := sha256.Sum256(content)
 
-	connector, err := newPinnedGitHubMCP("fixture-token-canary", executable, hex.EncodeToString(digest[:]))
+	connector, err := newPinnedGitHubMCP(deniedCredentials{}, executable, hex.EncodeToString(digest[:]))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -336,19 +336,24 @@ func TestPinnedGitHubCommandUsesOnlyTheNamedSecretEnvironment(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// os/exec adds SYSTEMROOT on Windows by itself; Env must hold only the named secret.
+	// os/exec adds SYSTEMROOT on Windows by itself; Env starts empty and launch adds only the
+	// resolved secret (TestPinnedGitHubConnectorResolvesTheOwningUsersToken).
 	if command.Path != executable ||
 		!reflect.DeepEqual(
 			command.Args,
 			[]string{executable, "stdio", "--read-only", "--tools", "issue_read,get_file_contents"},
 		) ||
-		!reflect.DeepEqual(command.Env, []string{githubMCPSecretEnv + "=fixture-token-canary"}) {
+		command.Env == nil || len(command.Env) != 0 {
 		t.Fatalf(
 			"unexpected command configuration: path=%q args=%v env-names=%v",
 			command.Path,
 			command.Args,
 			envNames(command.Env),
 		)
+	}
+
+	if command, err := connector.launch(t.Context(), runScope{}); err == nil || command != nil {
+		t.Fatal("launched without a resolved credential")
 	}
 }
 
@@ -363,7 +368,7 @@ func TestPinnedGitHubConnectorVerifiesExecutableDigestBeforeEveryLaunch(t *testi
 	digest := sha256.Sum256(content)
 	want := hex.EncodeToString(digest[:])
 
-	connector, err := newPinnedGitHubMCP("token", executable, want)
+	connector, err := newPinnedGitHubMCP(deniedCredentials{}, executable, want)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -380,7 +385,7 @@ func TestPinnedGitHubConnectorVerifiesExecutableDigestBeforeEveryLaunch(t *testi
 		t.Fatal("launch allowed after the executable changed")
 	}
 
-	if err := connector.Validate(t.Context()); err == nil {
+	if err := connector.Validate(t.Context(), runScope{}); err == nil {
 		t.Fatal("Validate launched a tampered executable")
 	}
 
@@ -397,24 +402,34 @@ func TestPinnedGitHubConnectorRejectsUntrustedConfiguration(t *testing.T) {
 	good := strings.Repeat("a", 64)
 	absolute := filepath.Join(t.TempDir(), "server")
 
-	for name, args := range map[string][3]string{
-		"relative":      {"token", "github-mcp-server", good},
-		"relative_dot":  {"token", "." + string(filepath.Separator) + "server", good},
-		"path_lookup":   {"token", "", good},
-		"unclean":       {"token", absolute + string(filepath.Separator) + ".." + string(filepath.Separator) + "x", good},
-		"short_digest":  {"token", absolute, good[:63]},
-		"upper_digest":  {"token", absolute, strings.Repeat("A", 64)},
-		"non_hex":       {"token", absolute, strings.Repeat("z", 64)},
-		"empty_digest":  {"token", absolute, ""},
-		"empty_token":   {"", absolute, good},
-		"digest_prefix": {"token", absolute, "sha256:" + good},
+	type configuration struct {
+		credentials        credentialResolver
+		executable, digest string
+	}
+
+	resolver := deniedCredentials{}
+
+	for name, args := range map[string]configuration{
+		"relative":     {resolver, "github-mcp-server", good},
+		"relative_dot": {resolver, "." + string(filepath.Separator) + "server", good},
+		"path_lookup":  {resolver, "", good},
+		"unclean": {
+			resolver, absolute + string(filepath.Separator) + ".." + string(filepath.Separator) + "x", good,
+		},
+		"short_digest":   {resolver, absolute, good[:63]},
+		"upper_digest":   {resolver, absolute, strings.Repeat("A", 64)},
+		"non_hex":        {resolver, absolute, strings.Repeat("z", 64)},
+		"empty_digest":   {resolver, absolute, ""},
+		"no_credentials": {nil, absolute, good},
+		"digest_prefix":  {resolver, absolute, "sha256:" + good},
 	} {
-		if connector, err := newPinnedGitHubMCP(args[0], args[1], args[2]); err == nil || connector != nil {
+		if connector, err := newPinnedGitHubMCP(args.credentials, args.executable, args.digest); err == nil ||
+			connector != nil {
 			t.Errorf("%s: accepted", name)
 		}
 	}
 
-	if _, err := newPinnedGitHubMCP("token", absolute, good); err != nil {
+	if _, err := newPinnedGitHubMCP(resolver, absolute, good); err != nil {
 		t.Fatalf("valid configuration refused: %v", err)
 	}
 }
@@ -480,17 +495,17 @@ func TestConnectorUsesBoundedOfficialStdioAndNarrowArguments(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
 
-	if err := connector.Validate(ctx); err != nil {
+	if err := connector.Validate(ctx, runScope{}); err != nil {
 		t.Fatal(err)
 	}
 
 	// structuredContent and _meta in the server result are never released.
-	result, err := connector.Call(ctx, "issue_read", json.RawMessage(`{"issue_number":82}`))
+	result, err := connector.Call(ctx, runScope{}, "issue_read", json.RawMessage(`{"issue_number":82}`))
 	if err != nil || string(result) != `{"content":[{"type":"text","text":"fixture issue body"}]}` {
 		t.Fatalf("result=%s err=%v", result, err)
 	}
 
-	result, err = connector.Call(ctx, "get_file_contents", json.RawMessage(`{"path":"README.md"}`))
+	result, err = connector.Call(ctx, runScope{}, "get_file_contents", json.RawMessage(`{"path":"README.md"}`))
 	if err != nil ||
 		string(
 			result,
@@ -512,7 +527,7 @@ func TestConnectorRejectsAlteredIdentityCatalogAndResults(t *testing.T) {
 		"wrong-version", "wrong-version-other", "real-description", "real-file-description", "real-annotation",
 		"real-output-schema", "real-icon", "injected-description", "title", "meta",
 	} {
-		if err := fixtureCommand(t, mode).Validate(ctx); err == nil {
+		if err := fixtureCommand(t, mode).Validate(ctx, runScope{}); err == nil {
 			t.Errorf("mode %s accepted by Validate", mode)
 		}
 	}
@@ -523,20 +538,20 @@ func TestConnectorRejectsAlteredIdentityCatalogAndResults(t *testing.T) {
 		"blob-resource", "resource-wrong-sha", "resource-wrong-path", "resource-wrong-repo", "resource-ref-uri",
 		"resource-nil", "resource", "resource-link", "resource-link-readme", "nontext", "nul", "empty", "oversize",
 	} {
-		if result, err := fixtureCommand(t, mode).Call(ctx, "get_file_contents", file); err == nil {
+		if result, err := fixtureCommand(t, mode).Call(ctx, runScope{}, "get_file_contents", file); err == nil {
 			t.Errorf("mode %s released %s", mode, result)
 		}
 	}
 
 	// A text resource is accepted only for the file tool at the expected URI.
 	if result, err := fixtureCommand(t, "valid-resource").
-		Call(ctx, "get_file_contents", file); err != nil ||
+		Call(ctx, runScope{}, "get_file_contents", file); err != nil ||
 		string(result) != `{"content":[{"type":"text","text":"# fixture README"}]}` {
 		t.Fatalf("valid resource result=%s err=%v", result, err)
 	}
 
 	if result, err := fixtureCommand(t, "valid-resource").
-		Call(ctx, "issue_read", json.RawMessage(`{"issue_number":82}`)); err == nil {
+		Call(ctx, runScope{}, "issue_read", json.RawMessage(`{"issue_number":82}`)); err == nil {
 		t.Fatalf("issue_read released an embedded resource: %s", result)
 	}
 }
@@ -547,7 +562,7 @@ func TestConnectorRejectsUnexpectedCatalogAndArguments(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
 
-	if err := connector.Validate(ctx); err == nil {
+	if err := connector.Validate(ctx, runScope{}); err == nil {
 		t.Fatal("unexpected server catalog accepted")
 	}
 
@@ -571,7 +586,10 @@ func TestConnectorRejectsUnexpectedCatalogAndArguments(t *testing.T) {
 			t.Errorf("accepted %s %s", call.name, call.args)
 		}
 
-		if _, err := fixtureCommand(t, "good").Call(ctx, call.name, json.RawMessage(call.args)); err == nil {
+		if _, err := fixtureCommand(
+			t,
+			"good",
+		).Call(ctx, runScope{}, call.name, json.RawMessage(call.args)); err == nil {
 			t.Errorf("connector forwarded %s %s", call.name, call.args)
 		}
 	}
@@ -605,7 +623,7 @@ func TestConnectorBoundsInitializationAndJoinsCancelledChild(t *testing.T) {
 	for _, mode := range []string{"oversized-init", "bad-schema"} {
 		connector := fixtureCommand(t, mode)
 		ctx, cancel := context.WithTimeout(t.Context(), 2*time.Second)
-		err := connector.Validate(ctx)
+		err := connector.Validate(ctx, runScope{})
 
 		cancel()
 
@@ -620,7 +638,7 @@ func TestConnectorBoundsInitializationAndJoinsCancelledChild(t *testing.T) {
 	defer cancel()
 
 	started := time.Now()
-	_, err := connector.Call(ctx, "issue_read", json.RawMessage(`{"issue_number":82}`))
+	_, err := connector.Call(ctx, runScope{}, "issue_read", json.RawMessage(`{"issue_number":82}`))
 
 	if err == nil || time.Since(started) > 2*time.Second {
 		t.Fatalf("cancelled child duration=%s err=%v", time.Since(started), err)
