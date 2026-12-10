@@ -1,0 +1,468 @@
+{
+	"candidate": "5cee5107c89190cc6a1a00df30f01912208f291f",
+	"raw_sha256": {
+		"collection.log": "f13e595962c47617cccba60cbb6bb6776b8c828d8bead6c8d271c542b49f2d86",
+		"ah44-interface-public-v1.claim.json": "a543f67eda919862bbebfda4a796c778c7a45f7b612ef57706c02c2ab1a471a0",
+		"ah44-interface-public-v1.report.json": "de39e198cdae0bc863c556a62ac1c702b473698e204e9f17e4d02be30b7d3777",
+		"private-capture-sha256.json": "dbe4b18c9e2bc4b28a843e419f75e3fc09ac628b671bad4c72a042fa53fec42e",
+		"inventory-before.json": "55e45db4093e0889820372b0debabb4c38da1c15cae1f11733a1311409693572",
+		"inventory-after.json": "896c167df6a2d16b979f95e5f186b3e0082106490fb0e838f8e0c71e3cd9f4a5"
+	},
+	"new_model_cost_upper_micro_usd": 400642,
+	"aggregate_model_cost_upper_micro_usd": 779356,
+	"context_dataset_appearances_verified": 50,
+	"context_records_per_dataset": 48,
+	"captured_code_calls": 37,
+	"multi_parent_code_responses": 0,
+	"request_parallel_configuration_verified": true,
+	"max_semantic_input_bytes": 32238,
+	"sandbox_event_counts": {
+		"create": 20,
+		"nested_call": 45,
+		"guest_frame": 65,
+		"exec": 20,
+		"destroy": 20,
+		"bridge": 1
+	},
+	"code_failures": [
+		{
+			"task": "bfcl-ro-code-search",
+			"reason": "code_runtime_SyntaxError"
+		}
+	],
+	"automatic_reruns": 0,
+	"production_code_mode_enabled": false,
+	"qualification": "not met: zero overall/composition median call reduction, insufficient success-loss precision, unratified latency/cost thresholds",
+	"per_arm": [
+		{
+			"task": "filter-01",
+			"arm": "direct",
+			"success": true,
+			"failure": null,
+			"terminal_reason": null,
+			"invocations": [
+				"7f907271-1011-4d46-a4dd-05f1086a1250",
+				"66ec3f65-8938-4c9e-b1a8-d4c5b3945e8c"
+			]
+		},
+		{
+			"task": "filter-01",
+			"arm": "code",
+			"success": true,
+			"failure": null,
+			"terminal_reason": null,
+			"invocations": [
+				"ffdd4708-6334-4fbd-bc13-5d892c8bc8ce",
+				"24b78262-5f83-47be-b460-b7fed394ccca"
+			]
+		},
+		{
+			"task": "filter-02",
+			"arm": "code",
+			"success": true,
+			"failure": null,
+			"terminal_reason": null,
+			"invocations": [
+				"db9236d3-3349-427a-8134-766b8c595b6e",
+				"1f01ec00-8a12-46c4-a22f-61b52af29ae8"
+			]
+		},
+		{
+			"task": "filter-02",
+			"arm": "direct",
+			"success": true,
+			"failure": null,
+			"terminal_reason": null,
+			"invocations": [
+				"d85c19a1-29b5-4bc9-b959-fd4446d22afd",
+				"fe4c59af-7c5b-4973-b626-70f2fd09e6a9"
+			]
+		},
+		{
+			"task": "filter-03",
+			"arm": "direct",
+			"success": true,
+			"failure": null,
+			"terminal_reason": null,
+			"invocations": [
+				"22a65644-469f-43c5-8422-e9310d5b238d",
+				"3cfc697b-9b6c-477f-bb43-28118634d27c"
+			]
+		},
+		{
+			"task": "filter-03",
+			"arm": "code",
+			"success": true,
+			"failure": null,
+			"terminal_reason": null,
+			"invocations": [
+				"dedff3d9-eea9-4549-b449-91b73717e696",
+				"324b13dc-fa24-4e34-b4b9-84faed4e60b8"
+			]
+		},
+		{
+			"task": "filter-04",
+			"arm": "code",
+			"success": true,
+			"failure": null,
+			"terminal_reason": null,
+			"invocations": [
+				"03fe1bb7-13db-4afa-9216-f19b6e682b55",
+				"fe697a26-0f02-4852-9d4f-95ace09090ba"
+			]
+		},
+		{
+			"task": "filter-04",
+			"arm": "direct",
+			"success": true,
+			"failure": null,
+			"terminal_reason": null,
+			"invocations": [
+				"6882a092-e31a-4eb9-9a21-a2dd93344643",
+				"56f28927-92cd-4701-88fe-dc45cfe444a2"
+			]
+		},
+		{
+			"task": "filter-05",
+			"arm": "direct",
+			"success": true,
+			"failure": null,
+			"terminal_reason": null,
+			"invocations": [
+				"f9ede8af-02fb-4306-b97a-7dcef73c7661",
+				"15832593-c691-4733-82da-d894335f691b"
+			]
+		},
+		{
+			"task": "filter-05",
+			"arm": "code",
+			"success": true,
+			"failure": null,
+			"terminal_reason": null,
+			"invocations": [
+				"8ad111ec-ea90-4753-a335-1009a10a0591",
+				"275e1483-3f2e-4151-b185-ccf3207e0817"
+			]
+		},
+		{
+			"task": "chain-06",
+			"arm": "code",
+			"success": true,
+			"failure": null,
+			"terminal_reason": null,
+			"invocations": [
+				"6184988f-6673-4f2d-a7dc-2164d08e660e",
+				"afe3058b-6609-4bf5-a160-3575d9a98fa4"
+			]
+		},
+		{
+			"task": "chain-06",
+			"arm": "direct",
+			"success": false,
+			"failure": "wrong_answer",
+			"terminal_reason": null,
+			"invocations": [
+				"44c9922d-29ef-4dbc-80d4-cfde232381ea",
+				"784679f5-5862-4a45-8154-03ae5c8b4524",
+				"c304dc88-84b0-4408-8ebf-7c97fd47470f",
+				"862175bb-0e5b-4686-aa5f-da51e156dff9"
+			]
+		},
+		{
+			"task": "chain-07",
+			"arm": "direct",
+			"success": true,
+			"failure": null,
+			"terminal_reason": null,
+			"invocations": [
+				"ce968b00-e161-4629-b576-7922ff53fe9b",
+				"66a1558b-3b29-4db1-a909-d01145cd3904",
+				"5427f04e-09ef-4358-a9f6-0923ad4dc1b3",
+				"963d04cf-c877-43f6-85c3-3a64a21254b3"
+			]
+		},
+		{
+			"task": "chain-07",
+			"arm": "code",
+			"success": true,
+			"failure": null,
+			"terminal_reason": null,
+			"invocations": [
+				"1c427ffc-5743-4050-92c6-162b0f7f9686",
+				"96b32ecf-deb9-4163-95c3-e59c159013e1"
+			]
+		},
+		{
+			"task": "chain-08",
+			"arm": "code",
+			"success": true,
+			"failure": null,
+			"terminal_reason": null,
+			"invocations": [
+				"640231d6-7097-4617-9e39-00594897ab60",
+				"857c914a-a53d-451f-aec2-0ab3d5793f2c"
+			]
+		},
+		{
+			"task": "chain-08",
+			"arm": "direct",
+			"success": false,
+			"failure": "wrong_answer",
+			"terminal_reason": null,
+			"invocations": [
+				"e8a7dde2-06c0-4901-9e0a-82677e3cf19f",
+				"23492a66-bcc7-44bd-b8f9-098786c6a864",
+				"0445f423-7a03-4b25-a8ef-1f3ec20e6f12",
+				"661f3714-a308-4bbf-a14f-7d90d4e88b88"
+			]
+		},
+		{
+			"task": "chain-09",
+			"arm": "direct",
+			"success": true,
+			"failure": null,
+			"terminal_reason": null,
+			"invocations": [
+				"c44485b6-f73c-4c21-819c-b3495693fe47",
+				"4746da40-483f-4db8-9c12-d78d109e15fe",
+				"bab77e9e-ed69-4602-a562-aef87417e60f",
+				"6292b23e-a77c-4986-8e8b-a8d4b16d0192"
+			]
+		},
+		{
+			"task": "chain-09",
+			"arm": "code",
+			"success": true,
+			"failure": null,
+			"terminal_reason": null,
+			"invocations": [
+				"533e3d01-7af0-44e0-b2dd-40685658a4f4",
+				"af436a97-6fce-481c-86fe-03ca8ff5e44d"
+			]
+		},
+		{
+			"task": "chain-10",
+			"arm": "code",
+			"success": true,
+			"failure": null,
+			"terminal_reason": null,
+			"invocations": [
+				"203a0c0f-79fa-47c0-a021-ef386f0659ff",
+				"639ac600-bf02-46dd-b916-3cddb6b822b8"
+			]
+		},
+		{
+			"task": "chain-10",
+			"arm": "direct",
+			"success": true,
+			"failure": null,
+			"terminal_reason": null,
+			"invocations": [
+				"eff63efb-de53-4d9c-bc5c-70fe693afdf2",
+				"143a1659-0e53-4e76-9296-61fddd097a14",
+				"abb0d395-4b48-4df6-8a24-bac9b87fda88",
+				"0aaed60a-7832-4db4-8418-67b8f520c352"
+			]
+		},
+		{
+			"task": "fanout-11",
+			"arm": "direct",
+			"success": true,
+			"failure": null,
+			"terminal_reason": null,
+			"invocations": [
+				"0c700794-3493-41d8-b7c2-a73b539e9653",
+				"43a26ed3-c229-4707-a7c4-7d361720e573"
+			]
+		},
+		{
+			"task": "fanout-11",
+			"arm": "code",
+			"success": true,
+			"failure": null,
+			"terminal_reason": null,
+			"invocations": [
+				"34ce7475-c9b8-447e-a735-6b3e5ec7a7b6",
+				"f04790a9-b74c-4993-aafb-4c21b619e5ae"
+			]
+		},
+		{
+			"task": "fanout-12",
+			"arm": "code",
+			"success": true,
+			"failure": null,
+			"terminal_reason": null,
+			"invocations": [
+				"7f8ff91b-7914-42cd-a0e1-0b7a38a042ab",
+				"086f598e-6db1-4516-8698-b778c7c86b01"
+			]
+		},
+		{
+			"task": "fanout-12",
+			"arm": "direct",
+			"success": true,
+			"failure": null,
+			"terminal_reason": null,
+			"invocations": [
+				"20cd6f5d-635b-4c52-9f86-213f8c582f4f",
+				"e72f1613-db2f-4efd-a999-722696d5a13f"
+			]
+		},
+		{
+			"task": "fanout-13",
+			"arm": "direct",
+			"success": true,
+			"failure": null,
+			"terminal_reason": null,
+			"invocations": [
+				"5431863a-6e02-4df8-8cc3-e020fcb74bb9",
+				"a58a9f97-e2fe-4a50-963a-4c7baa3b4a24"
+			]
+		},
+		{
+			"task": "fanout-13",
+			"arm": "code",
+			"success": true,
+			"failure": null,
+			"terminal_reason": null,
+			"invocations": [
+				"63ed899c-b5ca-42d5-a884-5902f4b07781",
+				"15621ff1-9405-4d60-83c4-22debc72cdc1"
+			]
+		},
+		{
+			"task": "fanout-14",
+			"arm": "code",
+			"success": true,
+			"failure": null,
+			"terminal_reason": null,
+			"invocations": [
+				"84310f20-20b1-40ca-a3e5-c996a4f808da",
+				"3b3cbc4d-2122-4cb4-84db-6a8569a86989"
+			]
+		},
+		{
+			"task": "fanout-14",
+			"arm": "direct",
+			"success": true,
+			"failure": null,
+			"terminal_reason": null,
+			"invocations": [
+				"c32692a7-bbe4-4dd7-bde8-d0c30e46d293",
+				"76f0bef0-f267-48cd-a4a3-ab16073d34a8"
+			]
+		},
+		{
+			"task": "fanout-15",
+			"arm": "direct",
+			"success": true,
+			"failure": null,
+			"terminal_reason": null,
+			"invocations": [
+				"803970ab-d2d8-4746-b0f0-9ffe2ad2aeae",
+				"28de0cd5-887d-452d-ba47-a9e3a2160a81"
+			]
+		},
+		{
+			"task": "fanout-15",
+			"arm": "code",
+			"success": true,
+			"failure": null,
+			"terminal_reason": null,
+			"invocations": [
+				"9d23bf92-44e7-4b57-9fbb-b7952cab0565",
+				"78b06a08-386d-4b41-895c-cc5dda994777"
+			]
+		},
+		{
+			"task": "bfcl-ro-code-search",
+			"arm": "code",
+			"success": false,
+			"failure": "failed",
+			"terminal_reason": "code_runtime_SyntaxError",
+			"invocations": [
+				"3cc6d0a6-53da-4b2c-a7a6-fdb24aac86b7"
+			]
+		},
+		{
+			"task": "bfcl-ro-code-search",
+			"arm": "direct",
+			"success": true,
+			"failure": null,
+			"terminal_reason": null,
+			"invocations": [
+				"3c2e5511-9e09-416d-a532-f493b980ba3f",
+				"52d206ef-ba76-4b99-bca4-7e5763c8a2cd",
+				"2f09e97a-c89a-4d7f-ba9a-525da952d409"
+			]
+		},
+		{
+			"task": "bfcl-ro-student-stats",
+			"arm": "direct",
+			"success": false,
+			"failure": "wrong_answer",
+			"terminal_reason": null,
+			"invocations": [
+				"d2762463-732c-401c-bb8e-dc4cd41b3ef7",
+				"bd4bf5c7-c11e-4353-bdac-51f7aafaa132",
+				"7bff037f-fae3-4411-94d8-eae561606fa5"
+			]
+		},
+		{
+			"task": "bfcl-ro-student-stats",
+			"arm": "code",
+			"success": true,
+			"failure": null,
+			"terminal_reason": null,
+			"invocations": [
+				"47809d31-4cd7-4ebb-b5c6-ccaf631fab5f",
+				"cecbc058-c748-4748-8d92-b76936cc3785"
+			]
+		},
+		{
+			"task": "bfcl-ro-city-distance",
+			"arm": "code",
+			"success": true,
+			"failure": null,
+			"terminal_reason": null,
+			"invocations": [
+				"78b35a72-c525-4d8d-8ab8-86b8f2a97720",
+				"52acd867-6cec-422c-a17c-6621cce60639"
+			]
+		},
+		{
+			"task": "bfcl-ro-city-distance",
+			"arm": "direct",
+			"success": true,
+			"failure": null,
+			"terminal_reason": null,
+			"invocations": [
+				"4b084aad-353b-4df5-abb3-05f48ee8ee0a",
+				"2ad2db66-6f7f-4f71-884c-80997911f0a8",
+				"1d6944ef-a28b-49a5-bd72-94d1a64c0ae8"
+			]
+		},
+		{
+			"task": "bfcl-ro-log-compare",
+			"arm": "direct",
+			"success": true,
+			"failure": null,
+			"terminal_reason": null,
+			"invocations": [
+				"4f8864c8-3aa9-414c-b40d-c00aa4225b18",
+				"92563a6a-3740-4b30-87af-9dbe30f9981d"
+			]
+		},
+		{
+			"task": "bfcl-ro-log-compare",
+			"arm": "code",
+			"success": true,
+			"failure": null,
+			"terminal_reason": null,
+			"invocations": [
+				"06b54246-3294-4d4f-acd0-8bff0cae9b70",
+				"7d0809b9-a106-4b3e-9562-3a51a188730d"
+			]
+		}
+	]
+}

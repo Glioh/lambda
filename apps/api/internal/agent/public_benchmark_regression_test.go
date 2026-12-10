@@ -52,7 +52,13 @@ func TestPublicBenchmarkFindResultCanBeRead(t *testing.T) {
 
 // Frozen direct responses exercise the actual dispatcher and grader without a model.
 func TestStrongerCapturedDirectReplay(t *testing.T) {
-	for _, replay := range strongerReplays(t) {
+	assertCapturedOriginalDirectReplay(t, strongerReplays(t))
+}
+
+func assertCapturedOriginalDirectReplay(t *testing.T, replays []diagnosticReplay) {
+	t.Helper()
+
+	for _, replay := range replays {
 		if replay.Arm != "direct" || strings.HasPrefix(replay.Task, "bfcl-") {
 			continue
 		}
