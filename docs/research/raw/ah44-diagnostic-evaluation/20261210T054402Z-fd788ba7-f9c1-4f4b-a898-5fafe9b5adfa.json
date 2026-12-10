@@ -1,0 +1,2825 @@
+{
+	"commit": "3f51729a474ce865278338b06b006a027448cb3d",
+	"manifest_sha256": "984a3c772613d6faa60c860a2fd58a36eb9ec89656250aaafa6ea0d3b2e9476a",
+	"reserved_micro_usd": 1155732,
+	"halted": false,
+	"thresholds_ratified": false,
+	"summary": {
+		"equivalent_successful_work": {
+			"pairs": 2,
+			"direct": {
+				"model_calls": 4,
+				"input_tokens": 6286,
+				"output_tokens": 139,
+				"total_latency_ms": 4368,
+				"model_estimated_micro_usd": 1028,
+				"sandbox_billed_micro_usd": 0
+			},
+			"code": {
+				"model_calls": 4,
+				"input_tokens": 933,
+				"output_tokens": 233,
+				"total_latency_ms": 7684,
+				"model_estimated_micro_usd": 281,
+				"sandbox_billed_micro_usd": null
+			}
+		},
+		"complete_pairs": 15,
+		"successful_pairs": 2,
+		"direct_success": 5,
+		"code_success": 3,
+		"median_call_reduction_on_successful_pairs": 0,
+		"direct_p50_ms": 2346,
+		"direct_p95_ms": 3829,
+		"code_p50_ms": 4128,
+		"code_p95_ms": 7471,
+		"direct_estimated_micro_usd_per_success": 4716,
+		"code_estimated_micro_usd_per_success": 803,
+		"one_sided_95_success_loss_upper": 0.4397844359815561,
+		"failures": {
+			"failed": 13,
+			"wrong_answer": 9
+		}
+	},
+	"observations": [
+		{
+			"task": "filter-01",
+			"arm": "direct",
+			"run_id": "7c259b93-fa7c-4b26-9202-01d0669009bd",
+			"prompt_sha256": "3bbc4062c33a2c60803e9a3b6d974d1539dcb9a67aee61f9f0a264de0e873e6b",
+			"request_sha256": [
+				"a2bc5cdf74e7488d5a9dd8cd415574fdf3e5ac77156078cfa902586e30c0f962",
+				"c035dce8e62971800850dbcc6d48834589dd37ac1e6e37a3bc1de44e188b9461"
+			],
+			"success": true,
+			"status": "succeeded",
+			"invocation_attempts": 2,
+			"input_tokens_observed": 3145,
+			"output_tokens_observed": 72,
+			"usage_final": true,
+			"estimated_micro_usd": 516,
+			"latency_ms": 2670,
+			"answer_sha256": "f545af553cd45b8f7f54a3529de69fccb931880c781c3a5581298cd4c80a0941",
+			"trace": [
+				{
+					"invocation_id": "8893b71b-845e-486d-abd8-69dc3c9a6caf",
+					"attempt_id": "c68f77f0-93a1-4063-abcb-b1298125aa03",
+					"stop": "tool_calls",
+					"calls": [
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 10,
+							"argument_sha256": "fbe47f6d82b435a89f6e6fca65ad16138195de06c5fc3ffb66826a76e64e479f",
+							"shape": "object_seed",
+							"seed": 1,
+							"valid": true
+						}
+					],
+					"semantic_input_bytes": 982,
+					"semantic_output_bytes": 897,
+					"context_tool_results": 0,
+					"answer_shape": "empty"
+				},
+				{
+					"invocation_id": "35197e67-ad8e-4f0e-8197-a745bc12611a",
+					"attempt_id": "54222f79-aa8e-4591-ba6b-8bf9fbd99b78",
+					"stop": "final",
+					"selected_ids": [
+						"s01-r04",
+						"s01-r10",
+						"s01-r16",
+						"s01-r22",
+						"s01-r28",
+						"s01-r34",
+						"s01-r40",
+						"s01-r46"
+					],
+					"semantic_input_bytes": 11310,
+					"semantic_output_bytes": 1386,
+					"context_tool_results": 1,
+					"answer_shape": "array"
+				}
+			],
+			"sandbox_billed_micro_usd": 0
+		},
+		{
+			"task": "filter-01",
+			"arm": "code",
+			"run_id": "92d3a3a4-1c6f-426e-8d94-c838429bf714",
+			"prompt_sha256": "c70d64610cd66eb7b809112e44388a5cef3552a4f1caa6fe87af05671b17957c",
+			"request_sha256": [
+				"83ebb8bb09d86ccdb8f5c465ce2cd21f19672816195fdd981367a9b7f645dfcc",
+				"f72d5b0a3a1d3de9dcc805ec1bb543ce835431929b7cc1948beabc7c626833fb"
+			],
+			"success": true,
+			"status": "succeeded",
+			"invocation_attempts": 2,
+			"input_tokens_observed": 467,
+			"output_tokens_observed": 117,
+			"usage_final": true,
+			"estimated_micro_usd": 141,
+			"latency_ms": 4128,
+			"answer_sha256": "f545af553cd45b8f7f54a3529de69fccb931880c781c3a5581298cd4c80a0941",
+			"trace": [
+				{
+					"invocation_id": "21d04915-96f1-4fa3-ae3b-00bbfb88e2d6",
+					"attempt_id": "84f2861c-8da8-4099-8c50-535f9a81f53d",
+					"stop": "tool_calls",
+					"calls": [
+						{
+							"tool": "codemode",
+							"argument_bytes": 238,
+							"argument_sha256": "13e1f8fbb1a18daf45aaa3554441cc22054cdb0e571b348bbed82b2c956f36dd",
+							"shape": "object_code",
+							"code_structure": "const \u003credacted\u003e = tools.invoke(\u003credacted\u003e,{seed:\u003credacted\u003e});\nconst \u003credacted\u003e = \u003credacted\u003e.records\n    .filter(\u003credacted\u003e =\u003e \u003credacted\u003e.group === \u003credacted\u003e \u0026\u0026 \u003credacted\u003e.score \u003e= \u003credacted\u003e)\n    .map(\u003credacted\u003e =\u003e \u003credacted\u003e.id)\n    .sort();\nreturn \u003credacted\u003e;",
+							"valid": true
+						}
+					],
+					"semantic_input_bytes": 1058,
+					"semantic_output_bytes": 1140,
+					"context_tool_results": 0,
+					"answer_shape": "empty"
+				},
+				{
+					"invocation_id": "ba36c16f-b23b-40a0-bced-a568a6d52ab1",
+					"attempt_id": "e496014d-5a68-4060-879e-58278b8d8be8",
+					"stop": "final",
+					"selected_ids": [
+						"s01-r04",
+						"s01-r10",
+						"s01-r16",
+						"s01-r22",
+						"s01-r28",
+						"s01-r34",
+						"s01-r40",
+						"s01-r46"
+					],
+					"semantic_input_bytes": 1659,
+					"semantic_output_bytes": 1385,
+					"context_tool_results": 1,
+					"answer_shape": "array"
+				}
+			],
+			"sandbox_billed_micro_usd": null,
+			"sandbox_events": [
+				{
+					"at_utc": "2026-12-10T05:42:20.0881059Z",
+					"stage": "create",
+					"duration_ms": 571
+				},
+				{
+					"at_utc": "2026-12-10T05:42:20.8784185Z",
+					"stage": "nested_call",
+					"duration_ms": 0,
+					"nested_calls": [
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 10,
+							"argument_sha256": "fbe47f6d82b435a89f6e6fca65ad16138195de06c5fc3ffb66826a76e64e479f",
+							"shape": "object_seed",
+							"seed": 1,
+							"valid": true
+						}
+					]
+				},
+				{
+					"at_utc": "2026-12-10T05:42:20.8784185Z",
+					"stage": "guest_frame",
+					"duration_ms": 0,
+					"operation": "invoke",
+					"frame_bytes": 138
+				},
+				{
+					"at_utc": "2026-12-10T05:42:21.0511819Z",
+					"stage": "guest_frame",
+					"duration_ms": 0,
+					"operation": "return",
+					"selected_ids": [
+						"s01-r04",
+						"s01-r10",
+						"s01-r16",
+						"s01-r22",
+						"s01-r28",
+						"s01-r34",
+						"s01-r40",
+						"s01-r46"
+					],
+					"frame_bytes": 177
+				},
+				{
+					"at_utc": "2026-12-10T05:42:21.0639278Z",
+					"stage": "exec",
+					"duration_ms": 961,
+					"outcome": "completed"
+				},
+				{
+					"at_utc": "2026-12-10T05:42:21.1719852Z",
+					"stage": "destroy",
+					"duration_ms": 108
+				}
+			]
+		},
+		{
+			"task": "filter-02",
+			"arm": "code",
+			"run_id": "a5493d25-55e8-4e83-9347-0ea64329a4d3",
+			"prompt_sha256": "2f29a07bfab2b7ef439a2d6289cac0ff7b24047bb78853719c9e9462704d1cda",
+			"request_sha256": [
+				"0e5aa6d3e6453fe01776fbb12cde973687ae4b3044abb82b5b1f447c3d153def",
+				"22cf06fbdb000424b6e2d2e881a823e7014a0efebc7b7025bb21110307c9fb78"
+			],
+			"success": true,
+			"status": "succeeded",
+			"invocation_attempts": 2,
+			"input_tokens_observed": 466,
+			"output_tokens_observed": 116,
+			"usage_final": true,
+			"estimated_micro_usd": 140,
+			"latency_ms": 3556,
+			"answer_sha256": "ba56d45a7e8015ec916d465f6ba916456636b3b9f6d75629a492b1891aef5687",
+			"trace": [
+				{
+					"invocation_id": "3d8c509f-3a7a-4448-8de4-55db3aba3973",
+					"attempt_id": "b7abaa45-b7a4-443f-b01a-c12309bb821c",
+					"stop": "tool_calls",
+					"calls": [
+						{
+							"tool": "codemode",
+							"argument_bytes": 260,
+							"argument_sha256": "26aa415614b8e7b0ec55395e559f15a6080c9c8afa426ddd640961b523293412",
+							"shape": "object_code",
+							"code_structure": "const \u003credacted\u003e = tools.invoke(\u003credacted\u003e,{seed:\u003credacted\u003e});\nconst records = \u003credacted\u003e.records;\nconst \u003credacted\u003e = records\n    .filter(\u003credacted\u003e =\u003e \u003credacted\u003e.group === \u003credacted\u003e \u0026\u0026 \u003credacted\u003e.score \u003e= \u003credacted\u003e)\n    .map(\u003credacted\u003e =\u003e \u003credacted\u003e.id)\n    .sort();\nreturn \u003credacted\u003e;",
+							"valid": true
+						}
+					],
+					"semantic_input_bytes": 1058,
+					"semantic_output_bytes": 1162,
+					"context_tool_results": 0,
+					"answer_shape": "empty"
+				},
+				{
+					"invocation_id": "11ea5bc5-e86a-4a15-aa02-9f39accaa7cf",
+					"attempt_id": "cd76d641-0edc-4a90-a2b4-fd7946c88dad",
+					"stop": "final",
+					"selected_ids": [
+						"s02-r04",
+						"s02-r10",
+						"s02-r16",
+						"s02-r22",
+						"s02-r28",
+						"s02-r34",
+						"s02-r40"
+					],
+					"semantic_input_bytes": 1671,
+					"semantic_output_bytes": 1313,
+					"context_tool_results": 1,
+					"answer_shape": "array"
+				}
+			],
+			"sandbox_billed_micro_usd": null,
+			"sandbox_events": [
+				{
+					"at_utc": "2026-12-10T05:42:24.1209444Z",
+					"stage": "create",
+					"duration_ms": 366
+				},
+				{
+					"at_utc": "2026-12-10T05:42:24.5977874Z",
+					"stage": "nested_call",
+					"duration_ms": 0,
+					"nested_calls": [
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 10,
+							"argument_sha256": "a61e75dcd678010325906ec0497a92ff374228ab114bdf4eec89209e2576ebb2",
+							"shape": "object_seed",
+							"seed": 2,
+							"valid": true
+						}
+					]
+				},
+				{
+					"at_utc": "2026-12-10T05:42:24.5977874Z",
+					"stage": "guest_frame",
+					"duration_ms": 0,
+					"operation": "invoke",
+					"frame_bytes": 138
+				},
+				{
+					"at_utc": "2026-12-10T05:42:24.7571299Z",
+					"stage": "guest_frame",
+					"duration_ms": 0,
+					"operation": "return",
+					"selected_ids": [
+						"s02-r04",
+						"s02-r10",
+						"s02-r16",
+						"s02-r22",
+						"s02-r28",
+						"s02-r34",
+						"s02-r40"
+					],
+					"frame_bytes": 167
+				},
+				{
+					"at_utc": "2026-12-10T05:42:24.7665756Z",
+					"stage": "exec",
+					"duration_ms": 640,
+					"outcome": "completed"
+				},
+				{
+					"at_utc": "2026-12-10T05:42:25.0475152Z",
+					"stage": "destroy",
+					"duration_ms": 280
+				}
+			]
+		},
+		{
+			"task": "filter-02",
+			"arm": "direct",
+			"run_id": "8c1392dd-e654-4353-828a-99b8feb020a0",
+			"prompt_sha256": "e93433656f8817d12ca1b4963fe983b37470ae84a5b718b091605dc71f981fc3",
+			"request_sha256": [
+				"19bcbe7721bf3beeede8d877ec55d4b570539655da4d06b02a69d1c1af20e61d",
+				"300ab8dfbcf95fed84595ab0912e8aaa9258e1342c1529c42d8f8cc88f1245ff"
+			],
+			"success": true,
+			"status": "succeeded",
+			"invocation_attempts": 2,
+			"input_tokens_observed": 3141,
+			"output_tokens_observed": 67,
+			"usage_final": true,
+			"estimated_micro_usd": 512,
+			"latency_ms": 1698,
+			"answer_sha256": "ba56d45a7e8015ec916d465f6ba916456636b3b9f6d75629a492b1891aef5687",
+			"trace": [
+				{
+					"invocation_id": "df3b290b-3e7f-4cf9-a322-95109f750b00",
+					"attempt_id": "bc12b341-a4d7-4372-96d9-9b9ff435dffe",
+					"stop": "tool_calls",
+					"calls": [
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 10,
+							"argument_sha256": "a61e75dcd678010325906ec0497a92ff374228ab114bdf4eec89209e2576ebb2",
+							"shape": "object_seed",
+							"seed": 2,
+							"valid": true
+						}
+					],
+					"semantic_input_bytes": 982,
+					"semantic_output_bytes": 897,
+					"context_tool_results": 0,
+					"answer_shape": "empty"
+				},
+				{
+					"invocation_id": "9427938b-95de-42f7-b514-f13312fd5ac9",
+					"attempt_id": "07488fcf-5368-4b52-ae9e-e3769b816b8a",
+					"stop": "final",
+					"selected_ids": [
+						"s02-r04",
+						"s02-r10",
+						"s02-r16",
+						"s02-r22",
+						"s02-r28",
+						"s02-r34",
+						"s02-r40"
+					],
+					"semantic_input_bytes": 11315,
+					"semantic_output_bytes": 1314,
+					"context_tool_results": 1,
+					"answer_shape": "array"
+				}
+			],
+			"sandbox_billed_micro_usd": 0
+		},
+		{
+			"task": "filter-03",
+			"arm": "direct",
+			"run_id": "1c545058-52f6-4856-aa40-f7b6f8d0834e",
+			"prompt_sha256": "0ac715e1ce9665faa90be0f00ba61c50ba41dd4925012fc1f97edb16bc903b9c",
+			"request_sha256": [
+				"d77e8893201f5518e2f0d22bb04bb990876cf107149ee06d94d8a721c5400260",
+				"439e4703a3c1615a8469573c767dd42f1af0ef348928baf5c4e5ecc06d1ed63a"
+			],
+			"success": false,
+			"status": "succeeded",
+			"invocation_attempts": 2,
+			"input_tokens_observed": 3146,
+			"output_tokens_observed": 57,
+			"usage_final": true,
+			"estimated_micro_usd": 507,
+			"latency_ms": 1555,
+			"answer_sha256": "c9e7bc48019e67776a890362bb8fc579620f8031cec87556af5f30db57f84c24",
+			"failure": "wrong_answer",
+			"trace": [
+				{
+					"invocation_id": "3264249d-d9c3-437e-89bf-70be3a183937",
+					"attempt_id": "966b1044-6fb6-4116-80d2-bff26b92b4f9",
+					"stop": "tool_calls",
+					"calls": [
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 10,
+							"argument_sha256": "4d687b6437462c4d42e6b3ca5812976a72f39b30a2d78d5f5d1be4880f9aa5a5",
+							"shape": "object_seed",
+							"seed": 3,
+							"valid": true
+						}
+					],
+					"semantic_input_bytes": 982,
+					"semantic_output_bytes": 897,
+					"context_tool_results": 0,
+					"answer_shape": "empty"
+				},
+				{
+					"invocation_id": "a63e97df-4496-4edc-92c1-a0aab7924a9c",
+					"attempt_id": "cc5c4550-3fb9-4403-a270-b70f21e6d1f0",
+					"stop": "final",
+					"selected_ids": [
+						"s03-r19",
+						"s03-r25",
+						"s03-r31",
+						"s03-r37",
+						"s03-r43"
+					],
+					"semantic_input_bytes": 11311,
+					"semantic_output_bytes": 1170,
+					"context_tool_results": 1,
+					"answer_shape": "array"
+				}
+			],
+			"sandbox_billed_micro_usd": 0
+		},
+		{
+			"task": "filter-03",
+			"arm": "code",
+			"run_id": "9a426fde-b047-4bc1-bb11-012faa648cfc",
+			"prompt_sha256": "ce43ceb1644a80436eadf51ae0d30fc6062e0102189b41fe3537f5a92ede028f",
+			"request_sha256": [
+				"de01dea928abd9054cfe5db0a32e1b534d77a33bdf402bb2240bfe7d3d7af25b"
+			],
+			"success": false,
+			"status": "failed",
+			"invocation_attempts": 1,
+			"input_tokens_observed": 170,
+			"output_tokens_observed": 87,
+			"usage_final": true,
+			"estimated_micro_usd": 78,
+			"latency_ms": 3118,
+			"answer_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+			"failure": "failed",
+			"failure_reason": "code_runtime_SyntaxError",
+			"trace": [
+				{
+					"invocation_id": "9688dee6-0ac5-4cee-979b-6a035e27e027",
+					"attempt_id": "6c916b93-1614-4417-858f-28cd5370e4fa",
+					"stop": "tool_calls",
+					"calls": [
+						{
+							"tool": "codemode",
+							"argument_bytes": 264,
+							"argument_sha256": "fce6a34b4eaf1bf151d8ccbeb93cff5cb669172f8ffe32787ce844feae5e4add",
+							"shape": "object_code",
+							"code_structure": "async () =\u003e {\n  const \u003credacted\u003e = await tools.invoke(\u003credacted\u003e, { seed: \u003credacted\u003e });\n  const \u003credacted\u003e = \u003credacted\u003e.records\n    .filter(\u003credacted\u003e =\u003e \u003credacted\u003e.group === \u003credacted\u003e \u0026\u0026 \u003credacted\u003e.score \u003e= \u003credacted\u003e)\n    .map(\u003credacted\u003e =\u003e \u003credacted\u003e.id)\n    .sort();\n  return \u003credacted\u003e;\n}()",
+							"valid": true
+						}
+					],
+					"semantic_input_bytes": 1058,
+					"semantic_output_bytes": 1171,
+					"context_tool_results": 0,
+					"answer_shape": "empty"
+				}
+			],
+			"sandbox_billed_micro_usd": null,
+			"sandbox_events": [
+				{
+					"at_utc": "2026-12-10T05:42:31.3269891Z",
+					"stage": "create",
+					"duration_ms": 312
+				},
+				{
+					"at_utc": "2026-12-10T05:42:31.9080115Z",
+					"stage": "guest_frame",
+					"duration_ms": 0,
+					"operation": "error",
+					"frame_bytes": 107
+				},
+				{
+					"at_utc": "2026-12-10T05:42:31.9182076Z",
+					"stage": "bridge",
+					"error_class": "internal",
+					"duration_ms": 0
+				},
+				{
+					"at_utc": "2026-12-10T05:42:32.2055271Z",
+					"stage": "exec",
+					"error_class": "transport",
+					"duration_ms": 870
+				},
+				{
+					"at_utc": "2026-12-10T05:42:32.660719Z",
+					"stage": "destroy",
+					"duration_ms": 360
+				}
+			]
+		},
+		{
+			"task": "filter-04",
+			"arm": "code",
+			"run_id": "c33b4e85-5114-4c9a-88e6-007439cc8738",
+			"prompt_sha256": "af9b08b4c3835ea05ad4713c302946919dd3c13e89757187d34ccf522c9b4fc7",
+			"request_sha256": [
+				"fa02a9267828864493b41bb206041085b8e7c439c443bec4e8edbbeac4288030"
+			],
+			"success": false,
+			"status": "failed",
+			"invocation_attempts": 1,
+			"input_tokens_observed": 170,
+			"output_tokens_observed": 72,
+			"usage_final": true,
+			"estimated_micro_usd": 69,
+			"latency_ms": 3486,
+			"answer_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+			"failure": "failed",
+			"failure_reason": "code_runtime_TypeError",
+			"trace": [
+				{
+					"invocation_id": "4ac19d91-4ccf-4bc4-8a27-7782a8164c2d",
+					"attempt_id": "22629122-157f-49e9-875e-f6b659ac340e",
+					"stop": "tool_calls",
+					"calls": [
+						{
+							"tool": "codemode",
+							"argument_bytes": 248,
+							"argument_sha256": "925664e8faa01ee70602c76be3ccb598055a1482e8040d989b74cfc17b873160",
+							"shape": "object_code",
+							"code_structure": "const records = tools.invoke(\u003credacted\u003e,{seed:\u003credacted\u003e});\nconst \u003credacted\u003e = records.filter(\u003credacted\u003e =\u003e \u003credacted\u003e.group === \u003credacted\u003e \u0026\u0026 \u003credacted\u003e.score \u003e= \u003credacted\u003e).map(\u003credacted\u003e =\u003e \u003credacted\u003e.id);\nconst \u003credacted\u003e = \u003credacted\u003e.sort();\nreturn \u003credacted\u003e;",
+							"valid": true
+						}
+					],
+					"semantic_input_bytes": 1058,
+					"semantic_output_bytes": 1150,
+					"context_tool_results": 0,
+					"answer_shape": "empty"
+				}
+			],
+			"sandbox_billed_micro_usd": null,
+			"sandbox_events": [
+				{
+					"at_utc": "2026-12-10T05:42:35.0232051Z",
+					"stage": "create",
+					"duration_ms": 755
+				},
+				{
+					"at_utc": "2026-12-10T05:42:35.574124Z",
+					"stage": "nested_call",
+					"duration_ms": 0,
+					"nested_calls": [
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 10,
+							"argument_sha256": "ef731a0a50cf73d25aa0bd97853117727063d6d5c77e5768de5ad4c8496b38c2",
+							"shape": "object_seed",
+							"seed": 4,
+							"valid": true
+						}
+					]
+				},
+				{
+					"at_utc": "2026-12-10T05:42:35.574124Z",
+					"stage": "guest_frame",
+					"duration_ms": 0,
+					"operation": "invoke",
+					"frame_bytes": 138
+				},
+				{
+					"at_utc": "2026-12-10T05:42:35.7457768Z",
+					"stage": "guest_frame",
+					"duration_ms": 0,
+					"operation": "error",
+					"frame_bytes": 105
+				},
+				{
+					"at_utc": "2026-12-10T05:42:35.7535752Z",
+					"stage": "bridge",
+					"error_class": "internal",
+					"duration_ms": 0
+				},
+				{
+					"at_utc": "2026-12-10T05:42:35.9023271Z",
+					"stage": "exec",
+					"error_class": "transport",
+					"duration_ms": 877
+				},
+				{
+					"at_utc": "2026-12-10T05:42:36.3000652Z",
+					"stage": "destroy",
+					"duration_ms": 305
+				}
+			]
+		},
+		{
+			"task": "filter-04",
+			"arm": "direct",
+			"run_id": "f0fc851c-8222-49fb-af27-4f10b769d2be",
+			"prompt_sha256": "c3d1876b77ffacf2aac480fcddb86393d0918a81e13fe2fec88e8107892df9cf",
+			"request_sha256": [
+				"beeca9bab935f3b62d1bba98392170dccfeb29fcb2f6481d67d7eedb48834a1f",
+				"b019e0f7eecbb40f26251941dfec0c59041ab011f99974ab4e34d4fbb92ac07a"
+			],
+			"success": true,
+			"status": "succeeded",
+			"invocation_attempts": 2,
+			"input_tokens_observed": 3145,
+			"output_tokens_observed": 67,
+			"usage_final": true,
+			"estimated_micro_usd": 513,
+			"latency_ms": 1666,
+			"answer_sha256": "0405b042ffa5a9e518dd385570319dc0203b7f4e6fc9196b2bdf91de8b2f4a58",
+			"trace": [
+				{
+					"invocation_id": "9f43007c-21e6-49d9-8fb8-6ee3f8e0a5df",
+					"attempt_id": "dd7c62f7-9eb2-41a9-8747-6b1ee1ae1ed5",
+					"stop": "tool_calls",
+					"calls": [
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 10,
+							"argument_sha256": "ef731a0a50cf73d25aa0bd97853117727063d6d5c77e5768de5ad4c8496b38c2",
+							"shape": "object_seed",
+							"seed": 4,
+							"valid": true
+						}
+					],
+					"semantic_input_bytes": 982,
+					"semantic_output_bytes": 897,
+					"context_tool_results": 0,
+					"answer_shape": "empty"
+				},
+				{
+					"invocation_id": "ec7a16c9-7592-4efc-9a74-f3897a9f22ce",
+					"attempt_id": "9543bb97-df5c-4e80-8cfb-60df578c0a82",
+					"stop": "final",
+					"selected_ids": [
+						"s04-r07",
+						"s04-r13",
+						"s04-r19",
+						"s04-r25",
+						"s04-r31",
+						"s04-r37",
+						"s04-r43"
+					],
+					"semantic_input_bytes": 11307,
+					"semantic_output_bytes": 1314,
+					"context_tool_results": 1,
+					"answer_shape": "array"
+				}
+			],
+			"sandbox_billed_micro_usd": 0
+		},
+		{
+			"task": "filter-05",
+			"arm": "direct",
+			"run_id": "ae63dde0-bd61-44b8-acdc-c485cf19dd97",
+			"prompt_sha256": "c87498508607814b36fe8a00a42bb1489a9d5c1c66f73a4fecac1fb4b8f8ba91",
+			"request_sha256": [
+				"a06097dfa71edc5998fa57b7aa629529d2d56c42a1cc35b240b09a37fae6e559",
+				"d05c9773b833558cc60b6946e517167eef7c32039f7b2f2fc3a904a88768b8ba"
+			],
+			"success": true,
+			"status": "succeeded",
+			"invocation_attempts": 2,
+			"input_tokens_observed": 3139,
+			"output_tokens_observed": 72,
+			"usage_final": true,
+			"estimated_micro_usd": 515,
+			"latency_ms": 1765,
+			"answer_sha256": "9d6c63fd23f0ab45f7e7d0d29a2c46ffb68ed37f945e6675c0d2fdfe63ef3d03",
+			"trace": [
+				{
+					"invocation_id": "cd0ec91a-448f-4575-a32e-2d24ebbdd1de",
+					"attempt_id": "87c25115-953f-4b43-8575-8a81cc99e81b",
+					"stop": "tool_calls",
+					"calls": [
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 10,
+							"argument_sha256": "5c3c68cee554fe6fbe8ff3e033c4a2017cc9959999ec7a1eba8b1ad15de537a6",
+							"shape": "object_seed",
+							"seed": 5,
+							"valid": true
+						}
+					],
+					"semantic_input_bytes": 982,
+					"semantic_output_bytes": 897,
+					"context_tool_results": 0,
+					"answer_shape": "empty"
+				},
+				{
+					"invocation_id": "c8aa611d-8030-492f-b1e9-a7db6872483e",
+					"attempt_id": "002e08e1-2e94-4bfd-af75-26bf6de71392",
+					"stop": "final",
+					"selected_ids": [
+						"s05-r01",
+						"s05-r07",
+						"s05-r13",
+						"s05-r19",
+						"s05-r25",
+						"s05-r31",
+						"s05-r37",
+						"s05-r43"
+					],
+					"semantic_input_bytes": 11309,
+					"semantic_output_bytes": 1386,
+					"context_tool_results": 1,
+					"answer_shape": "array"
+				}
+			],
+			"sandbox_billed_micro_usd": 0
+		},
+		{
+			"task": "filter-05",
+			"arm": "code",
+			"run_id": "c908176d-9c90-4a7f-93d9-35507462559f",
+			"prompt_sha256": "a73efba2149af0c016baa4b4a2195cc2b068bed17ce061fb17af96dab592dff0",
+			"request_sha256": [
+				"61483792d406ba9bc015a9b61fa6cd20a6969dcc8e23b0bb3c01718d1fb80517"
+			],
+			"success": false,
+			"status": "failed",
+			"invocation_attempts": 1,
+			"input_tokens_observed": 170,
+			"output_tokens_observed": 121,
+			"usage_final": true,
+			"estimated_micro_usd": 99,
+			"latency_ms": 3578,
+			"answer_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+			"failure": "failed",
+			"failure_reason": "code_bridge_internal",
+			"trace": [
+				{
+					"invocation_id": "9bfecab5-cc66-4abc-afb6-a9fc4b821ebd",
+					"attempt_id": "8e754f69-05a6-46f4-ad35-39f74ba612e0",
+					"stop": "tool_calls",
+					"calls": [
+						{
+							"tool": "codemode",
+							"argument_bytes": 476,
+							"argument_sha256": "ef68b332f5a358ef34243a5cedb1bfbcd6f88faa1db78fe1c7ab831af622106b",
+							"shape": "object_code",
+							"code_structure": "async function \u003credacted\u003e() {\n    \u003credacted\u003e\n    const \u003credacted\u003e = await tools.invoke(\u003credacted\u003e, {seed: \u003credacted\u003e});\n    \u003credacted\u003e\n    const \u003credacted\u003e = \u003credacted\u003e.filter(\u003credacted\u003e =\u003e \u003credacted\u003e.group === \u003credacted\u003e \u0026\u0026 \u003credacted\u003e.score \u003e= \u003credacted\u003e)\n                               .map(\u003credacted\u003e =\u003e \u003credacted\u003e.id)\n                               .sort();\n    return \u003credacted\u003e;\n}\n\n\u003credacted\u003e();",
+							"valid": true
+						}
+					],
+					"semantic_input_bytes": 1058,
+					"semantic_output_bytes": 1384,
+					"context_tool_results": 0,
+					"answer_shape": "empty"
+				}
+			],
+			"sandbox_billed_micro_usd": null,
+			"sandbox_events": [
+				{
+					"at_utc": "2026-12-10T05:42:42.424931Z",
+					"stage": "create",
+					"duration_ms": 394
+				},
+				{
+					"at_utc": "2026-12-10T05:42:43.0292899Z",
+					"stage": "nested_call",
+					"duration_ms": 0,
+					"nested_calls": [
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 10,
+							"argument_sha256": "5c3c68cee554fe6fbe8ff3e033c4a2017cc9959999ec7a1eba8b1ad15de537a6",
+							"shape": "object_seed",
+							"seed": 5,
+							"valid": true
+						}
+					]
+				},
+				{
+					"at_utc": "2026-12-10T05:42:43.0292899Z",
+					"stage": "guest_frame",
+					"duration_ms": 0,
+					"operation": "invoke",
+					"frame_bytes": 138
+				},
+				{
+					"at_utc": "2026-12-10T05:42:43.1898136Z",
+					"stage": "guest_frame",
+					"duration_ms": 0,
+					"operation": "return",
+					"frame_bytes": 100
+				},
+				{
+					"at_utc": "2026-12-10T05:42:43.2147169Z",
+					"stage": "bridge",
+					"error_class": "internal",
+					"duration_ms": 0
+				},
+				{
+					"at_utc": "2026-12-10T05:42:43.5346478Z",
+					"stage": "exec",
+					"error_class": "transport",
+					"duration_ms": 1107
+				},
+				{
+					"at_utc": "2026-12-10T05:42:43.7324679Z",
+					"stage": "destroy",
+					"duration_ms": 107
+				}
+			]
+		},
+		{
+			"task": "chain-06",
+			"arm": "code",
+			"run_id": "931e2e38-80c9-46f7-b5fa-01339d4b6dad",
+			"prompt_sha256": "725e582d0905a2238c66615ee39750b0bab0fb307c832fabd7c68cbcb6ca844b",
+			"request_sha256": [
+				"40284092d5e02bcd9916f5a1aea130f02d4d5be0ebdc1a16d29ba4dc5c675d56",
+				"530db5f513e505dd5bbefdc690757899c965b73389ba4c38765e32ed449b4ef2"
+			],
+			"success": true,
+			"status": "succeeded",
+			"invocation_attempts": 2,
+			"input_tokens_observed": 580,
+			"output_tokens_observed": 164,
+			"usage_final": true,
+			"estimated_micro_usd": 186,
+			"latency_ms": 4357,
+			"answer_sha256": "5f8d0d8777aefcf613f9155f06cb8dde59681aa7f210d89e1b86e1e56809bf55",
+			"trace": [
+				{
+					"invocation_id": "fcbead44-7ba2-4f20-b425-b23b96a8efb6",
+					"attempt_id": "31d96b1f-4bf5-4a5a-9f0a-8a23f1c26f1c",
+					"stop": "tool_calls",
+					"calls": [
+						{
+							"tool": "codemode",
+							"argument_bytes": 505,
+							"argument_sha256": "bd826a4fc82536e95853c68b09ca2f0fef4d87c7630f19607a89ddc610d7856c",
+							"shape": "object_code",
+							"code_structure": "let seed = \u003credacted\u003e;\nlet \u003credacted\u003e = [];\nfor (let \u003credacted\u003e = \u003credacted\u003e; \u003credacted\u003e \u003c \u003credacted\u003e; \u003credacted\u003e++) {\n    const \u003credacted\u003e = await tools.invoke(\u003credacted\u003e, { seed });\n    const \u003credacted\u003e = \u003credacted\u003e.records.reduce((\u003credacted\u003e, \u003credacted\u003e) =\u003e {\n        if (\u003credacted\u003e.score \u003c \u003credacted\u003e.score || (\u003credacted\u003e.score === \u003credacted\u003e.score \u0026\u0026 \u003credacted\u003e.id \u003e \u003credacted\u003e.id)) {\n            return \u003credacted\u003e;\n        }\n        return \u003credacted\u003e;\n    });\n    \u003credacted\u003e.push(\u003credacted\u003e.id);\n    seed = \u003credacted\u003e.next_seed;\n}\nreturn \u003credacted\u003e;",
+							"valid": true
+						}
+					],
+					"semantic_input_bytes": 1228,
+					"semantic_output_bytes": 1413,
+					"context_tool_results": 0,
+					"answer_shape": "empty"
+				},
+				{
+					"invocation_id": "d2388dcc-21ec-48ee-bc7a-7a483dad8004",
+					"attempt_id": "4011acaf-2f81-4bbb-b240-0be3bc331318",
+					"stop": "final",
+					"selected_ids": [
+						"s06-r31",
+						"s04-r44",
+						"s13-r43"
+					],
+					"semantic_input_bytes": 2051,
+					"semantic_output_bytes": 1025,
+					"context_tool_results": 1,
+					"answer_shape": "array"
+				}
+			],
+			"sandbox_billed_micro_usd": null,
+			"sandbox_events": [
+				{
+					"at_utc": "2026-12-10T05:42:46.2314669Z",
+					"stage": "create",
+					"duration_ms": 336
+				},
+				{
+					"at_utc": "2026-12-10T05:42:46.760365Z",
+					"stage": "nested_call",
+					"duration_ms": 0,
+					"nested_calls": [
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 10,
+							"argument_sha256": "1dc5900f4db06df1078b057b83f2bc188de8cfe6e1b8c1d323105dcab9eb9047",
+							"shape": "object_seed",
+							"seed": 6,
+							"valid": true
+						}
+					]
+				},
+				{
+					"at_utc": "2026-12-10T05:42:46.760365Z",
+					"stage": "guest_frame",
+					"duration_ms": 0,
+					"operation": "invoke",
+					"frame_bytes": 138
+				},
+				{
+					"at_utc": "2026-12-10T05:42:46.9109236Z",
+					"stage": "nested_call",
+					"duration_ms": 0,
+					"nested_calls": [
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 10,
+							"argument_sha256": "ef731a0a50cf73d25aa0bd97853117727063d6d5c77e5768de5ad4c8496b38c2",
+							"shape": "object_seed",
+							"seed": 4,
+							"valid": true
+						}
+					]
+				},
+				{
+					"at_utc": "2026-12-10T05:42:46.9109236Z",
+					"stage": "guest_frame",
+					"duration_ms": 0,
+					"operation": "invoke",
+					"frame_bytes": 138
+				},
+				{
+					"at_utc": "2026-12-10T05:42:47.0303322Z",
+					"stage": "nested_call",
+					"duration_ms": 0,
+					"nested_calls": [
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 11,
+							"argument_sha256": "ba8596acbbd6b974bc40d7a864bc0c7eb845ededca24d52446aa785849f3e973",
+							"shape": "object_seed",
+							"seed": 13,
+							"valid": true
+						}
+					]
+				},
+				{
+					"at_utc": "2026-12-10T05:42:47.0303322Z",
+					"stage": "guest_frame",
+					"duration_ms": 0,
+					"operation": "invoke",
+					"frame_bytes": 139
+				},
+				{
+					"at_utc": "2026-12-10T05:42:47.1473463Z",
+					"stage": "guest_frame",
+					"duration_ms": 0,
+					"operation": "return",
+					"selected_ids": [
+						"s06-r31",
+						"s04-r44",
+						"s13-r43"
+					],
+					"frame_bytes": 127
+				},
+				{
+					"at_utc": "2026-12-10T05:42:47.153251Z",
+					"stage": "exec",
+					"duration_ms": 913,
+					"outcome": "completed"
+				},
+				{
+					"at_utc": "2026-12-10T05:42:47.2661015Z",
+					"stage": "destroy",
+					"duration_ms": 112
+				}
+			]
+		},
+		{
+			"task": "chain-06",
+			"arm": "direct",
+			"run_id": "242534e1-3852-4dec-8c5b-9b3ac4d1f28a",
+			"prompt_sha256": "3af1f67208d88ea400966c60b942b79fb2e30d5f8601ce44b56f1e24fa79535e",
+			"request_sha256": [
+				"16c15480b641eede12ca50a95ad9294deacb2bfb602f6dbdaebd461ac1227467",
+				"824aaec8d23e7acaeaca1c602597d8f30714d981fa6df366f7707c7f5c8697bb",
+				"e6ae6aaad706e6e2495d750b2549887aee593980d7d9e616a6b1d8387e220978"
+			],
+			"success": false,
+			"status": "failed",
+			"invocation_attempts": 3,
+			"input_tokens_observed": 8889,
+			"output_tokens_observed": 90,
+			"usage_final": true,
+			"estimated_micro_usd": 1389,
+			"latency_ms": 2950,
+			"answer_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+			"failure": "failed",
+			"failure_reason": "tool_error",
+			"trace": [
+				{
+					"invocation_id": "d2790891-ceae-4f94-a7ae-52d789bc7cbb",
+					"attempt_id": "10f199ce-9ca1-40e6-ba0c-a08cedfe1ca4",
+					"stop": "tool_calls",
+					"calls": [
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 10,
+							"argument_sha256": "1dc5900f4db06df1078b057b83f2bc188de8cfe6e1b8c1d323105dcab9eb9047",
+							"shape": "object_seed",
+							"seed": 6,
+							"valid": true
+						}
+					],
+					"semantic_input_bytes": 1152,
+					"semantic_output_bytes": 897,
+					"context_tool_results": 0,
+					"answer_shape": "empty"
+				},
+				{
+					"invocation_id": "a999745c-1b3d-4ab6-8c6f-c9baca7a48b8",
+					"attempt_id": "4029ab22-8f93-4cd1-9566-c4e15ce6aa2e",
+					"stop": "tool_calls",
+					"calls": [
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 11,
+							"argument_sha256": "351718c3dd25b73b98da4e309da592ad3b3d991dd31e409106729252aade425b",
+							"shape": "object_seed",
+							"seed": 19,
+							"valid": true
+						}
+					],
+					"semantic_input_bytes": 11482,
+					"semantic_output_bytes": 899,
+					"context_tool_results": 1,
+					"answer_shape": "empty"
+				},
+				{
+					"invocation_id": "42dd8807-c0b1-496a-82d9-d02e527fcae4",
+					"attempt_id": "3ae0208c-c66e-4e5e-93ec-01665efa5904",
+					"stop": "tool_calls",
+					"calls": [
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 11,
+							"argument_sha256": "b9480ef4a2edb9a7b8b1eb32aaa1fbcd9594247ce9fa1441c3a8abc967908bae",
+							"shape": "object_seed",
+							"valid": false
+						}
+					],
+					"semantic_input_bytes": 21813,
+					"semantic_output_bytes": 899,
+					"context_tool_results": 2,
+					"answer_shape": "empty"
+				}
+			],
+			"sandbox_billed_micro_usd": 0
+		},
+		{
+			"task": "chain-07",
+			"arm": "direct",
+			"run_id": "5e0fc10f-87b8-4c05-92d5-0da92e450444",
+			"prompt_sha256": "adf1b9d05f50f04dbab135bd016359197d91af0f59ad97bdc5434f2327406c04",
+			"request_sha256": [
+				"8dbff358df193aabb4873f93f696b8374219c07a096c74768d38fc4ca86e4bca",
+				"3470a09498c2250dcf09d9af6d913568c0089e6d4eebd88c931c871d25bbabac",
+				"ade16b05381e857638ceefa58fd7b4f9dc56548e1255ea591806e6c70125c003",
+				"4baf6093f2332774a1d5f0d8d6a033d850c8141ead5337c050695ce804f6b1eb"
+			],
+			"success": false,
+			"status": "succeeded",
+			"invocation_attempts": 4,
+			"input_tokens_observed": 17234,
+			"output_tokens_observed": 107,
+			"usage_final": true,
+			"estimated_micro_usd": 2652,
+			"latency_ms": 3380,
+			"answer_sha256": "1ba6e7eb86bee34f03368e728b1455871ca327a11811c2991d992f478375daae",
+			"failure": "wrong_answer",
+			"trace": [
+				{
+					"invocation_id": "93fde63b-02f7-4811-9d38-e8e1ac0b9e76",
+					"attempt_id": "22296c2b-536f-4ba0-a544-4e71105c8370",
+					"stop": "tool_calls",
+					"calls": [
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 10,
+							"argument_sha256": "beced1fe696351bb996169a4f1987ca19b5f52f37c7ef3071f9c044cf3580bfc",
+							"shape": "object_seed",
+							"seed": 7,
+							"valid": true
+						}
+					],
+					"semantic_input_bytes": 1152,
+					"semantic_output_bytes": 897,
+					"context_tool_results": 0,
+					"answer_shape": "empty"
+				},
+				{
+					"invocation_id": "cd22647e-2451-46b5-8e5a-60dbea94960d",
+					"attempt_id": "4a261d56-e8d2-4158-a7ef-2fc797384b6b",
+					"stop": "tool_calls",
+					"calls": [
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 11,
+							"argument_sha256": "c668d4c2ebd700ade5a71cc301ee574a4a198eecaae0b792f13b4549d7535fca",
+							"shape": "object_seed",
+							"seed": 18,
+							"valid": true
+						}
+					],
+					"semantic_input_bytes": 11481,
+					"semantic_output_bytes": 899,
+					"context_tool_results": 1,
+					"answer_shape": "empty"
+				},
+				{
+					"invocation_id": "3b9b57d0-83c8-44df-a7a9-02e987c7f77e",
+					"attempt_id": "64233ca3-5f8e-4ecd-9aa2-414f2a56afe7",
+					"stop": "tool_calls",
+					"calls": [
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 10,
+							"argument_sha256": "ef731a0a50cf73d25aa0bd97853117727063d6d5c77e5768de5ad4c8496b38c2",
+							"shape": "object_seed",
+							"seed": 4,
+							"valid": true
+						}
+					],
+					"semantic_input_bytes": 21809,
+					"semantic_output_bytes": 898,
+					"context_tool_results": 2,
+					"answer_shape": "empty"
+				},
+				{
+					"invocation_id": "11cf1490-389f-4e02-bd58-bed60a9a8fd2",
+					"attempt_id": "6e2fa633-9b38-4698-8df6-fab98d98f1f2",
+					"stop": "final",
+					"selected_ids": [
+						"s07-r18",
+						"s18-r04",
+						"s04-r02"
+					],
+					"semantic_input_bytes": 32134,
+					"semantic_output_bytes": 1026,
+					"context_tool_results": 3,
+					"answer_shape": "array"
+				}
+			],
+			"sandbox_billed_micro_usd": 0
+		},
+		{
+			"task": "chain-07",
+			"arm": "code",
+			"run_id": "674fe44e-3064-4b69-a2ba-82eaeb15b22a",
+			"prompt_sha256": "2008f84b39eb3a44b6a96a92df871ec6efbc4c3e128e135384b9bdc728b560bf",
+			"request_sha256": [
+				"3aaf3afd068f9ddc9bcb9eebae79a53b249294b7be07e0066c15e43bd506cfa9"
+			],
+			"success": false,
+			"status": "failed",
+			"invocation_attempts": 1,
+			"input_tokens_observed": 203,
+			"output_tokens_observed": 168,
+			"usage_final": true,
+			"estimated_micro_usd": 132,
+			"latency_ms": 4249,
+			"answer_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+			"failure": "failed",
+			"failure_reason": "code_bridge_internal",
+			"trace": [
+				{
+					"invocation_id": "36002c01-a13c-4c3d-bb3b-1e6d840de3e1",
+					"attempt_id": "f99d0e24-bf19-45bb-87c3-1599d56c2041",
+					"stop": "tool_calls",
+					"calls": [
+						{
+							"tool": "codemode",
+							"argument_bytes": 635,
+							"argument_sha256": "9869b26db219034e6b1ad9ab580e9c2a698ce12b25b0c104885e7065cb143dc6",
+							"shape": "object_code",
+							"code_structure": "async function \u003credacted\u003e(seed) {\n    let \u003credacted\u003e = [];\n    for (let \u003credacted\u003e = \u003credacted\u003e; \u003credacted\u003e \u003c \u003credacted\u003e; \u003credacted\u003e++) {\n        const \u003credacted\u003e = await tools.invoke(\u003credacted\u003e, { seed });\n        const \u003credacted\u003e = \u003credacted\u003e.records\n            .reduce((\u003credacted\u003e, \u003credacted\u003e) =\u003e{\n                if (\u003credacted\u003e.score \u003e \u003credacted\u003e.score || (\u003credacted\u003e.score === \u003credacted\u003e.score \u0026\u0026 \u003credacted\u003e.id \u003c \u003credacted\u003e.id)) {\n                    return \u003credacted\u003e;\n                }\n                return \u003credacted\u003e;\n            });\n        \u003credacted\u003e.push(\u003credacted\u003e.id);\n        seed = \u003credacted\u003e.next_seed;\n    }\n    return \u003credacted\u003e;\n}\n\n\u003credacted\u003e(\u003credacted\u003e);",
+							"valid": true
+						}
+					],
+					"semantic_input_bytes": 1228,
+					"semantic_output_bytes": 1543,
+					"context_tool_results": 0,
+					"answer_shape": "empty"
+				}
+			],
+			"sandbox_billed_micro_usd": null,
+			"sandbox_events": [
+				{
+					"at_utc": "2026-12-10T05:42:57.5762054Z",
+					"stage": "create",
+					"duration_ms": 318
+				},
+				{
+					"at_utc": "2026-12-10T05:42:58.4113539Z",
+					"stage": "nested_call",
+					"duration_ms": 0,
+					"nested_calls": [
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 10,
+							"argument_sha256": "beced1fe696351bb996169a4f1987ca19b5f52f37c7ef3071f9c044cf3580bfc",
+							"shape": "object_seed",
+							"seed": 7,
+							"valid": true
+						}
+					]
+				},
+				{
+					"at_utc": "2026-12-10T05:42:58.4113539Z",
+					"stage": "guest_frame",
+					"duration_ms": 0,
+					"operation": "invoke",
+					"frame_bytes": 138
+				},
+				{
+					"at_utc": "2026-12-10T05:42:58.5790157Z",
+					"stage": "nested_call",
+					"duration_ms": 0,
+					"nested_calls": [
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 10,
+							"argument_sha256": "a61e75dcd678010325906ec0497a92ff374228ab114bdf4eec89209e2576ebb2",
+							"shape": "object_seed",
+							"seed": 2,
+							"valid": true
+						}
+					]
+				},
+				{
+					"at_utc": "2026-12-10T05:42:58.5790157Z",
+					"stage": "guest_frame",
+					"duration_ms": 0,
+					"operation": "invoke",
+					"frame_bytes": 138
+				},
+				{
+					"at_utc": "2026-12-10T05:42:58.7028113Z",
+					"stage": "guest_frame",
+					"duration_ms": 0,
+					"operation": "return",
+					"frame_bytes": 100
+				},
+				{
+					"at_utc": "2026-12-10T05:42:58.7028113Z",
+					"stage": "nested_call",
+					"duration_ms": 0,
+					"nested_calls": [
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 10,
+							"argument_sha256": "4d687b6437462c4d42e6b3ca5812976a72f39b30a2d78d5f5d1be4880f9aa5a5",
+							"shape": "object_seed",
+							"seed": 3,
+							"valid": true
+						}
+					]
+				},
+				{
+					"at_utc": "2026-12-10T05:42:58.7028113Z",
+					"stage": "guest_frame",
+					"duration_ms": 0,
+					"operation": "invoke",
+					"frame_bytes": 138
+				},
+				{
+					"at_utc": "2026-12-10T05:42:58.7073381Z",
+					"stage": "bridge",
+					"error_class": "internal",
+					"duration_ms": 0
+				},
+				{
+					"at_utc": "2026-12-10T05:42:58.7998683Z",
+					"stage": "exec",
+					"error_class": "transport",
+					"duration_ms": 1209
+				},
+				{
+					"at_utc": "2026-12-10T05:42:59.181743Z",
+					"stage": "destroy",
+					"duration_ms": 282
+				}
+			]
+		},
+		{
+			"task": "chain-08",
+			"arm": "code",
+			"run_id": "e7ab8c49-7851-4779-b5b4-b16cc42068cd",
+			"prompt_sha256": "39b47c8dd20d560c86e85335934133e61569d4f5f96744e6366dd41199ba6776",
+			"request_sha256": [
+				"d0eda4c16aab24c4d93b9d415ebb04594711d4b422df897e4a173259baae728e"
+			],
+			"success": false,
+			"status": "failed",
+			"invocation_attempts": 1,
+			"input_tokens_observed": 203,
+			"output_tokens_observed": 160,
+			"usage_final": true,
+			"estimated_micro_usd": 127,
+			"latency_ms": 3657,
+			"answer_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+			"failure": "failed",
+			"failure_reason": "code_bridge_internal",
+			"trace": [
+				{
+					"invocation_id": "51845274-8cba-4d7b-a2e9-87b0fd1b4d21",
+					"attempt_id": "744f1ec3-e1e8-49fc-b36d-e95f23647e59",
+					"stop": "tool_calls",
+					"calls": [
+						{
+							"tool": "codemode",
+							"argument_bytes": 534,
+							"argument_sha256": "1176b7f060649e727ae7aeb97e95e030a6c57aef35c3af97159d811eb06df5d6",
+							"shape": "object_code",
+							"code_structure": "async function \u003credacted\u003e(seed) {\n  const \u003credacted\u003e = [];\n  for (let \u003credacted\u003e = \u003credacted\u003e; \u003credacted\u003e \u003c \u003credacted\u003e; \u003credacted\u003e++) {\n    const \u003credacted\u003e = await tools.invoke(\u003credacted\u003e, {seed});\n    const \u003credacted\u003e = \u003credacted\u003e.records.reduce((\u003credacted\u003e, \u003credacted\u003e) =\u003e {\n      if (\u003credacted\u003e.score \u003e \u003credacted\u003e.score || (\u003credacted\u003e.score === \u003credacted\u003e.score \u0026\u0026 \u003credacted\u003e.id \u003c \u003credacted\u003e.id)) {\n        return \u003credacted\u003e;\n      }\n      return \u003credacted\u003e;\n    });\n    \u003credacted\u003e.push(\u003credacted\u003e.id);\n    seed = \u003credacted\u003e.next_seed;\n  }\n  return \u003credacted\u003e;\n}\n\n\u003credacted\u003e(\u003credacted\u003e);",
+							"valid": true
+						}
+					],
+					"semantic_input_bytes": 1228,
+					"semantic_output_bytes": 1442,
+					"context_tool_results": 0,
+					"answer_shape": "empty"
+				}
+			],
+			"sandbox_billed_micro_usd": null,
+			"sandbox_events": [
+				{
+					"at_utc": "2026-12-10T05:43:01.7395111Z",
+					"stage": "create",
+					"duration_ms": 472
+				},
+				{
+					"at_utc": "2026-12-10T05:43:02.2539991Z",
+					"stage": "nested_call",
+					"duration_ms": 0,
+					"nested_calls": [
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 10,
+							"argument_sha256": "2c94ab0ecabe36a67ab2cec1b008cf700fa31dc5dd4d2b4c16610dfc40f9995a",
+							"shape": "object_seed",
+							"seed": 8,
+							"valid": true
+						}
+					]
+				},
+				{
+					"at_utc": "2026-12-10T05:43:02.2539991Z",
+					"stage": "guest_frame",
+					"duration_ms": 0,
+					"operation": "invoke",
+					"frame_bytes": 138
+				},
+				{
+					"at_utc": "2026-12-10T05:43:02.5564165Z",
+					"stage": "nested_call",
+					"duration_ms": 0,
+					"nested_calls": [
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 11,
+							"argument_sha256": "c668d4c2ebd700ade5a71cc301ee574a4a198eecaae0b792f13b4549d7535fca",
+							"shape": "object_seed",
+							"seed": 18,
+							"valid": true
+						}
+					]
+				},
+				{
+					"at_utc": "2026-12-10T05:43:02.5564165Z",
+					"stage": "guest_frame",
+					"duration_ms": 0,
+					"operation": "invoke",
+					"frame_bytes": 139
+				},
+				{
+					"at_utc": "2026-12-10T05:43:02.6723684Z",
+					"stage": "guest_frame",
+					"duration_ms": 0,
+					"operation": "return",
+					"frame_bytes": 100
+				},
+				{
+					"at_utc": "2026-12-10T05:43:02.6723684Z",
+					"stage": "nested_call",
+					"duration_ms": 0,
+					"nested_calls": [
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 10,
+							"argument_sha256": "beced1fe696351bb996169a4f1987ca19b5f52f37c7ef3071f9c044cf3580bfc",
+							"shape": "object_seed",
+							"seed": 7,
+							"valid": true
+						}
+					]
+				},
+				{
+					"at_utc": "2026-12-10T05:43:02.6723684Z",
+					"stage": "guest_frame",
+					"duration_ms": 0,
+					"operation": "invoke",
+					"frame_bytes": 138
+				},
+				{
+					"at_utc": "2026-12-10T05:43:02.677722Z",
+					"stage": "bridge",
+					"error_class": "internal",
+					"duration_ms": 0
+				},
+				{
+					"at_utc": "2026-12-10T05:43:02.7724967Z",
+					"stage": "exec",
+					"error_class": "transport",
+					"duration_ms": 1031
+				},
+				{
+					"at_utc": "2026-12-10T05:43:02.9725836Z",
+					"stage": "destroy",
+					"duration_ms": 111
+				}
+			]
+		},
+		{
+			"task": "chain-08",
+			"arm": "direct",
+			"run_id": "6bbf4b00-e186-4935-ac25-0d18df4cf8f2",
+			"prompt_sha256": "54fac2a52fbff60af0ba5c7050d79f77882e97c7d7517a239f57efe9095cff3b",
+			"request_sha256": [
+				"bb83a847bddf47fcec192321db5e84338307944342f896ada17123b61f27c0e2",
+				"710f996c1db1dbcf4213ff5de3038880d7933d9a3c3bdf32e9eb11a6117c2a28",
+				"2c6502e40143eecd43a6c721f60d9e48f7dfb196c6092fc4062a21acc72445d3",
+				"7e0f61b8de8451e8528792862950819f57a9d2272fb72f42587cb0297dbe7924"
+			],
+			"success": false,
+			"status": "succeeded",
+			"invocation_attempts": 4,
+			"input_tokens_observed": 17258,
+			"output_tokens_observed": 107,
+			"usage_final": true,
+			"estimated_micro_usd": 2654,
+			"latency_ms": 3103,
+			"answer_sha256": "1d29b87e7729c81717b4a204506d0c8149788d7f1cbdfe1eb05e3bfd830da732",
+			"failure": "wrong_answer",
+			"trace": [
+				{
+					"invocation_id": "93ace0a8-5661-4ba5-8085-c55c0e95b890",
+					"attempt_id": "2bd30c03-2bb6-4172-b01c-7c5305759406",
+					"stop": "tool_calls",
+					"calls": [
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 10,
+							"argument_sha256": "2c94ab0ecabe36a67ab2cec1b008cf700fa31dc5dd4d2b4c16610dfc40f9995a",
+							"shape": "object_seed",
+							"seed": 8,
+							"valid": true
+						}
+					],
+					"semantic_input_bytes": 1152,
+					"semantic_output_bytes": 897,
+					"context_tool_results": 0,
+					"answer_shape": "empty"
+				},
+				{
+					"invocation_id": "7b76ab4e-7435-45ca-af29-35e79e4081c2",
+					"attempt_id": "188156bd-bf22-4ae1-a2e2-25ed0dfb2257",
+					"stop": "tool_calls",
+					"calls": [
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 10,
+							"argument_sha256": "ef731a0a50cf73d25aa0bd97853117727063d6d5c77e5768de5ad4c8496b38c2",
+							"shape": "object_seed",
+							"seed": 4,
+							"valid": true
+						}
+					],
+					"semantic_input_bytes": 11478,
+					"semantic_output_bytes": 898,
+					"context_tool_results": 1,
+					"answer_shape": "empty"
+				},
+				{
+					"invocation_id": "4121584d-7abc-44d3-9643-cd6a23ba8ac9",
+					"attempt_id": "b2b64d37-58d3-4665-af4b-eb61919effc0",
+					"stop": "tool_calls",
+					"calls": [
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 11,
+							"argument_sha256": "c442f5857859441442dea972e78031d245c48c2eb6f15a16b3e594347b977b49",
+							"shape": "object_seed",
+							"seed": 20,
+							"valid": true
+						}
+					],
+					"semantic_input_bytes": 21803,
+					"semantic_output_bytes": 899,
+					"context_tool_results": 2,
+					"answer_shape": "empty"
+				},
+				{
+					"invocation_id": "1d0a9b5c-8bb8-4c75-8a0c-5311bb66d90d",
+					"attempt_id": "e23b8601-0247-4bb6-aeff-3a0de7d72936",
+					"stop": "final",
+					"selected_ids": [
+						"s08-r05",
+						"s04-r14",
+						"s20-r44"
+					],
+					"semantic_input_bytes": 32134,
+					"semantic_output_bytes": 1026,
+					"context_tool_results": 3,
+					"answer_shape": "array"
+				}
+			],
+			"sandbox_billed_micro_usd": 0
+		},
+		{
+			"task": "chain-09",
+			"arm": "direct",
+			"run_id": "22922f0b-fcdf-4c01-a0d5-e36f555386d5",
+			"prompt_sha256": "ac4ae6da71d64b3256952fe28b2ecff31ab7e6e92994b207f1beae9394328e86",
+			"request_sha256": [
+				"48f9eef73ba057b479d17d2774a95d344dca1fd3f981fe7b5a99038cb22179b8",
+				"6a9097ed8dab56e286002ea9623a08141cd3881710f23d32d71d293ecdff4330",
+				"56ec0aae847d2f3b624d75706a926bf75fbb47abe0ee24349ec7bae3d66ccf80",
+				"9700f244183e73eb9d0d8900e31aef111fa75bd597ccecf178ad304ecd440096"
+			],
+			"success": false,
+			"status": "succeeded",
+			"invocation_attempts": 4,
+			"input_tokens_observed": 24594,
+			"output_tokens_observed": 153,
+			"usage_final": true,
+			"estimated_micro_usd": 3783,
+			"latency_ms": 3829,
+			"answer_sha256": "2db53a40f2ce5b701427a84432ff5ec4efa762fc462d40fd65726eba72e204f8",
+			"failure": "wrong_answer",
+			"trace": [
+				{
+					"invocation_id": "14a32701-b186-4ed6-84e5-3e19b0ae4287",
+					"attempt_id": "71cb6fb9-91b0-4d8d-b4cb-a169c57ce40a",
+					"stop": "tool_calls",
+					"calls": [
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 10,
+							"argument_sha256": "96aab2212ddfc617aaafd175e41a487317aa28f5ca87d278ef59105e3566b982",
+							"shape": "object_seed",
+							"seed": 9,
+							"valid": true
+						}
+					],
+					"semantic_input_bytes": 1152,
+					"semantic_output_bytes": 897,
+					"context_tool_results": 0,
+					"answer_shape": "empty"
+				},
+				{
+					"invocation_id": "f6809c0a-3ae3-4382-ad3d-385c3a6790ce",
+					"attempt_id": "1a32f82f-e7ee-40e8-ada6-1ee8e6a35bd0",
+					"stop": "tool_calls",
+					"calls": [
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 12,
+							"argument_sha256": "fc73e56abc4c4b2c8aaa9e046bd55054773fe6dad5b68b6f1eace5177041718f",
+							"shape": "object_seed",
+							"seed": 17,
+							"valid": true
+						},
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 12,
+							"argument_sha256": "627d725ddc8ae30c24772171bdbde9ff90a72df3262a078aa4fb6a69222eb84c",
+							"shape": "object_seed",
+							"seed": 10,
+							"valid": true
+						}
+					],
+					"semantic_input_bytes": 11478,
+					"semantic_output_bytes": 990,
+					"context_tool_results": 1,
+					"answer_shape": "empty"
+				},
+				{
+					"invocation_id": "41aed1fc-8e0f-4e30-842b-bc100aab527a",
+					"attempt_id": "b663c78d-ba8d-4c18-8b37-ca6df7a72d12",
+					"stop": "tool_calls",
+					"calls": [
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 11,
+							"argument_sha256": "351718c3dd25b73b98da4e309da592ad3b3d991dd31e409106729252aade425b",
+							"shape": "object_seed",
+							"seed": 19,
+							"valid": true
+						}
+					],
+					"semantic_input_bytes": 32073,
+					"semantic_output_bytes": 899,
+					"context_tool_results": 3,
+					"answer_shape": "empty"
+				},
+				{
+					"invocation_id": "fde90f9f-cc7c-452d-990f-b4b742dfc03b",
+					"attempt_id": "88e43a67-e9f6-4e86-b014-b28fe42eaf14",
+					"stop": "final",
+					"selected_ids": [
+						"s09-r04",
+						"s17-r10",
+						"s19-r09"
+					],
+					"semantic_input_bytes": 42404,
+					"semantic_output_bytes": 1027,
+					"context_tool_results": 4,
+					"answer_shape": "array"
+				}
+			],
+			"sandbox_billed_micro_usd": 0
+		},
+		{
+			"task": "chain-09",
+			"arm": "code",
+			"run_id": "f45e5c0e-9be9-4cff-bb78-82f6d4db9fba",
+			"prompt_sha256": "a570a1fdb4b7701b1feb27b5acbb0932b3636fc79d4e24e1f89e0b2657e48912",
+			"request_sha256": [
+				"433745ba6a8f7cb8c7f412fd79cb993c1db5775772a12892b17a3652cd508bab"
+			],
+			"success": false,
+			"status": "failed",
+			"invocation_attempts": 1,
+			"input_tokens_observed": 203,
+			"output_tokens_observed": 167,
+			"usage_final": true,
+			"estimated_micro_usd": 131,
+			"latency_ms": 3433,
+			"answer_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+			"failure": "failed",
+			"failure_reason": "code_bridge_internal",
+			"trace": [
+				{
+					"invocation_id": "753803de-b0ef-4b53-b464-67fd77990de0",
+					"attempt_id": "addafb0e-08da-4f6d-9217-268fbfe6fc03",
+					"stop": "tool_calls",
+					"calls": [
+						{
+							"tool": "codemode",
+							"argument_bytes": 623,
+							"argument_sha256": "3347d35323c8adb874c58f57f34b9a14d01f4a03d04c2559b6bb98acb3c1ee83",
+							"shape": "object_code",
+							"code_structure": "async function \u003credacted\u003e(seed) {\n    const \u003credacted\u003e = [];\n    for (let \u003credacted\u003e = \u003credacted\u003e; \u003credacted\u003e \u003c \u003credacted\u003e; \u003credacted\u003e++) {\n        const \u003credacted\u003e = await tools.invoke(\u003credacted\u003e, { seed });\n        const \u003credacted\u003e = \u003credacted\u003e.records.reduce((\u003credacted\u003e, \u003credacted\u003e) =\u003e {\n            if (\u003credacted\u003e.score \u003e \u003credacted\u003e.score) return \u003credacted\u003e;\n            if (\u003credacted\u003e.score === \u003credacted\u003e.score) {\n                return \u003credacted\u003e.id \u003c \u003credacted\u003e.id ? \u003credacted\u003e : \u003credacted\u003e;\n            }\n            return \u003credacted\u003e;\n        });\n        \u003credacted\u003e.push(\u003credacted\u003e.id);\n        seed = \u003credacted\u003e.next_seed;\n    }\n    return \u003credacted\u003e;\n}\n\u003credacted\u003e(\u003credacted\u003e);",
+							"valid": true
+						}
+					],
+					"semantic_input_bytes": 1228,
+					"semantic_output_bytes": 1521,
+					"context_tool_results": 0,
+					"answer_shape": "empty"
+				}
+			],
+			"sandbox_billed_micro_usd": null,
+			"sandbox_events": [
+				{
+					"at_utc": "2026-12-10T05:43:12.7295496Z",
+					"stage": "create",
+					"duration_ms": 292
+				},
+				{
+					"at_utc": "2026-12-10T05:43:13.1401816Z",
+					"stage": "nested_call",
+					"duration_ms": 0,
+					"nested_calls": [
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 10,
+							"argument_sha256": "96aab2212ddfc617aaafd175e41a487317aa28f5ca87d278ef59105e3566b982",
+							"shape": "object_seed",
+							"seed": 9,
+							"valid": true
+						}
+					]
+				},
+				{
+					"at_utc": "2026-12-10T05:43:13.1401816Z",
+					"stage": "guest_frame",
+					"duration_ms": 0,
+					"operation": "invoke",
+					"frame_bytes": 138
+				},
+				{
+					"at_utc": "2026-12-10T05:43:13.2758303Z",
+					"stage": "nested_call",
+					"duration_ms": 0,
+					"nested_calls": [
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 11,
+							"argument_sha256": "7ead089663c9e2461550c19272de6e4d2bd1eddcc60185a31e53e90c2676097a",
+							"shape": "object_seed",
+							"seed": 12,
+							"valid": true
+						}
+					]
+				},
+				{
+					"at_utc": "2026-12-10T05:43:13.2758303Z",
+					"stage": "guest_frame",
+					"duration_ms": 0,
+					"operation": "invoke",
+					"frame_bytes": 139
+				},
+				{
+					"at_utc": "2026-12-10T05:43:13.3979731Z",
+					"stage": "guest_frame",
+					"duration_ms": 0,
+					"operation": "return",
+					"frame_bytes": 100
+				},
+				{
+					"at_utc": "2026-12-10T05:43:13.3979731Z",
+					"stage": "nested_call",
+					"duration_ms": 0,
+					"nested_calls": [
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 10,
+							"argument_sha256": "fbe47f6d82b435a89f6e6fca65ad16138195de06c5fc3ffb66826a76e64e479f",
+							"shape": "object_seed",
+							"seed": 1,
+							"valid": true
+						}
+					]
+				},
+				{
+					"at_utc": "2026-12-10T05:43:13.3979731Z",
+					"stage": "guest_frame",
+					"duration_ms": 0,
+					"operation": "invoke",
+					"frame_bytes": 138
+				},
+				{
+					"at_utc": "2026-12-10T05:43:13.4016259Z",
+					"stage": "bridge",
+					"error_class": "internal",
+					"duration_ms": 0
+				},
+				{
+					"at_utc": "2026-12-10T05:43:13.493279Z",
+					"stage": "exec",
+					"error_class": "transport",
+					"duration_ms": 762
+				},
+				{
+					"at_utc": "2026-12-10T05:43:13.6914395Z",
+					"stage": "destroy",
+					"duration_ms": 108
+				}
+			]
+		},
+		{
+			"task": "chain-10",
+			"arm": "code",
+			"run_id": "b9af1dc8-4611-4196-b6d3-30786635aac8",
+			"prompt_sha256": "61b3c4d0d44f5f30bedcf83902d9357c7287487971a51fcc090039ff57121740",
+			"request_sha256": [
+				"a713bc31b7d5ae1c973ffe4d67816105b8814a50aeb63addac63f2fa1ea3f844"
+			],
+			"success": false,
+			"status": "failed",
+			"invocation_attempts": 1,
+			"input_tokens_observed": 203,
+			"output_tokens_observed": 193,
+			"usage_final": true,
+			"estimated_micro_usd": 147,
+			"latency_ms": 4045,
+			"answer_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+			"failure": "failed",
+			"failure_reason": "code_runtime_SyntaxError",
+			"trace": [
+				{
+					"invocation_id": "c21a698d-e5cc-4e68-be75-5ab695214b3d",
+					"attempt_id": "a7ac0b5a-c70b-4c25-9292-2b1822c5c5c9",
+					"stop": "tool_calls",
+					"calls": [
+						{
+							"tool": "codemode",
+							"argument_bytes": 729,
+							"argument_sha256": "33a266150c5ea60c76128f93b5cdd4960eac16e1fd4aaafb9c93c362e91b5f3a",
+							"shape": "object_code",
+							"code_structure": "async () =\u003e {\n    const \u003credacted\u003e = [];\n    let seed = \u003credacted\u003e;\n\n    for (let \u003credacted\u003e = \u003credacted\u003e; \u003credacted\u003e \u003c \u003credacted\u003e; \u003credacted\u003e++) {\n        const \u003credacted\u003e = await tools.invoke(\u003credacted\u003e, { seed });\n        \u003credacted\u003e\n        const \u003credacted\u003e = \u003credacted\u003e.records.reduce((\u003credacted\u003e, \u003credacted\u003e) =\u003e {\n            if (!\u003credacted\u003e) return \u003credacted\u003e;\n            if (\u003credacted\u003e.score \u003e \u003credacted\u003e.score || \n                (\u003credacted\u003e.score === \u003credacted\u003e.score \u0026\u0026 \u003credacted\u003e.id \u003c \u003credacted\u003e.id)) {\n                return \u003credacted\u003e;\n            }\n            return \u003credacted\u003e;\n        }, null);\n\n        \u003credacted\u003e.push(\u003credacted\u003e.id);\n        seed = \u003credacted\u003e.next_seed;\n    }\n\n    return \u003credacted\u003e;\n}()",
+							"valid": true
+						}
+					],
+					"semantic_input_bytes": 1229,
+					"semantic_output_bytes": 1642,
+					"context_tool_results": 0,
+					"answer_shape": "empty"
+				}
+			],
+			"sandbox_billed_micro_usd": null,
+			"sandbox_events": [
+				{
+					"at_utc": "2026-12-10T05:43:16.3713644Z",
+					"stage": "create",
+					"duration_ms": 320
+				},
+				{
+					"at_utc": "2026-12-10T05:43:17.5476398Z",
+					"stage": "guest_frame",
+					"duration_ms": 0,
+					"operation": "error",
+					"frame_bytes": 107
+				},
+				{
+					"at_utc": "2026-12-10T05:43:17.5509441Z",
+					"stage": "bridge",
+					"error_class": "internal",
+					"duration_ms": 0
+				},
+				{
+					"at_utc": "2026-12-10T05:43:17.6495294Z",
+					"stage": "exec",
+					"error_class": "transport",
+					"duration_ms": 1271
+				},
+				{
+					"at_utc": "2026-12-10T05:43:17.8572122Z",
+					"stage": "destroy",
+					"duration_ms": 117
+				}
+			]
+		},
+		{
+			"task": "chain-10",
+			"arm": "direct",
+			"run_id": "2cc1a665-2748-421a-a616-5308477a8f97",
+			"prompt_sha256": "5c117fcb46508d19edec2b67fe157863e64d0652ec4515c6e0554ad11000df48",
+			"request_sha256": [
+				"8f4a2ce8054d799e607e4b87b4cb8fa0d8fde8560e90ff6cbedf8b4885dad296",
+				"c7005145d6b5df31d3063f9a5b8d81516f4e395eb5d53a1973a47d2acf5b43c2",
+				"5cf4e5ae9ef33caadb3975af00003caedb352f427fecc5ba2743ba8e4de56126",
+				"1e3e20d2db1c53feacdf2713fbc03608ccb3b0e1a08312a1df1e158250084490"
+			],
+			"success": false,
+			"status": "succeeded",
+			"invocation_attempts": 4,
+			"input_tokens_observed": 17246,
+			"output_tokens_observed": 107,
+			"usage_final": true,
+			"estimated_micro_usd": 2652,
+			"latency_ms": 3415,
+			"answer_sha256": "f3f0d87e176b15acf978f978d8102fbbf74908779f7fd9716bfea28038f587da",
+			"failure": "wrong_answer",
+			"trace": [
+				{
+					"invocation_id": "193a73b6-eb96-42e9-b6e9-497e75680328",
+					"attempt_id": "6f1cd33f-42e6-4faf-9429-e0899ba680e3",
+					"stop": "tool_calls",
+					"calls": [
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 11,
+							"argument_sha256": "bf7e25f7d51dc6863083cd73aee2b7d9223b383a4f031ac6218fae4aaac15ec5",
+							"shape": "object_seed",
+							"seed": 10,
+							"valid": true
+						}
+					],
+					"semantic_input_bytes": 1153,
+					"semantic_output_bytes": 898,
+					"context_tool_results": 0,
+					"answer_shape": "empty"
+				},
+				{
+					"invocation_id": "4414447f-cf1c-4b19-8d82-e177b56af53b",
+					"attempt_id": "841f9849-bbc7-44e2-b572-ba6de7c5b894",
+					"stop": "tool_calls",
+					"calls": [
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 11,
+							"argument_sha256": "351718c3dd25b73b98da4e309da592ad3b3d991dd31e409106729252aade425b",
+							"shape": "object_seed",
+							"seed": 19,
+							"valid": true
+						}
+					],
+					"semantic_input_bytes": 11486,
+					"semantic_output_bytes": 899,
+					"context_tool_results": 1,
+					"answer_shape": "empty"
+				},
+				{
+					"invocation_id": "f043ba77-d8b2-482c-a108-99f85be60c7b",
+					"attempt_id": "5b1b96eb-9dd8-4c82-b9a0-b8df5d062eb8",
+					"stop": "tool_calls",
+					"calls": [
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 11,
+							"argument_sha256": "c442f5857859441442dea972e78031d245c48c2eb6f15a16b3e594347b977b49",
+							"shape": "object_seed",
+							"seed": 20,
+							"valid": true
+						}
+					],
+					"semantic_input_bytes": 21817,
+					"semantic_output_bytes": 899,
+					"context_tool_results": 2,
+					"answer_shape": "empty"
+				},
+				{
+					"invocation_id": "b7a34a23-342e-4c2f-b25a-f853ad0cca56",
+					"attempt_id": "b996e17e-a1f9-4f4e-a25e-dae7f95839f0",
+					"stop": "final",
+					"selected_ids": [
+						"s10-r04",
+						"s19-r27",
+						"s20-r44"
+					],
+					"semantic_input_bytes": 32148,
+					"semantic_output_bytes": 1026,
+					"context_tool_results": 3,
+					"answer_shape": "array"
+				}
+			],
+			"sandbox_billed_micro_usd": 0
+		},
+		{
+			"task": "fanout-11",
+			"arm": "direct",
+			"run_id": "2ed36cfa-e6ca-458c-b5d9-fae600642168",
+			"prompt_sha256": "69553ab91cdc83a1959cf7fa17fbab940eb6f22c261ca9e1fb3742780a905113",
+			"request_sha256": [
+				"f5bc05e27252d01250562b3836521d6229596693e603cc11a4f351c410459dd3",
+				"f32deb1560a3f672b8d518ab31d608dadc98e0e753d6f761ac1977e0373d3622"
+			],
+			"success": false,
+			"status": "succeeded",
+			"invocation_attempts": 2,
+			"input_tokens_observed": 10010,
+			"output_tokens_observed": 123,
+			"usage_final": true,
+			"estimated_micro_usd": 1576,
+			"latency_ms": 2346,
+			"answer_sha256": "cded27a2ed80d8dbec00e2a07750a100f57a70f9e9ff7e3e42848760152e1918",
+			"failure": "wrong_answer",
+			"trace": [
+				{
+					"invocation_id": "2ede59cb-c209-457b-aad4-3305f29b4b86",
+					"attempt_id": "0694a80f-b546-48c4-9531-b0c8dbc510ff",
+					"stop": "tool_calls",
+					"calls": [
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 12,
+							"argument_sha256": "be713d5264d8c0bc96c1c388db18584a751dce8d554b5947a0560e354dee7dfa",
+							"shape": "object_seed",
+							"seed": 11,
+							"valid": true
+						},
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 12,
+							"argument_sha256": "bd8cdd4ab7ed58f3b09ed3a4ffd80d78c5d1f84d40ce993248f62e7c170492ac",
+							"shape": "object_seed",
+							"seed": 12,
+							"valid": true
+						},
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 12,
+							"argument_sha256": "1f0d9288d54b652276ff8c398b4cf1b68c43506885154ffe931cf48bc8f93a6e",
+							"shape": "object_seed",
+							"seed": 13,
+							"valid": true
+						}
+					],
+					"semantic_input_bytes": 1077,
+					"semantic_output_bytes": 1081,
+					"context_tool_results": 0,
+					"answer_shape": "empty"
+				},
+				{
+					"invocation_id": "b2e75153-a7ab-43df-955b-1aebe0c35a80",
+					"attempt_id": "876d4772-00b6-419b-b277-586156048978",
+					"stop": "final",
+					"selected_ids": [
+						"s11-r39",
+						"s12-r44",
+						"s13-r43"
+					],
+					"semantic_input_bytes": 31934,
+					"semantic_output_bytes": 1026,
+					"context_tool_results": 3,
+					"answer_shape": "array"
+				}
+			],
+			"sandbox_billed_micro_usd": 0
+		},
+		{
+			"task": "fanout-11",
+			"arm": "code",
+			"run_id": "6e208ea5-d6cd-404f-87d6-93dd172963ff",
+			"prompt_sha256": "d47217779fbb3de6d096969995dfc29a5335a22b1dee9558058b5eb5315a7ddc",
+			"request_sha256": [
+				"214415b41490af546335b9875bba011515ad674cf2952179188c0cfbb531df00"
+			],
+			"success": false,
+			"status": "failed",
+			"invocation_attempts": 1,
+			"input_tokens_observed": 190,
+			"output_tokens_observed": 313,
+			"usage_final": true,
+			"estimated_micro_usd": 217,
+			"latency_ms": 5159,
+			"answer_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+			"failure": "failed",
+			"failure_reason": "tool_admission_budget",
+			"trace": [
+				{
+					"invocation_id": "1ab0f3c9-0cf9-4ded-a060-e3ff83d559d3",
+					"attempt_id": "312acdb3-6545-488e-b20c-b3bc16803d29",
+					"stop": "tool_calls",
+					"calls": [
+						{
+							"tool": "codemode",
+							"argument_bytes": 370,
+							"argument_sha256": "5d9bcc852b3bf52bb96571e368526a1348cfe9d6e69c815b5edcf3816ade2e1a",
+							"shape": "object_code",
+							"code_structure": "const \u003credacted\u003e = await tools.invoke(\u003credacted\u003e,{seed:\u003credacted\u003e}); const \u003credacted\u003e = \u003credacted\u003e.records.reduce((\u003credacted\u003e, \u003credacted\u003e) =\u003e { if (\u003credacted\u003e.group === \u003credacted\u003e \u0026\u0026 (\u003credacted\u003e === null || \u003credacted\u003e.score \u003e \u003credacted\u003e.score || (\u003credacted\u003e.score === \u003credacted\u003e.score \u0026\u0026 \u003credacted\u003e.id \u003c \u003credacted\u003e.id))) { return \u003credacted\u003e; } return \u003credacted\u003e; }, null); \u003credacted\u003e ? \u003credacted\u003e.id : null;",
+							"valid": true
+						},
+						{
+							"tool": "codemode",
+							"argument_bytes": 370,
+							"argument_sha256": "547524bc53f657b86dc98ef5a7e83282b7663c8b2a2dcda988f66596adbf19a0",
+							"shape": "object_code",
+							"code_structure": "const \u003credacted\u003e = await tools.invoke(\u003credacted\u003e,{seed:\u003credacted\u003e}); const \u003credacted\u003e = \u003credacted\u003e.records.reduce((\u003credacted\u003e, \u003credacted\u003e) =\u003e { if (\u003credacted\u003e.group === \u003credacted\u003e \u0026\u0026 (\u003credacted\u003e === null || \u003credacted\u003e.score \u003e \u003credacted\u003e.score || (\u003credacted\u003e.score === \u003credacted\u003e.score \u0026\u0026 \u003credacted\u003e.id \u003c \u003credacted\u003e.id))) { return \u003credacted\u003e; } return \u003credacted\u003e; }, null); \u003credacted\u003e ? \u003credacted\u003e.id : null;",
+							"valid": true
+						},
+						{
+							"tool": "codemode",
+							"argument_bytes": 370,
+							"argument_sha256": "41747c8672e025a2f2a35e21700dc6db4f3d26b486c759e7f8514e37dcee3940",
+							"shape": "object_code",
+							"code_structure": "const \u003credacted\u003e = await tools.invoke(\u003credacted\u003e,{seed:\u003credacted\u003e}); const \u003credacted\u003e = \u003credacted\u003e.records.reduce((\u003credacted\u003e, \u003credacted\u003e) =\u003e { if (\u003credacted\u003e.group === \u003credacted\u003e \u0026\u0026 (\u003credacted\u003e === null || \u003credacted\u003e.score \u003e \u003credacted\u003e.score || (\u003credacted\u003e.score === \u003credacted\u003e.score \u0026\u0026 \u003credacted\u003e.id \u003c \u003credacted\u003e.id))) { return \u003credacted\u003e; } return \u003credacted\u003e; }, null); \u003credacted\u003e ? \u003credacted\u003e.id : null;",
+							"valid": true
+						}
+					],
+					"semantic_input_bytes": 1153,
+					"semantic_output_bytes": 2230,
+					"context_tool_results": 0,
+					"answer_shape": "empty"
+				}
+			],
+			"sandbox_billed_micro_usd": null,
+			"sandbox_events": [
+				{
+					"at_utc": "2026-12-10T05:43:28.2028307Z",
+					"stage": "create",
+					"duration_ms": 354
+				},
+				{
+					"at_utc": "2026-12-10T05:43:28.8274511Z",
+					"stage": "nested_call",
+					"duration_ms": 0,
+					"nested_calls": [
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 11,
+							"argument_sha256": "55c045b856d2693469fe95a2f2755ca0843b47986091f1306f6e78a181372c31",
+							"shape": "object_seed",
+							"seed": 11,
+							"valid": true
+						}
+					]
+				},
+				{
+					"at_utc": "2026-12-10T05:43:28.8274511Z",
+					"stage": "guest_frame",
+					"duration_ms": 0,
+					"operation": "invoke",
+					"frame_bytes": 139
+				},
+				{
+					"at_utc": "2026-12-10T05:43:28.9717557Z",
+					"stage": "guest_frame",
+					"duration_ms": 0,
+					"operation": "return",
+					"frame_bytes": 100
+				},
+				{
+					"at_utc": "2026-12-10T05:43:28.9800173Z",
+					"stage": "exec",
+					"duration_ms": 769,
+					"outcome": "completed"
+				},
+				{
+					"at_utc": "2026-12-10T05:43:29.0981757Z",
+					"stage": "destroy",
+					"duration_ms": 117
+				}
+			]
+		},
+		{
+			"task": "fanout-12",
+			"arm": "code",
+			"run_id": "b85480e0-81d7-42a9-9511-26edacad1538",
+			"prompt_sha256": "2201d360a6542991d4cabea531f8f0994f22384191b4e7eb5a8f39a44ce2bc87",
+			"request_sha256": [
+				"c526c61c0d5d1a622d4838b61c2e92982faad6a1b54c5e7dbb37cef96b386d1a"
+			],
+			"success": false,
+			"status": "failed",
+			"invocation_attempts": 1,
+			"input_tokens_observed": 190,
+			"output_tokens_observed": 262,
+			"usage_final": true,
+			"estimated_micro_usd": 186,
+			"latency_ms": 5240,
+			"answer_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+			"failure": "failed",
+			"failure_reason": "tool_admission_budget",
+			"trace": [
+				{
+					"invocation_id": "1b75c895-56e0-4f59-965a-47bf491fefd5",
+					"attempt_id": "cf1b6c6a-8363-4dd4-9565-b8602e45d8d4",
+					"stop": "tool_calls",
+					"calls": [
+						{
+							"tool": "codemode",
+							"argument_bytes": 280,
+							"argument_sha256": "85851c8e21e1f2e82ec55729782f6007002f5809407b0f9a067f0606d500ef30",
+							"shape": "object_code",
+							"code_structure": "const \u003credacted\u003e = tools.invoke(\u003credacted\u003e, {seed: \u003credacted\u003e}); const \u003credacted\u003e = \u003credacted\u003e.records.reduce((\u003credacted\u003e, \u003credacted\u003e) =\u003e (\u003credacted\u003e.group === \u003credacted\u003e \u0026\u0026 (\u003credacted\u003e.score \u003e \u003credacted\u003e.score || (\u003credacted\u003e.score === \u003credacted\u003e.score \u0026\u0026 \u003credacted\u003e.id \u003c \u003credacted\u003e.id))) ? \u003credacted\u003e : \u003credacted\u003e); \u003credacted\u003e.id;",
+							"valid": true
+						},
+						{
+							"tool": "codemode",
+							"argument_bytes": 280,
+							"argument_sha256": "2b235119a3d2100b67aa13456762796ea01712792235b0bd7e9fa8702312fe25",
+							"shape": "object_code",
+							"code_structure": "const \u003credacted\u003e = tools.invoke(\u003credacted\u003e, {seed: \u003credacted\u003e}); const \u003credacted\u003e = \u003credacted\u003e.records.reduce((\u003credacted\u003e, \u003credacted\u003e) =\u003e (\u003credacted\u003e.group === \u003credacted\u003e \u0026\u0026 (\u003credacted\u003e.score \u003e \u003credacted\u003e.score || (\u003credacted\u003e.score === \u003credacted\u003e.score \u0026\u0026 \u003credacted\u003e.id \u003c \u003credacted\u003e.id))) ? \u003credacted\u003e : \u003credacted\u003e); \u003credacted\u003e.id;",
+							"valid": true
+						},
+						{
+							"tool": "codemode",
+							"argument_bytes": 280,
+							"argument_sha256": "4ca10f56465deb634759be9334c2f6a4ec3d1dbde75baca99299e066b258099d",
+							"shape": "object_code",
+							"code_structure": "const \u003credacted\u003e = tools.invoke(\u003credacted\u003e, {seed: \u003credacted\u003e}); const \u003credacted\u003e = \u003credacted\u003e.records.reduce((\u003credacted\u003e, \u003credacted\u003e) =\u003e (\u003credacted\u003e.group === \u003credacted\u003e \u0026\u0026 (\u003credacted\u003e.score \u003e \u003credacted\u003e.score || (\u003credacted\u003e.score === \u003credacted\u003e.score \u0026\u0026 \u003credacted\u003e.id \u003c \u003credacted\u003e.id))) ? \u003credacted\u003e : \u003credacted\u003e); \u003credacted\u003e.id;",
+							"valid": true
+						}
+					],
+					"semantic_input_bytes": 1153,
+					"semantic_output_bytes": 1960,
+					"context_tool_results": 0,
+					"answer_shape": "empty"
+				}
+			],
+			"sandbox_billed_micro_usd": null,
+			"sandbox_events": [
+				{
+					"at_utc": "2026-12-10T05:43:33.017996Z",
+					"stage": "create",
+					"duration_ms": 320
+				},
+				{
+					"at_utc": "2026-12-10T05:43:34.0154816Z",
+					"stage": "nested_call",
+					"duration_ms": 0,
+					"nested_calls": [
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 11,
+							"argument_sha256": "7ead089663c9e2461550c19272de6e4d2bd1eddcc60185a31e53e90c2676097a",
+							"shape": "object_seed",
+							"seed": 12,
+							"valid": true
+						}
+					]
+				},
+				{
+					"at_utc": "2026-12-10T05:43:34.0154816Z",
+					"stage": "guest_frame",
+					"duration_ms": 0,
+					"operation": "invoke",
+					"frame_bytes": 139
+				},
+				{
+					"at_utc": "2026-12-10T05:43:34.3282916Z",
+					"stage": "guest_frame",
+					"duration_ms": 0,
+					"operation": "return",
+					"frame_bytes": 100
+				},
+				{
+					"at_utc": "2026-12-10T05:43:34.342573Z",
+					"stage": "exec",
+					"duration_ms": 1323,
+					"outcome": "completed"
+				},
+				{
+					"at_utc": "2026-12-10T05:43:34.449909Z",
+					"stage": "destroy",
+					"duration_ms": 106
+				}
+			]
+		},
+		{
+			"task": "fanout-12",
+			"arm": "direct",
+			"run_id": "3a851893-cf2d-4337-8704-f49cad0db496",
+			"prompt_sha256": "84bcc59df585a579e4edfcb553cccc66613f36a7c712417d3dd57b86e6b405a7",
+			"request_sha256": [
+				"2b18a6dd9d2e96e87a65705c2019063c6e9dae9ee3d45435009deadcae691439",
+				"386af971907652275c952e6222b8e0935fde0367e91c033b33eaa57a21cb088b"
+			],
+			"success": false,
+			"status": "succeeded",
+			"invocation_attempts": 2,
+			"input_tokens_observed": 10013,
+			"output_tokens_observed": 123,
+			"usage_final": true,
+			"estimated_micro_usd": 1577,
+			"latency_ms": 2144,
+			"answer_sha256": "f5e1d547c8970975f0cf1996acce5a777e69ee8aebc2d237139c56883d654c34",
+			"failure": "wrong_answer",
+			"trace": [
+				{
+					"invocation_id": "ef77f5b4-5b92-4e71-9d90-2395e6bf1be1",
+					"attempt_id": "399db22e-556c-4427-b40c-16d8d56281d5",
+					"stop": "tool_calls",
+					"calls": [
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 12,
+							"argument_sha256": "bd8cdd4ab7ed58f3b09ed3a4ffd80d78c5d1f84d40ce993248f62e7c170492ac",
+							"shape": "object_seed",
+							"seed": 12,
+							"valid": true
+						},
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 12,
+							"argument_sha256": "1f0d9288d54b652276ff8c398b4cf1b68c43506885154ffe931cf48bc8f93a6e",
+							"shape": "object_seed",
+							"seed": 13,
+							"valid": true
+						},
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 12,
+							"argument_sha256": "68cbe1a7bd1b6d5485a4ddaf4a8da610f046ae2fd667ca991fb6883c3dd93196",
+							"shape": "object_seed",
+							"seed": 14,
+							"valid": true
+						}
+					],
+					"semantic_input_bytes": 1077,
+					"semantic_output_bytes": 1081,
+					"context_tool_results": 0,
+					"answer_shape": "empty"
+				},
+				{
+					"invocation_id": "4c6ac996-8a66-49fa-a102-bfbb9d98489f",
+					"attempt_id": "c65166cd-a50e-43d5-95a0-c97e67539a38",
+					"stop": "final",
+					"selected_ids": [
+						"s12-r24",
+						"s13-r30",
+						"s14-r42"
+					],
+					"semantic_input_bytes": 31929,
+					"semantic_output_bytes": 1026,
+					"context_tool_results": 3,
+					"answer_shape": "array"
+				}
+			],
+			"sandbox_billed_micro_usd": 0
+		},
+		{
+			"task": "fanout-13",
+			"arm": "direct",
+			"run_id": "6b3a1252-f8bf-4d63-a94d-9a7705bb9c1b",
+			"prompt_sha256": "a55fd1dcc312728517501dee3ec75f3503d2d1b09c1822dc6f87d883882e94eb",
+			"request_sha256": [
+				"da53a4198a9be4af5e3825ad9a691d6624959b2afeb9889355ce7989c1ace536",
+				"bfb8280403fa77979f4114c57f399d0531c4423ca8165ce9034899f1d6379a50"
+			],
+			"success": true,
+			"status": "succeeded",
+			"invocation_attempts": 2,
+			"input_tokens_observed": 10016,
+			"output_tokens_observed": 123,
+			"usage_final": true,
+			"estimated_micro_usd": 1577,
+			"latency_ms": 2242,
+			"answer_sha256": "652d305c7b11461e9e4ee88f387ae9b253c6de01d38ea005ab4d2c4b13114830",
+			"trace": [
+				{
+					"invocation_id": "f6ed94d4-aa06-4921-8018-f02dd1c7aa10",
+					"attempt_id": "ac3542fe-9064-44bc-ac08-05021d00e979",
+					"stop": "tool_calls",
+					"calls": [
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 12,
+							"argument_sha256": "1f0d9288d54b652276ff8c398b4cf1b68c43506885154ffe931cf48bc8f93a6e",
+							"shape": "object_seed",
+							"seed": 13,
+							"valid": true
+						},
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 12,
+							"argument_sha256": "68cbe1a7bd1b6d5485a4ddaf4a8da610f046ae2fd667ca991fb6883c3dd93196",
+							"shape": "object_seed",
+							"seed": 14,
+							"valid": true
+						},
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 12,
+							"argument_sha256": "9c687efea895b3c77ce704e965d7ca9bc3a13aed04dd69e07e228248d4e0eca9",
+							"shape": "object_seed",
+							"seed": 15,
+							"valid": true
+						}
+					],
+					"semantic_input_bytes": 1077,
+					"semantic_output_bytes": 1081,
+					"context_tool_results": 0,
+					"answer_shape": "empty"
+				},
+				{
+					"invocation_id": "dbb44658-e74b-4ca5-9094-7099bbbcfd6d",
+					"attempt_id": "fb376269-229f-4502-b09a-542e00bbe05f",
+					"stop": "final",
+					"selected_ids": [
+						"s13-r42",
+						"s14-r42",
+						"s15-r36"
+					],
+					"semantic_input_bytes": 31935,
+					"semantic_output_bytes": 1026,
+					"context_tool_results": 3,
+					"answer_shape": "array"
+				}
+			],
+			"sandbox_billed_micro_usd": 0
+		},
+		{
+			"task": "fanout-13",
+			"arm": "code",
+			"run_id": "a9df2428-b27a-4541-9106-087b90ef5a98",
+			"prompt_sha256": "4d4ed00a2cc04df4f64dcdf692a994a81b2297cd7f9f0d13e2920cc4d7831104",
+			"request_sha256": [
+				"a32ea42732b68910e5eb7d7f37678543300e8992939f2f54d790d858db6ae687"
+			],
+			"success": false,
+			"status": "failed",
+			"invocation_attempts": 1,
+			"input_tokens_observed": 190,
+			"output_tokens_observed": 316,
+			"usage_final": true,
+			"estimated_micro_usd": 219,
+			"latency_ms": 5081,
+			"answer_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+			"failure": "failed",
+			"failure_reason": "code_runtime_TypeError",
+			"trace": [
+				{
+					"invocation_id": "e8feddbf-ad09-406d-85ed-b0d9579abe37",
+					"attempt_id": "34a42c37-9d7b-4cab-9e5c-2407be52c679",
+					"stop": "tool_calls",
+					"calls": [
+						{
+							"tool": "codemode",
+							"argument_bytes": 335,
+							"argument_sha256": "cfb011a68219460d74da074cb5a4f93af478579c3339e91e7f0cab0739f6c0f6",
+							"shape": "object_code",
+							"code_structure": "const records = tools.invoke(\u003credacted\u003e,{seed:\u003credacted\u003e}); const \u003credacted\u003e = records.reduce((\u003credacted\u003e, \u003credacted\u003e) =\u003e {\n  if (\u003credacted\u003e.group === \u003credacted\u003e \u0026\u0026 (\u003credacted\u003e === null || \u003credacted\u003e.score \u003e \u003credacted\u003e.score || (\u003credacted\u003e.score === \u003credacted\u003e.score \u0026\u0026 \u003credacted\u003e.id \u003c \u003credacted\u003e.id))) {\n    return \u003credacted\u003e;\n  }\n  return \u003credacted\u003e;\n}, null);\nreturn \u003credacted\u003e.id;",
+							"valid": true
+						},
+						{
+							"tool": "codemode",
+							"argument_bytes": 335,
+							"argument_sha256": "58ff2d674743c8d4ebaf3d1858adc7eb8a359a4f69081680d41bddc720cf111e",
+							"shape": "object_code",
+							"code_structure": "const records = tools.invoke(\u003credacted\u003e,{seed:\u003credacted\u003e}); const \u003credacted\u003e = records.reduce((\u003credacted\u003e, \u003credacted\u003e) =\u003e {\n  if (\u003credacted\u003e.group === \u003credacted\u003e \u0026\u0026 (\u003credacted\u003e === null || \u003credacted\u003e.score \u003e \u003credacted\u003e.score || (\u003credacted\u003e.score === \u003credacted\u003e.score \u0026\u0026 \u003credacted\u003e.id \u003c \u003credacted\u003e.id))) {\n    return \u003credacted\u003e;\n  }\n  return \u003credacted\u003e;\n}, null);\nreturn \u003credacted\u003e.id;",
+							"valid": true
+						},
+						{
+							"tool": "codemode",
+							"argument_bytes": 335,
+							"argument_sha256": "657ac9fb6623efad4fb8b8393f93f508e03059fe7ceb2f4289e5f29939fb7544",
+							"shape": "object_code",
+							"code_structure": "const records = tools.invoke(\u003credacted\u003e,{seed:\u003credacted\u003e}); const \u003credacted\u003e = records.reduce((\u003credacted\u003e, \u003credacted\u003e) =\u003e {\n  if (\u003credacted\u003e.group === \u003credacted\u003e \u0026\u0026 (\u003credacted\u003e === null || \u003credacted\u003e.score \u003e \u003credacted\u003e.score || (\u003credacted\u003e.score === \u003credacted\u003e.score \u0026\u0026 \u003credacted\u003e.id \u003c \u003credacted\u003e.id))) {\n    return \u003credacted\u003e;\n  }\n  return \u003credacted\u003e;\n}, null);\nreturn \u003credacted\u003e.id;",
+							"valid": true
+						}
+					],
+					"semantic_input_bytes": 1153,
+					"semantic_output_bytes": 2125,
+					"context_tool_results": 0,
+					"answer_shape": "empty"
+				}
+			],
+			"sandbox_billed_micro_usd": null,
+			"sandbox_events": [
+				{
+					"at_utc": "2026-12-10T05:43:43.0915422Z",
+					"stage": "create",
+					"duration_ms": 293
+				},
+				{
+					"at_utc": "2026-12-10T05:43:43.666875Z",
+					"stage": "nested_call",
+					"duration_ms": 0,
+					"nested_calls": [
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 11,
+							"argument_sha256": "ba8596acbbd6b974bc40d7a864bc0c7eb845ededca24d52446aa785849f3e973",
+							"shape": "object_seed",
+							"seed": 13,
+							"valid": true
+						}
+					]
+				},
+				{
+					"at_utc": "2026-12-10T05:43:43.666875Z",
+					"stage": "guest_frame",
+					"duration_ms": 0,
+					"operation": "invoke",
+					"frame_bytes": 139
+				},
+				{
+					"at_utc": "2026-12-10T05:43:43.8087098Z",
+					"stage": "guest_frame",
+					"duration_ms": 0,
+					"operation": "error",
+					"frame_bytes": 105
+				},
+				{
+					"at_utc": "2026-12-10T05:43:43.8122753Z",
+					"stage": "bridge",
+					"error_class": "internal",
+					"duration_ms": 0
+				},
+				{
+					"at_utc": "2026-12-10T05:43:44.0851345Z",
+					"stage": "exec",
+					"error_class": "transport",
+					"duration_ms": 991
+				},
+				{
+					"at_utc": "2026-12-10T05:43:44.295653Z",
+					"stage": "destroy",
+					"duration_ms": 117
+				}
+			]
+		},
+		{
+			"task": "fanout-14",
+			"arm": "code",
+			"run_id": "1cc2917a-ca6f-447e-8039-7882c2563d24",
+			"prompt_sha256": "ce39a979f59bb5a9e443398ca1b8d6f5e150382c186364a29ed3eb818bee22ac",
+			"request_sha256": [
+				"884ef8f2ed2e03edff44f0433ccb6ee755ee851a1f0f1507c6ddb05b4a12865a"
+			],
+			"success": false,
+			"status": "failed",
+			"invocation_attempts": 1,
+			"input_tokens_observed": 190,
+			"output_tokens_observed": 262,
+			"usage_final": true,
+			"estimated_micro_usd": 186,
+			"latency_ms": 5066,
+			"answer_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+			"failure": "failed",
+			"failure_reason": "tool_admission_budget",
+			"trace": [
+				{
+					"invocation_id": "42e6c781-03ed-4c12-8207-ac658a025cbe",
+					"attempt_id": "13b45ba1-ab4f-4602-9255-3bf8d9a5badf",
+					"stop": "tool_calls",
+					"calls": [
+						{
+							"tool": "codemode",
+							"argument_bytes": 314,
+							"argument_sha256": "8a45aa22a942de2064f0bc2ba1b002e80718717ff9c19c833580f03738a53b52",
+							"shape": "object_code",
+							"code_structure": "const \u003credacted\u003e = await tools.invoke(\u003credacted\u003e,{seed:\u003credacted\u003e}); const \u003credacted\u003e = \u003credacted\u003e.records.filter(\u003credacted\u003e =\u003e \u003credacted\u003e.group === \u003credacted\u003e).reduce((\u003credacted\u003e, \u003credacted\u003e) =\u003e (\u003credacted\u003e.score \u003e \u003credacted\u003e.score || (\u003credacted\u003e.score === \u003credacted\u003e.score \u0026\u0026 \u003credacted\u003e.id \u003c \u003credacted\u003e.id)) ? \u003credacted\u003e : \u003credacted\u003e); \u003credacted\u003e.id;",
+							"valid": true
+						},
+						{
+							"tool": "codemode",
+							"argument_bytes": 314,
+							"argument_sha256": "973c93ac97cbe5756f2b5ea93a00088b5ac376a9aae222cd8bebac5c53c8c6c5",
+							"shape": "object_code",
+							"code_structure": "const \u003credacted\u003e = await tools.invoke(\u003credacted\u003e,{seed:\u003credacted\u003e}); const \u003credacted\u003e = \u003credacted\u003e.records.filter(\u003credacted\u003e =\u003e \u003credacted\u003e.group === \u003credacted\u003e).reduce((\u003credacted\u003e, \u003credacted\u003e) =\u003e (\u003credacted\u003e.score \u003e \u003credacted\u003e.score || (\u003credacted\u003e.score === \u003credacted\u003e.score \u0026\u0026 \u003credacted\u003e.id \u003c \u003credacted\u003e.id)) ? \u003credacted\u003e : \u003credacted\u003e); \u003credacted\u003e.id;",
+							"valid": true
+						},
+						{
+							"tool": "codemode",
+							"argument_bytes": 314,
+							"argument_sha256": "9eacb8c043f8c113ae6f75131bd53bed602f0190397152b945660fc37a445eab",
+							"shape": "object_code",
+							"code_structure": "const \u003credacted\u003e = await tools.invoke(\u003credacted\u003e,{seed:\u003credacted\u003e}); const \u003credacted\u003e = \u003credacted\u003e.records.filter(\u003credacted\u003e =\u003e \u003credacted\u003e.group === \u003credacted\u003e).reduce((\u003credacted\u003e, \u003credacted\u003e) =\u003e (\u003credacted\u003e.score \u003e \u003credacted\u003e.score || (\u003credacted\u003e.score === \u003credacted\u003e.score \u0026\u0026 \u003credacted\u003e.id \u003c \u003credacted\u003e.id)) ? \u003credacted\u003e : \u003credacted\u003e); \u003credacted\u003e.id;",
+							"valid": true
+						}
+					],
+					"semantic_input_bytes": 1153,
+					"semantic_output_bytes": 2047,
+					"context_tool_results": 0,
+					"answer_shape": "empty"
+				}
+			],
+			"sandbox_billed_micro_usd": null,
+			"sandbox_events": [
+				{
+					"at_utc": "2026-12-10T05:43:47.8852711Z",
+					"stage": "create",
+					"duration_ms": 429
+				},
+				{
+					"at_utc": "2026-12-10T05:43:48.9455748Z",
+					"stage": "nested_call",
+					"duration_ms": 0,
+					"nested_calls": [
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 11,
+							"argument_sha256": "6c3717eb693ec1736bf2672494b31fba877d5892116e55db5d6a13dabf03d7c9",
+							"shape": "object_seed",
+							"seed": 14,
+							"valid": true
+						}
+					]
+				},
+				{
+					"at_utc": "2026-12-10T05:43:48.9455748Z",
+					"stage": "guest_frame",
+					"duration_ms": 0,
+					"operation": "invoke",
+					"frame_bytes": 139
+				},
+				{
+					"at_utc": "2026-12-10T05:43:49.2791206Z",
+					"stage": "guest_frame",
+					"duration_ms": 0,
+					"operation": "return",
+					"frame_bytes": 100
+				},
+				{
+					"at_utc": "2026-12-10T05:43:49.3369252Z",
+					"stage": "exec",
+					"duration_ms": 1449,
+					"outcome": "completed"
+				},
+				{
+					"at_utc": "2026-12-10T05:43:49.4574489Z",
+					"stage": "destroy",
+					"duration_ms": 119
+				}
+			]
+		},
+		{
+			"task": "fanout-14",
+			"arm": "direct",
+			"run_id": "37e392c4-aa60-4743-ba11-b426fa6b339a",
+			"prompt_sha256": "294e46168b030049d0d063d24e8a7e473b87eb04fb348e9965b99915da1caaba",
+			"request_sha256": [
+				"adef3a4fde6eb913aab82bcfe2d87b106761ba2664f27c754f6d9fab5336d1fa",
+				"451cfeeb313f167c7b712fa75275dc4b20c75a747e0349e4396c08674137416f"
+			],
+			"success": false,
+			"status": "succeeded",
+			"invocation_attempts": 2,
+			"input_tokens_observed": 9998,
+			"output_tokens_observed": 123,
+			"usage_final": true,
+			"estimated_micro_usd": 1575,
+			"latency_ms": 2537,
+			"answer_sha256": "719b6b5f64a74b8e8192fb34f3455f0123d9675c653012b3e8113b5345afb916",
+			"failure": "wrong_answer",
+			"trace": [
+				{
+					"invocation_id": "a4ecb84b-f598-4de5-80d7-1614324fbebb",
+					"attempt_id": "7ca84a89-6ec5-4da3-8fa3-262c5ab35508",
+					"stop": "tool_calls",
+					"calls": [
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 12,
+							"argument_sha256": "68cbe1a7bd1b6d5485a4ddaf4a8da610f046ae2fd667ca991fb6883c3dd93196",
+							"shape": "object_seed",
+							"seed": 14,
+							"valid": true
+						},
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 12,
+							"argument_sha256": "9c687efea895b3c77ce704e965d7ca9bc3a13aed04dd69e07e228248d4e0eca9",
+							"shape": "object_seed",
+							"seed": 15,
+							"valid": true
+						},
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 12,
+							"argument_sha256": "933a3e1aaf1692414dfcbfcb71df875c35bb1e3d6516282f96896161d90e1052",
+							"shape": "object_seed",
+							"seed": 16,
+							"valid": true
+						}
+					],
+					"semantic_input_bytes": 1077,
+					"semantic_output_bytes": 1081,
+					"context_tool_results": 0,
+					"answer_shape": "empty"
+				},
+				{
+					"invocation_id": "96b3c706-b14c-48e0-b815-a0075634f9bb",
+					"attempt_id": "dff2de51-b4c5-4bd6-b654-72fbfea16f03",
+					"stop": "final",
+					"selected_ids": [
+						"s14-r12",
+						"s15-r36",
+						"s16-r47"
+					],
+					"semantic_input_bytes": 31941,
+					"semantic_output_bytes": 1026,
+					"context_tool_results": 3,
+					"answer_shape": "array"
+				}
+			],
+			"sandbox_billed_micro_usd": 0
+		},
+		{
+			"task": "fanout-15",
+			"arm": "direct",
+			"run_id": "0f57b900-e98b-4ad5-9db4-ef8cbcce4f5d",
+			"prompt_sha256": "b510baf876a9602d68aa56fb3463330c5275c5e24a7b4321e6e1dc55d12f7bff",
+			"request_sha256": [
+				"84de2ff863645d94d286b5d3be97bce68643aa9bf0c55c4f700fb6d993020c4f",
+				"11d2182547a425f6ce9f9527069ededc1d2da2a7d88e5eb5f05a5da29180a935"
+			],
+			"success": false,
+			"status": "succeeded",
+			"invocation_attempts": 2,
+			"input_tokens_observed": 10022,
+			"output_tokens_observed": 123,
+			"usage_final": true,
+			"estimated_micro_usd": 1578,
+			"latency_ms": 2236,
+			"answer_sha256": "3f4ba56e035d41e1c1d3e527a070fd304bc01523f58a717b5e94460c5dca6f9a",
+			"failure": "wrong_answer",
+			"trace": [
+				{
+					"invocation_id": "3c391d60-8b6a-4743-9329-f9fcf6071470",
+					"attempt_id": "6902e538-5449-4e2d-9f12-94612425a97b",
+					"stop": "tool_calls",
+					"calls": [
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 12,
+							"argument_sha256": "9c687efea895b3c77ce704e965d7ca9bc3a13aed04dd69e07e228248d4e0eca9",
+							"shape": "object_seed",
+							"seed": 15,
+							"valid": true
+						},
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 12,
+							"argument_sha256": "933a3e1aaf1692414dfcbfcb71df875c35bb1e3d6516282f96896161d90e1052",
+							"shape": "object_seed",
+							"seed": 16,
+							"valid": true
+						},
+						{
+							"tool": "fixture.v1.records",
+							"argument_bytes": 12,
+							"argument_sha256": "fc73e56abc4c4b2c8aaa9e046bd55054773fe6dad5b68b6f1eace5177041718f",
+							"shape": "object_seed",
+							"seed": 17,
+							"valid": true
+						}
+					],
+					"semantic_input_bytes": 1077,
+					"semantic_output_bytes": 1081,
+					"context_tool_results": 0,
+					"answer_shape": "empty"
+				},
+				{
+					"invocation_id": "12740ecb-3aca-4576-90fd-af64f883206a",
+					"attempt_id": "48718654-6f4f-4777-b0b4-f6cad554fb7d",
+					"stop": "final",
+					"selected_ids": [
+						"s15-r30",
+						"s16-r35",
+						"s17-r40"
+					],
+					"semantic_input_bytes": 31939,
+					"semantic_output_bytes": 1026,
+					"context_tool_results": 3,
+					"answer_shape": "array"
+				}
+			],
+			"sandbox_billed_micro_usd": 0
+		},
+		{
+			"task": "fanout-15",
+			"arm": "code",
+			"run_id": "e66930ef-3b91-43bf-9a35-ab7efeb044e1",
+			"prompt_sha256": "43e5f6d207d46110a6b5bde1d3f6c1f5eece97e4bd1cf7e78978d7c8fbed96fb",
+			"request_sha256": [
+				"cf46bbd91b8dfd457d1b63af50a2f25d6738baf6029cdd1d02485e3c6de0a23f"
+			],
+			"success": false,
+			"status": "failed",
+			"invocation_attempts": 1,
+			"input_tokens_observed": 190,
+			"output_tokens_observed": 535,
+			"usage_final": true,
+			"estimated_micro_usd": 350,
+			"latency_ms": 7471,
+			"answer_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+			"failure": "failed",
+			"failure_reason": "code_runtime_SyntaxError",
+			"trace": [
+				{
+					"invocation_id": "9a83ce91-7370-44e2-9c52-c809ed83b822",
+					"attempt_id": "12854836-146c-46e9-800d-4065adb81d44",
+					"stop": "tool_calls",
+					"calls": [
+						{
+							"tool": "codemode",
+							"argument_bytes": 667,
+							"argument_sha256": "d880c9d2d89501444726aa0836a69d29598e424f95fc837876bc0ae67f0ae2ea",
+							"shape": "object_code",
+							"code_structure": "const \u003credacted\u003e = tools.invoke(\u003credacted\u003e,{seed:\u003credacted\u003e}); const \u003credacted\u003e = tools.invoke(\u003credacted\u003e,{seed:\u003credacted\u003e}); const \u003credacted\u003e = tools.invoke(\u003credacted\u003e,{seed:\u003credacted\u003e}); const \u003credacted\u003e = (\u003credacted\u003e) =\u003e { const \u003credacted\u003e = \u003credacted\u003e.filter(\u003credacted\u003e =\u003e \u003credacted\u003e.group === \u003credacted\u003e); const \u003credacted\u003e = \u003credacted\u003e.reduce((\u003credacted\u003e, \u003credacted\u003e) =\u003e (\u003credacted\u003e.score \u003e \u003credacted\u003e.score || (\u003credacted\u003e.score === \u003credacted\u003e.score \u0026\u0026 \u003credacted\u003e.id \u003c \u003credacted\u003e.id)) ? \u003credacted\u003e : \u003credacted\u003e); return \u003credacted\u003e.id; } const \u003credacted\u003e = [\u003credacted\u003e(\u003credacted\u003e), \u003credacted\u003e(\u003credacted\u003e), \u003credacted\u003e(\u003credacted\u003e)]; \u003credacted\u003e.sort(); return \u003credacted\u003e;",
+							"valid": true
+						},
+						{
+							"tool": "codemode",
+							"argument_bytes": 667,
+							"argument_sha256": "d880c9d2d89501444726aa0836a69d29598e424f95fc837876bc0ae67f0ae2ea",
+							"shape": "object_code",
+							"code_structure": "const \u003credacted\u003e = tools.invoke(\u003credacted\u003e,{seed:\u003credacted\u003e}); const \u003credacted\u003e = tools.invoke(\u003credacted\u003e,{seed:\u003credacted\u003e}); const \u003credacted\u003e = tools.invoke(\u003credacted\u003e,{seed:\u003credacted\u003e}); const \u003credacted\u003e = (\u003credacted\u003e) =\u003e { const \u003credacted\u003e = \u003credacted\u003e.filter(\u003credacted\u003e =\u003e \u003credacted\u003e.group === \u003credacted\u003e); const \u003credacted\u003e = \u003credacted\u003e.reduce((\u003credacted\u003e, \u003credacted\u003e) =\u003e (\u003credacted\u003e.score \u003e \u003credacted\u003e.score || (\u003credacted\u003e.score === \u003credacted\u003e.score \u0026\u0026 \u003credacted\u003e.id \u003c \u003credacted\u003e.id)) ? \u003credacted\u003e : \u003credacted\u003e); return \u003credacted\u003e.id; } const \u003credacted\u003e = [\u003credacted\u003e(\u003credacted\u003e), \u003credacted\u003e(\u003credacted\u003e), \u003credacted\u003e(\u003credacted\u003e)]; \u003credacted\u003e.sort(); return \u003credacted\u003e;",
+							"valid": true
+						},
+						{
+							"tool": "codemode",
+							"argument_bytes": 667,
+							"argument_sha256": "d880c9d2d89501444726aa0836a69d29598e424f95fc837876bc0ae67f0ae2ea",
+							"shape": "object_code",
+							"code_structure": "const \u003credacted\u003e = tools.invoke(\u003credacted\u003e,{seed:\u003credacted\u003e}); const \u003credacted\u003e = tools.invoke(\u003credacted\u003e,{seed:\u003credacted\u003e}); const \u003credacted\u003e = tools.invoke(\u003credacted\u003e,{seed:\u003credacted\u003e}); const \u003credacted\u003e = (\u003credacted\u003e) =\u003e { const \u003credacted\u003e = \u003credacted\u003e.filter(\u003credacted\u003e =\u003e \u003credacted\u003e.group === \u003credacted\u003e); const \u003credacted\u003e = \u003credacted\u003e.reduce((\u003credacted\u003e, \u003credacted\u003e) =\u003e (\u003credacted\u003e.score \u003e \u003credacted\u003e.score || (\u003credacted\u003e.score === \u003credacted\u003e.score \u0026\u0026 \u003credacted\u003e.id \u003c \u003credacted\u003e.id)) ? \u003credacted\u003e : \u003credacted\u003e); return \u003credacted\u003e.id; } const \u003credacted\u003e = [\u003credacted\u003e(\u003credacted\u003e), \u003credacted\u003e(\u003credacted\u003e), \u003credacted\u003e(\u003credacted\u003e)]; \u003credacted\u003e.sort(); return \u003credacted\u003e;",
+							"valid": true
+						}
+					],
+					"semantic_input_bytes": 1153,
+					"semantic_output_bytes": 3121,
+					"context_tool_results": 0,
+					"answer_shape": "empty"
+				}
+			],
+			"sandbox_billed_micro_usd": null,
+			"sandbox_events": [
+				{
+					"at_utc": "2026-12-10T05:44:01.2449724Z",
+					"stage": "create",
+					"duration_ms": 378
+				},
+				{
+					"at_utc": "2026-12-10T05:44:01.8203549Z",
+					"stage": "guest_frame",
+					"duration_ms": 0,
+					"operation": "error",
+					"frame_bytes": 107
+				},
+				{
+					"at_utc": "2026-12-10T05:44:01.8240926Z",
+					"stage": "bridge",
+					"error_class": "internal",
+					"duration_ms": 0
+				},
+				{
+					"at_utc": "2026-12-10T05:44:01.9118842Z",
+					"stage": "exec",
+					"error_class": "transport",
+					"duration_ms": 665
+				},
+				{
+					"at_utc": "2026-12-10T05:44:02.1218199Z",
+					"stage": "destroy",
+					"duration_ms": 113
+				}
+			]
+		}
+	]
+}

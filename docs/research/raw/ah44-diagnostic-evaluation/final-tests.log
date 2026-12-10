@@ -1,0 +1,8 @@
+ok  	github.com/Glioh/lambda/apps/api/internal/agent	37.194s
+ok  	github.com/Glioh/lambda/apps/api/internal/sandbox	5.817s
+ok  	github.com/Glioh/lambda/apps/api/internal/sandbox/e2b	0.227s
+?   	github.com/Glioh/lambda/apps/api/internal/sandbox/e2b/internal/envd/process	[no test files]
+?   	github.com/Glioh/lambda/apps/api/internal/sandbox/e2b/internal/envd/process/processconnect	[no test files]
+?   	github.com/Glioh/lambda/apps/api/internal/sandbox/internal/sandboxdb	[no test files]
+?   	github.com/Glioh/lambda/apps/api/internal/sandbox/sandboxtest	[no test files]
+ok  	github.com/Glioh/lambda/apps/api/internal/ai/openai	0.037s

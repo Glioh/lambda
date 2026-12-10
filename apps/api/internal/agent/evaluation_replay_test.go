@@ -20,6 +20,9 @@ import (
 //go:embed testdata/evaluation-ground-truth-v1.json
 var evaluationGroundTruth []byte
 
+//go:embed testdata/ah44-diagnostic-replay-v1.json
+var diagnosticReplayData []byte
+
 func TestEvaluationCorpusGroundTruth(t *testing.T) {
 	// Frozen using an independent sort-based Python oracle, not bestFixture or the grader.
 	var truth []struct {

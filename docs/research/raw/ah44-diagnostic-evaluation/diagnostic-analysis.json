@@ -1,0 +1,730 @@
+{
+  "candidate": "3f51729a474ce865278338b06b006a027448cb3d",
+  "report": "20261210T054402Z-fd788ba7-f9c1-4f4b-a898-5fafe9b5adfa.json",
+  "report_sha256": "006bea888ad073348e0dae8424b6cda33799021a22cc1a407eade0c6b3e0390f",
+  "private_capture_count": 57,
+  "provider_calls": 57,
+  "model_estimated_micro_usd": 25984,
+  "reserved_model_micro_usd": 1155732,
+  "e2b_create_attempts": 15,
+  "e2b_destroy_attempts": 15,
+  "e2b_max_vm_seconds": 450,
+  "e2b_reserved_list_price_upper_usd": 0.0136125,
+  "e2b_actual_billing": null,
+  "private_capture_sha256": {
+    "11cf1490-389f-4e02-bd58-bed60a9a8fd2.json": "46a198e7d01d2b430236d5138c4042e02325f8deac0f0e2a12413a9f5e348bfe",
+    "11ea5bc5-e86a-4a15-aa02-9f39accaa7cf.json": "5de791b732515a8cfffc91fe4f23ebb8802622467285bde82f3d74a375b37eec",
+    "12740ecb-3aca-4576-90fd-af64f883206a.json": "f0c8179add350459cb7d7645be2c28c23df7a4374072b85bfc82b9c8b6a42c3e",
+    "14a32701-b186-4ed6-84e5-3e19b0ae4287.json": "8f9bddfe317d49c7be2d226432238ae4bb683a9d586cc120f153ea78f661287d",
+    "193a73b6-eb96-42e9-b6e9-497e75680328.json": "ac08c70c573078aa8e6f6c3068715dfae9d4d957a2f6817dac311d49146ac09f",
+    "1ab0f3c9-0cf9-4ded-a060-e3ff83d559d3.json": "1fe1ebc6ba57b8c1800157e3ebb1f47a4c90ec4c7a022bc6c4e445f3a5cabf7b",
+    "1b75c895-56e0-4f59-965a-47bf491fefd5.json": "d3a1cadea3ce1777c508fe5728fde0ee9fff1f26c08a6dbe235ab46d56aa5523",
+    "1d0a9b5c-8bb8-4c75-8a0c-5311bb66d90d.json": "e8bed9b200ea19a22b58f84314c6ce039d1ea7442b6d77c648253518232072d2",
+    "21d04915-96f1-4fa3-ae3b-00bbfb88e2d6.json": "9c7587601ba2ba25e8a33ec315244625c2fafd287c9987899e58e8099e65db86",
+    "2ede59cb-c209-457b-aad4-3305f29b4b86.json": "0b19335369f42d2edd2094c82f707fabf58c10e5a7818672ce5423bd95378d42",
+    "3264249d-d9c3-437e-89bf-70be3a183937.json": "05c467945924d698910e84127b6285930da76ff6450d0f1cb6655a9198eca43c",
+    "35197e67-ad8e-4f0e-8197-a745bc12611a.json": "3725508e8b7c75a533ceec12f1a9e0d32c5f13461b16c486efe545ad4c701650",
+    "36002c01-a13c-4c3d-bb3b-1e6d840de3e1.json": "bf4e8968cd9be3fbe3f83b00698791d3ae0f6d1bd2899a8ab5aad0e933d134bb",
+    "3b9b57d0-83c8-44df-a7a9-02e987c7f77e.json": "f06ffbf85ad4d1d95403719ff2a5686a2b251a7f00325380f20bdb57fa1a22a5",
+    "3c391d60-8b6a-4743-9329-f9fcf6071470.json": "886a0c01cf8b7170c44cfa626e58c97f1d5c7eb9c6d331a7513f28cb7c9de865",
+    "3d8c509f-3a7a-4448-8de4-55db3aba3973.json": "508620157e3794a9bb33337b3d966326cfdd1fb977c8d70fbbd2a8553a27971b",
+    "4121584d-7abc-44d3-9643-cd6a23ba8ac9.json": "5fe65eaa062e988be512b2f1da711aa28eb84be228e2406e1b152d466b3f408a",
+    "41aed1fc-8e0f-4e30-842b-bc100aab527a.json": "e2263f69030b82a779d73cfa629f841198ac64bcfbb221fa7d861e313d47ca64",
+    "42dd8807-c0b1-496a-82d9-d02e527fcae4.json": "5c233d2e0003098e05b06b167b84db27ef060735f082fc6d614bd72b869dfe7e",
+    "42e6c781-03ed-4c12-8207-ac658a025cbe.json": "87445f29102032bd89935b4a8dd0c9f4c9abb991fc55f81af33790259c6c9227",
+    "4414447f-cf1c-4b19-8d82-e177b56af53b.json": "81a9b3b9ebe4d87b427053392f993e2b5ab312f7cbe168b13dd1abe8decd8493",
+    "4ac19d91-4ccf-4bc4-8a27-7782a8164c2d.json": "ea5cda5d8fb7fcab25978c71e4fd3ddce3effd69363c9c523c6a868080a65c12",
+    "4c6ac996-8a66-49fa-a102-bfbb9d98489f.json": "70637f7220796fc2a6e312bd7aa7cce2f38cf4cafdd7850bc748c06f98fd6333",
+    "51845274-8cba-4d7b-a2e9-87b0fd1b4d21.json": "448f19435088233a73912d66212641846fd2cc5fdd90416f509e5325ca20114a",
+    "753803de-b0ef-4b53-b464-67fd77990de0.json": "e62790d8aebc90a3dc2fc390f30e0c4a85abe286c6d587944c728fa8bfdbe16c",
+    "7b76ab4e-7435-45ca-af29-35e79e4081c2.json": "4fe843170c0c7549778248480b087cff532a06789bda06176d6e49164aaebd56",
+    "8893b71b-845e-486d-abd8-69dc3c9a6caf.json": "ae556d5ca5936f584fcd212c8a2d624620b0227ea8f8aa7647e09d666b298fb3",
+    "93ace0a8-5661-4ba5-8085-c55c0e95b890.json": "cb6feb9f9cf3fc134a0fc91e9132f411f1c08355f1f714baeee2ac447b0d1836",
+    "93fde63b-02f7-4811-9d38-e8e1ac0b9e76.json": "09d93b0b1f06a4fc40485895cfd44aea78398eeadbad13e46e75dec88db9f433",
+    "9427938b-95de-42f7-b514-f13312fd5ac9.json": "2c0161513b41dcb0089e61e00d7a9be26db3f085ba41d211729039f91f4429da",
+    "9688dee6-0ac5-4cee-979b-6a035e27e027.json": "34a315a9827cb0d741e028828bbe5919d711ba2f7c4ec38f07f41d0cfc8921ce",
+    "96b3c706-b14c-48e0-b815-a0075634f9bb.json": "75915c2b75f738dc4273dc721095c0057124d3b357966e95087d5bae30b59d20",
+    "9a83ce91-7370-44e2-9c52-c809ed83b822.json": "39a94c9aa5c702ecda02d2e0f957e6003494f2a7640f1a8f25e764009ad6dff2",
+    "9bfecab5-cc66-4abc-afb6-a9fc4b821ebd.json": "92a15fd7659974d02a8d942c9b123465fc39a552b11556f45f7bd986c74a2d5b",
+    "9f43007c-21e6-49d9-8fb8-6ee3f8e0a5df.json": "ba5e56db3772040bdf376592cb1296035904895e278308e1cd376d2f8de5b07f",
+    "a4ecb84b-f598-4de5-80d7-1614324fbebb.json": "75b8e8172cef515212a126232a78df8e754505ad406bf3e5eb84aad622e3e02f",
+    "a63e97df-4496-4edc-92c1-a0aab7924a9c.json": "ac4dbfb09e10e0c59dcf2a98570e6fd25cc3399a47d791ecae90d2de577d252d",
+    "a999745c-1b3d-4ab6-8c6f-c9baca7a48b8.json": "7bcbf6419613ef8b0eb1976def1a874f2672089773d8fd2190ebc4507bec49e8",
+    "b2e75153-a7ab-43df-955b-1aebe0c35a80.json": "5a1998349b44903c6143af09df892475dec7005d82f5bdab5ada9877d213b24a",
+    "b7a34a23-342e-4c2f-b25a-f853ad0cca56.json": "162de026252cad59c1417f2aca98c7e5501e00dfe04d5eb690e6c4f8653fb08e",
+    "ba36c16f-b23b-40a0-bced-a568a6d52ab1.json": "e392453861babae52dfa12d459a48017bfa71a9be66c343339576361e8e5036d",
+    "c21a698d-e5cc-4e68-be75-5ab695214b3d.json": "e7ffb5325f1c1c225b8ad68666345cf34a57459f5069e10db2e1fc6d925338b6",
+    "c8aa611d-8030-492f-b1e9-a7db6872483e.json": "b1fdaf99a661275ee6a49851be887c124489bf9898e1f6d54c09597831633845",
+    "cd0ec91a-448f-4575-a32e-2d24ebbdd1de.json": "0daa220bb57b21617f022053d83c21304d70564363b7d058d79b94a26a6bb536",
+    "cd22647e-2451-46b5-8e5a-60dbea94960d.json": "a4f125a6a5fe907d017bc6ec13d3269f341f1efbbb7ff437cf6380338ebfcce0",
+    "d2388dcc-21ec-48ee-bc7a-7a483dad8004.json": "543984a019bd8eeb49b87454612863604db6e9a1efcd2d0b7050cbeb5f6c3cc5",
+    "d2790891-ceae-4f94-a7ae-52d789bc7cbb.json": "c475c0ff50a0b3db9dcf3021b7154be27af9e0c45b68a7d858f54133f16fadba",
+    "dbb44658-e74b-4ca5-9094-7099bbbcfd6d.json": "600e7b8ea903b70945d3a139b6e8ac21f414aafe23b0ac2fccc90a96d8eb2b48",
+    "df3b290b-3e7f-4cf9-a322-95109f750b00.json": "678bf72a90e6a7c7db21b328385e6faf60e2bac3529f7ef776e06d48e11fef70",
+    "e8feddbf-ad09-406d-85ed-b0d9579abe37.json": "b3d06f38fc9efb7cf92cb9211d01f9d95af56f6a96496881a3dd64406ddc7665",
+    "ec7a16c9-7592-4efc-9a74-f3897a9f22ce.json": "c422127540790ce6502d38a9563dc3c62bb73b599085e61aa0f70c77ff22f117",
+    "ef77f5b4-5b92-4e71-9d90-2395e6bf1be1.json": "6a709303a6f0556705beefa42e71d1b20cc3b1a26bc55eb02d6937b30fe47700",
+    "f043ba77-d8b2-482c-a108-99f85be60c7b.json": "80ba1db6319eb24effc178dcabd5a70ba036b39402bdfa74e2d8191f0a38dbb1",
+    "f6809c0a-3ae3-4382-ad3d-385c3a6790ce.json": "ad638eb6365c49b5b75c15a310f471bf4d6e6af7aea42bbcd82a7583e17ffe72",
+    "f6ed94d4-aa06-4921-8018-f02dd1c7aa10.json": "1ee34f5b671d0dfbcf1f11ad1156e1decda5da21532cfb85ce216c017c595f98",
+    "fcbead44-7ba2-4f20-b425-b23b96a8efb6.json": "4ae52f4fd7d98b41aef8f1fdbeca357b83bd00b98bcc6e2c06348bd388646f1c",
+    "fde90f9f-cc7c-452d-990f-b4b742dfc03b.json": "976e638e0cf33150f929b54aaa157995052e9abaf1870372f9dbd8384fdfe9e9"
+  },
+  "per_task_classification": [
+    {
+      "task": "filter-01",
+      "arm": "direct",
+      "success": true,
+      "classification": "success",
+      "terminal_status": "succeeded",
+      "terminal_reason": null,
+      "invocations": [
+        "8893b71b-845e-486d-abd8-69dc3c9a6caf",
+        "35197e67-ad8e-4f0e-8197-a745bc12611a"
+      ],
+      "argument_shapes": [
+        "object_seed"
+      ],
+      "captured_outer_tool_calls": [
+        1,
+        0
+      ],
+      "direct_context_datasets": 1,
+      "reconstructed_stderr": false
+    },
+    {
+      "task": "filter-01",
+      "arm": "code",
+      "success": true,
+      "classification": "success",
+      "terminal_status": "succeeded",
+      "terminal_reason": null,
+      "invocations": [
+        "21d04915-96f1-4fa3-ae3b-00bbfb88e2d6",
+        "ba36c16f-b23b-40a0-bced-a568a6d52ab1"
+      ],
+      "argument_shapes": [
+        "object_code"
+      ],
+      "captured_outer_tool_calls": [
+        1,
+        0
+      ],
+      "direct_context_datasets": 0,
+      "reconstructed_stderr": false
+    },
+    {
+      "task": "filter-02",
+      "arm": "code",
+      "success": true,
+      "classification": "success",
+      "terminal_status": "succeeded",
+      "terminal_reason": null,
+      "invocations": [
+        "3d8c509f-3a7a-4448-8de4-55db3aba3973",
+        "11ea5bc5-e86a-4a15-aa02-9f39accaa7cf"
+      ],
+      "argument_shapes": [
+        "object_code"
+      ],
+      "captured_outer_tool_calls": [
+        1,
+        0
+      ],
+      "direct_context_datasets": 0,
+      "reconstructed_stderr": false
+    },
+    {
+      "task": "filter-02",
+      "arm": "direct",
+      "success": true,
+      "classification": "success",
+      "terminal_status": "succeeded",
+      "terminal_reason": null,
+      "invocations": [
+        "df3b290b-3e7f-4cf9-a322-95109f750b00",
+        "9427938b-95de-42f7-b514-f13312fd5ac9"
+      ],
+      "argument_shapes": [
+        "object_seed"
+      ],
+      "captured_outer_tool_calls": [
+        1,
+        0
+      ],
+      "direct_context_datasets": 1,
+      "reconstructed_stderr": false
+    },
+    {
+      "task": "filter-03",
+      "arm": "direct",
+      "success": false,
+      "classification": "incorrect_threshold_selection",
+      "terminal_status": "succeeded",
+      "terminal_reason": null,
+      "invocations": [
+        "3264249d-d9c3-437e-89bf-70be3a183937",
+        "a63e97df-4496-4edc-92c1-a0aab7924a9c"
+      ],
+      "argument_shapes": [
+        "object_seed"
+      ],
+      "captured_outer_tool_calls": [
+        1,
+        0
+      ],
+      "direct_context_datasets": 1,
+      "reconstructed_stderr": false
+    },
+    {
+      "task": "filter-03",
+      "arm": "code",
+      "success": false,
+      "classification": "unparenthesized_async_arrow",
+      "terminal_status": "failed",
+      "terminal_reason": "code_runtime_SyntaxError",
+      "invocations": [
+        "9688dee6-0ac5-4cee-979b-6a035e27e027"
+      ],
+      "argument_shapes": [
+        "object_code"
+      ],
+      "captured_outer_tool_calls": [
+        1
+      ],
+      "direct_context_datasets": 0,
+      "reconstructed_stderr": false
+    },
+    {
+      "task": "filter-04",
+      "arm": "code",
+      "success": false,
+      "classification": "dataset_object_used_as_array",
+      "terminal_status": "failed",
+      "terminal_reason": "code_runtime_TypeError",
+      "invocations": [
+        "4ac19d91-4ccf-4bc4-8a27-7782a8164c2d"
+      ],
+      "argument_shapes": [
+        "object_code"
+      ],
+      "captured_outer_tool_calls": [
+        1
+      ],
+      "direct_context_datasets": 0,
+      "reconstructed_stderr": false
+    },
+    {
+      "task": "filter-04",
+      "arm": "direct",
+      "success": true,
+      "classification": "success",
+      "terminal_status": "succeeded",
+      "terminal_reason": null,
+      "invocations": [
+        "9f43007c-21e6-49d9-8fb8-6ee3f8e0a5df",
+        "ec7a16c9-7592-4efc-9a74-f3897a9f22ce"
+      ],
+      "argument_shapes": [
+        "object_seed"
+      ],
+      "captured_outer_tool_calls": [
+        1,
+        0
+      ],
+      "direct_context_datasets": 1,
+      "reconstructed_stderr": false
+    },
+    {
+      "task": "filter-05",
+      "arm": "direct",
+      "success": true,
+      "classification": "success",
+      "terminal_status": "succeeded",
+      "terminal_reason": null,
+      "invocations": [
+        "cd0ec91a-448f-4575-a32e-2d24ebbdd1de",
+        "c8aa611d-8030-492f-b1e9-a7db6872483e"
+      ],
+      "argument_shapes": [
+        "object_seed"
+      ],
+      "captured_outer_tool_calls": [
+        1,
+        0
+      ],
+      "direct_context_datasets": 1,
+      "reconstructed_stderr": false
+    },
+    {
+      "task": "filter-05",
+      "arm": "code",
+      "success": false,
+      "classification": "missing_outer_return_and_dataset_object_used_as_array",
+      "terminal_status": "failed",
+      "terminal_reason": "code_bridge_internal",
+      "invocations": [
+        "9bfecab5-cc66-4abc-afb6-a9fc4b821ebd"
+      ],
+      "argument_shapes": [
+        "object_code"
+      ],
+      "captured_outer_tool_calls": [
+        1
+      ],
+      "direct_context_datasets": 0,
+      "reconstructed_stderr": true
+    },
+    {
+      "task": "chain-06",
+      "arm": "code",
+      "success": true,
+      "classification": "success",
+      "terminal_status": "succeeded",
+      "terminal_reason": null,
+      "invocations": [
+        "fcbead44-7ba2-4f20-b425-b23b96a8efb6",
+        "d2388dcc-21ec-48ee-bc7a-7a483dad8004"
+      ],
+      "argument_shapes": [
+        "object_code"
+      ],
+      "captured_outer_tool_calls": [
+        1,
+        0
+      ],
+      "direct_context_datasets": 0,
+      "reconstructed_stderr": false
+    },
+    {
+      "task": "chain-06",
+      "arm": "direct",
+      "success": false,
+      "classification": "incorrect_next_seed_then_out_of_schema_seed_27",
+      "terminal_status": "failed",
+      "terminal_reason": "tool_error",
+      "invocations": [
+        "d2790891-ceae-4f94-a7ae-52d789bc7cbb",
+        "a999745c-1b3d-4ab6-8c6f-c9baca7a48b8",
+        "42dd8807-c0b1-496a-82d9-d02e527fcae4"
+      ],
+      "argument_shapes": [
+        "object_seed",
+        "object_seed",
+        "object_seed"
+      ],
+      "captured_outer_tool_calls": [
+        1,
+        1,
+        1
+      ],
+      "direct_context_datasets": 3,
+      "reconstructed_stderr": false
+    },
+    {
+      "task": "chain-07",
+      "arm": "direct",
+      "success": false,
+      "classification": "incorrect_maximum_and_next_seed",
+      "terminal_status": "succeeded",
+      "terminal_reason": null,
+      "invocations": [
+        "93fde63b-02f7-4811-9d38-e8e1ac0b9e76",
+        "cd22647e-2451-46b5-8e5a-60dbea94960d",
+        "3b9b57d0-83c8-44df-a7a9-02e987c7f77e",
+        "11cf1490-389f-4e02-bd58-bed60a9a8fd2"
+      ],
+      "argument_shapes": [
+        "object_seed",
+        "object_seed",
+        "object_seed"
+      ],
+      "captured_outer_tool_calls": [
+        1,
+        1,
+        1,
+        0
+      ],
+      "direct_context_datasets": 6,
+      "reconstructed_stderr": false
+    },
+    {
+      "task": "chain-07",
+      "arm": "code",
+      "success": false,
+      "classification": "missing_outer_return_post_return_invoke",
+      "terminal_status": "failed",
+      "terminal_reason": "code_bridge_internal",
+      "invocations": [
+        "36002c01-a13c-4c3d-bb3b-1e6d840de3e1"
+      ],
+      "argument_shapes": [
+        "object_code"
+      ],
+      "captured_outer_tool_calls": [
+        1
+      ],
+      "direct_context_datasets": 0,
+      "reconstructed_stderr": false
+    },
+    {
+      "task": "chain-08",
+      "arm": "code",
+      "success": false,
+      "classification": "missing_outer_return_post_return_invoke",
+      "terminal_status": "failed",
+      "terminal_reason": "code_bridge_internal",
+      "invocations": [
+        "51845274-8cba-4d7b-a2e9-87b0fd1b4d21"
+      ],
+      "argument_shapes": [
+        "object_code"
+      ],
+      "captured_outer_tool_calls": [
+        1
+      ],
+      "direct_context_datasets": 0,
+      "reconstructed_stderr": false
+    },
+    {
+      "task": "chain-08",
+      "arm": "direct",
+      "success": false,
+      "classification": "incorrect_maximum_and_next_seed",
+      "terminal_status": "succeeded",
+      "terminal_reason": null,
+      "invocations": [
+        "93ace0a8-5661-4ba5-8085-c55c0e95b890",
+        "7b76ab4e-7435-45ca-af29-35e79e4081c2",
+        "4121584d-7abc-44d3-9643-cd6a23ba8ac9",
+        "1d0a9b5c-8bb8-4c75-8a0c-5311bb66d90d"
+      ],
+      "argument_shapes": [
+        "object_seed",
+        "object_seed",
+        "object_seed"
+      ],
+      "captured_outer_tool_calls": [
+        1,
+        1,
+        1,
+        0
+      ],
+      "direct_context_datasets": 6,
+      "reconstructed_stderr": false
+    },
+    {
+      "task": "chain-09",
+      "arm": "direct",
+      "success": false,
+      "classification": "incorrect_dependencies_extra_parallel_read",
+      "terminal_status": "succeeded",
+      "terminal_reason": null,
+      "invocations": [
+        "14a32701-b186-4ed6-84e5-3e19b0ae4287",
+        "f6809c0a-3ae3-4382-ad3d-385c3a6790ce",
+        "41aed1fc-8e0f-4e30-842b-bc100aab527a",
+        "fde90f9f-cc7c-452d-990f-b4b742dfc03b"
+      ],
+      "argument_shapes": [
+        "object_seed",
+        "object_seed",
+        "object_seed",
+        "object_seed"
+      ],
+      "captured_outer_tool_calls": [
+        1,
+        2,
+        1,
+        0
+      ],
+      "direct_context_datasets": 8,
+      "reconstructed_stderr": false
+    },
+    {
+      "task": "chain-09",
+      "arm": "code",
+      "success": false,
+      "classification": "missing_outer_return_post_return_invoke",
+      "terminal_status": "failed",
+      "terminal_reason": "code_bridge_internal",
+      "invocations": [
+        "753803de-b0ef-4b53-b464-67fd77990de0"
+      ],
+      "argument_shapes": [
+        "object_code"
+      ],
+      "captured_outer_tool_calls": [
+        1
+      ],
+      "direct_context_datasets": 0,
+      "reconstructed_stderr": false
+    },
+    {
+      "task": "chain-10",
+      "arm": "code",
+      "success": false,
+      "classification": "unparenthesized_async_arrow",
+      "terminal_status": "failed",
+      "terminal_reason": "code_runtime_SyntaxError",
+      "invocations": [
+        "c21a698d-e5cc-4e68-be75-5ab695214b3d"
+      ],
+      "argument_shapes": [
+        "object_code"
+      ],
+      "captured_outer_tool_calls": [
+        1
+      ],
+      "direct_context_datasets": 0,
+      "reconstructed_stderr": false
+    },
+    {
+      "task": "chain-10",
+      "arm": "direct",
+      "success": false,
+      "classification": "incorrect_maximum_and_next_seed",
+      "terminal_status": "succeeded",
+      "terminal_reason": null,
+      "invocations": [
+        "193a73b6-eb96-42e9-b6e9-497e75680328",
+        "4414447f-cf1c-4b19-8d82-e177b56af53b",
+        "f043ba77-d8b2-482c-a108-99f85be60c7b",
+        "b7a34a23-342e-4c2f-b25a-f853ad0cca56"
+      ],
+      "argument_shapes": [
+        "object_seed",
+        "object_seed",
+        "object_seed"
+      ],
+      "captured_outer_tool_calls": [
+        1,
+        1,
+        1,
+        0
+      ],
+      "direct_context_datasets": 6,
+      "reconstructed_stderr": false
+    },
+    {
+      "task": "fanout-11",
+      "arm": "direct",
+      "success": false,
+      "classification": "incorrect_maximum_and_group",
+      "terminal_status": "succeeded",
+      "terminal_reason": null,
+      "invocations": [
+        "2ede59cb-c209-457b-aad4-3305f29b4b86",
+        "b2e75153-a7ab-43df-955b-1aebe0c35a80"
+      ],
+      "argument_shapes": [
+        "object_seed",
+        "object_seed",
+        "object_seed"
+      ],
+      "captured_outer_tool_calls": [
+        3,
+        0
+      ],
+      "direct_context_datasets": 3,
+      "reconstructed_stderr": false
+    },
+    {
+      "task": "fanout-11",
+      "arm": "code",
+      "success": false,
+      "classification": "multiple_codemode_calls_and_missing_outer_return",
+      "terminal_status": "failed",
+      "terminal_reason": "tool_admission_budget",
+      "invocations": [
+        "1ab0f3c9-0cf9-4ded-a060-e3ff83d559d3"
+      ],
+      "argument_shapes": [
+        "object_code",
+        "object_code",
+        "object_code"
+      ],
+      "captured_outer_tool_calls": [
+        3
+      ],
+      "direct_context_datasets": 0,
+      "reconstructed_stderr": false
+    },
+    {
+      "task": "fanout-12",
+      "arm": "code",
+      "success": false,
+      "classification": "multiple_codemode_calls_and_missing_outer_return",
+      "terminal_status": "failed",
+      "terminal_reason": "tool_admission_budget",
+      "invocations": [
+        "1b75c895-56e0-4f59-965a-47bf491fefd5"
+      ],
+      "argument_shapes": [
+        "object_code",
+        "object_code",
+        "object_code"
+      ],
+      "captured_outer_tool_calls": [
+        3
+      ],
+      "direct_context_datasets": 0,
+      "reconstructed_stderr": false
+    },
+    {
+      "task": "fanout-12",
+      "arm": "direct",
+      "success": false,
+      "classification": "incorrect_maximum",
+      "terminal_status": "succeeded",
+      "terminal_reason": null,
+      "invocations": [
+        "ef77f5b4-5b92-4e71-9d90-2395e6bf1be1",
+        "4c6ac996-8a66-49fa-a102-bfbb9d98489f"
+      ],
+      "argument_shapes": [
+        "object_seed",
+        "object_seed",
+        "object_seed"
+      ],
+      "captured_outer_tool_calls": [
+        3,
+        0
+      ],
+      "direct_context_datasets": 3,
+      "reconstructed_stderr": false
+    },
+    {
+      "task": "fanout-13",
+      "arm": "direct",
+      "success": true,
+      "classification": "success",
+      "terminal_status": "succeeded",
+      "terminal_reason": null,
+      "invocations": [
+        "f6ed94d4-aa06-4921-8018-f02dd1c7aa10",
+        "dbb44658-e74b-4ca5-9094-7099bbbcfd6d"
+      ],
+      "argument_shapes": [
+        "object_seed",
+        "object_seed",
+        "object_seed"
+      ],
+      "captured_outer_tool_calls": [
+        3,
+        0
+      ],
+      "direct_context_datasets": 3,
+      "reconstructed_stderr": false
+    },
+    {
+      "task": "fanout-13",
+      "arm": "code",
+      "success": false,
+      "classification": "dataset_object_used_as_array",
+      "terminal_status": "failed",
+      "terminal_reason": "code_runtime_TypeError",
+      "invocations": [
+        "e8feddbf-ad09-406d-85ed-b0d9579abe37"
+      ],
+      "argument_shapes": [
+        "object_code",
+        "object_code",
+        "object_code"
+      ],
+      "captured_outer_tool_calls": [
+        3
+      ],
+      "direct_context_datasets": 0,
+      "reconstructed_stderr": false
+    },
+    {
+      "task": "fanout-14",
+      "arm": "code",
+      "success": false,
+      "classification": "multiple_codemode_calls_and_missing_outer_return",
+      "terminal_status": "failed",
+      "terminal_reason": "tool_admission_budget",
+      "invocations": [
+        "42e6c781-03ed-4c12-8207-ac658a025cbe"
+      ],
+      "argument_shapes": [
+        "object_code",
+        "object_code",
+        "object_code"
+      ],
+      "captured_outer_tool_calls": [
+        3
+      ],
+      "direct_context_datasets": 0,
+      "reconstructed_stderr": false
+    },
+    {
+      "task": "fanout-14",
+      "arm": "direct",
+      "success": false,
+      "classification": "incorrect_maximum_and_group",
+      "terminal_status": "succeeded",
+      "terminal_reason": null,
+      "invocations": [
+        "a4ecb84b-f598-4de5-80d7-1614324fbebb",
+        "96b3c706-b14c-48e0-b815-a0075634f9bb"
+      ],
+      "argument_shapes": [
+        "object_seed",
+        "object_seed",
+        "object_seed"
+      ],
+      "captured_outer_tool_calls": [
+        3,
+        0
+      ],
+      "direct_context_datasets": 3,
+      "reconstructed_stderr": false
+    },
+    {
+      "task": "fanout-15",
+      "arm": "direct",
+      "success": false,
+      "classification": "incorrect_maximum_and_group",
+      "terminal_status": "succeeded",
+      "terminal_reason": null,
+      "invocations": [
+        "3c391d60-8b6a-4743-9329-f9fcf6071470",
+        "12740ecb-3aca-4576-90fd-af64f883206a"
+      ],
+      "argument_shapes": [
+        "object_seed",
+        "object_seed",
+        "object_seed"
+      ],
+      "captured_outer_tool_calls": [
+        3,
+        0
+      ],
+      "direct_context_datasets": 3,
+      "reconstructed_stderr": false
+    },
+    {
+      "task": "fanout-15",
+      "arm": "code",
+      "success": false,
+      "classification": "missing_statement_separator",
+      "terminal_status": "failed",
+      "terminal_reason": "code_runtime_SyntaxError",
+      "invocations": [
+        "9a83ce91-7370-44e2-9c52-c809ed83b822"
+      ],
+      "argument_shapes": [
+        "object_code",
+        "object_code",
+        "object_code"
+      ],
+      "captured_outer_tool_calls": [
+        3
+      ],
+      "direct_context_datasets": 0,
+      "reconstructed_stderr": false
+    }
+  ]
+}

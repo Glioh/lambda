@@ -1,0 +1,1723 @@
+{
+	"candidate": "3f51729a474ce865278338b06b006a027448cb3d",
+	"report": "20261210T054402Z-fd788ba7-f9c1-4f4b-a898-5fafe9b5adfa.json",
+	"report_sha256": "006bea888ad073348e0dae8424b6cda33799021a22cc1a407eade0c6b3e0390f",
+	"scope": "Reviewed synthetic model output and protocol stimuli; no host execution of generated source. Whitespace in JSON arguments is normalized. filter-05 stderr is a reconstructed hypothesis.",
+	"observations": [
+		{
+			"task": "filter-01",
+			"arm": "direct",
+			"success": true,
+			"status": "succeeded",
+			"failure": "",
+			"reason": "",
+			"invocations": [
+				{
+					"stop": "tool_calls",
+					"content": "",
+					"calls": [
+						{
+							"name": "fixture.v1.records",
+							"arguments": {
+								"seed": 1
+							}
+						}
+					],
+					"input": 218,
+					"output": 30,
+					"invocation_id": "8893b71b-845e-486d-abd8-69dc3c9a6caf",
+					"context_datasets": []
+				},
+				{
+					"stop": "final",
+					"content": "[\"s01-r04\",\"s01-r10\",\"s01-r16\",\"s01-r22\",\"s01-r28\",\"s01-r34\",\"s01-r40\",\"s01-r46\"]",
+					"calls": [],
+					"input": 2927,
+					"output": 42,
+					"invocation_id": "35197e67-ad8e-4f0e-8197-a745bc12611a",
+					"context_datasets": [
+						{
+							"seed": 1,
+							"records": 48,
+							"sha256": "79816cfff1d5ad3f3ac49a5cc0ec3a50070f9bdaf8ec67a33cc183682dde1aa1"
+						}
+					]
+				}
+			],
+			"frames": [],
+			"reconstructed_stderr": false
+		},
+		{
+			"task": "filter-01",
+			"arm": "code",
+			"success": true,
+			"status": "succeeded",
+			"failure": "",
+			"reason": "",
+			"invocations": [
+				{
+					"stop": "tool_calls",
+					"content": "",
+					"calls": [
+						{
+							"name": "codemode",
+							"arguments": {
+								"code": "const data = tools.invoke('fixture.v1.records',{seed:1});\nconst filteredIDs = data.records\n    .filter(record => record.group === 'beta' && record.score >= 70)\n    .map(record => record.id)\n    .sort();\nreturn filteredIDs;"
+							}
+						}
+					],
+					"input": 170,
+					"output": 75,
+					"invocation_id": "21d04915-96f1-4fa3-ae3b-00bbfb88e2d6",
+					"context_datasets": []
+				},
+				{
+					"stop": "final",
+					"content": "[\"s01-r04\",\"s01-r10\",\"s01-r16\",\"s01-r22\",\"s01-r28\",\"s01-r34\",\"s01-r40\",\"s01-r46\"]",
+					"calls": [],
+					"input": 297,
+					"output": 42,
+					"invocation_id": "ba36c16f-b23b-40a0-bced-a568a6d52ab1",
+					"context_datasets": []
+				}
+			],
+			"frames": [
+				{
+					"operation": "invoke",
+					"seed": 1
+				},
+				{
+					"operation": "return",
+					"value": [
+						"s01-r04",
+						"s01-r10",
+						"s01-r16",
+						"s01-r22",
+						"s01-r28",
+						"s01-r34",
+						"s01-r40",
+						"s01-r46"
+					]
+				}
+			],
+			"reconstructed_stderr": false
+		},
+		{
+			"task": "filter-02",
+			"arm": "code",
+			"success": true,
+			"status": "succeeded",
+			"failure": "",
+			"reason": "",
+			"invocations": [
+				{
+					"stop": "tool_calls",
+					"content": "",
+					"calls": [
+						{
+							"name": "codemode",
+							"arguments": {
+								"code": "const dataset = tools.invoke('fixture.v1.records',{seed:2});\nconst records = dataset.records;\nconst result = records\n    .filter(record => record.group === 'beta' && record.score >= 70)\n    .map(record => record.id)\n    .sort();\nreturn result;"
+							}
+						}
+					],
+					"input": 170,
+					"output": 79,
+					"invocation_id": "3d8c509f-3a7a-4448-8de4-55db3aba3973",
+					"context_datasets": []
+				},
+				{
+					"stop": "final",
+					"content": "[\"s02-r04\",\"s02-r10\",\"s02-r16\",\"s02-r22\",\"s02-r28\",\"s02-r34\",\"s02-r40\"]",
+					"calls": [],
+					"input": 296,
+					"output": 37,
+					"invocation_id": "11ea5bc5-e86a-4a15-aa02-9f39accaa7cf",
+					"context_datasets": []
+				}
+			],
+			"frames": [
+				{
+					"operation": "invoke",
+					"seed": 2
+				},
+				{
+					"operation": "return",
+					"value": ["s02-r04", "s02-r10", "s02-r16", "s02-r22", "s02-r28", "s02-r34", "s02-r40"]
+				}
+			],
+			"reconstructed_stderr": false
+		},
+		{
+			"task": "filter-02",
+			"arm": "direct",
+			"success": true,
+			"status": "succeeded",
+			"failure": "",
+			"reason": "",
+			"invocations": [
+				{
+					"stop": "tool_calls",
+					"content": "",
+					"calls": [
+						{
+							"name": "fixture.v1.records",
+							"arguments": {
+								"seed": 2
+							}
+						}
+					],
+					"input": 218,
+					"output": 30,
+					"invocation_id": "df3b290b-3e7f-4cf9-a322-95109f750b00",
+					"context_datasets": []
+				},
+				{
+					"stop": "final",
+					"content": "[\"s02-r04\",\"s02-r10\",\"s02-r16\",\"s02-r22\",\"s02-r28\",\"s02-r34\",\"s02-r40\"]",
+					"calls": [],
+					"input": 2923,
+					"output": 37,
+					"invocation_id": "9427938b-95de-42f7-b514-f13312fd5ac9",
+					"context_datasets": [
+						{
+							"seed": 2,
+							"records": 48,
+							"sha256": "d01c4981bae3c7ccf0caa2071b00dd3032d5935535223d5b309e54630d5804a7"
+						}
+					]
+				}
+			],
+			"frames": [],
+			"reconstructed_stderr": false
+		},
+		{
+			"task": "filter-03",
+			"arm": "direct",
+			"success": false,
+			"status": "succeeded",
+			"failure": "wrong_answer",
+			"reason": "",
+			"invocations": [
+				{
+					"stop": "tool_calls",
+					"content": "",
+					"calls": [
+						{
+							"name": "fixture.v1.records",
+							"arguments": {
+								"seed": 3
+							}
+						}
+					],
+					"input": 218,
+					"output": 30,
+					"invocation_id": "3264249d-d9c3-437e-89bf-70be3a183937",
+					"context_datasets": []
+				},
+				{
+					"stop": "final",
+					"content": "[\"s03-r19\",\"s03-r25\",\"s03-r31\",\"s03-r37\",\"s03-r43\"]",
+					"calls": [],
+					"input": 2928,
+					"output": 27,
+					"invocation_id": "a63e97df-4496-4edc-92c1-a0aab7924a9c",
+					"context_datasets": [
+						{
+							"seed": 3,
+							"records": 48,
+							"sha256": "4af5de4cb3c58fa4eb08515e7f12137cf4b99fa49a0af7b4851d618e92a608a6"
+						}
+					]
+				}
+			],
+			"frames": [],
+			"reconstructed_stderr": false
+		},
+		{
+			"task": "filter-03",
+			"arm": "code",
+			"success": false,
+			"status": "failed",
+			"failure": "failed",
+			"reason": "code_runtime_SyntaxError",
+			"invocations": [
+				{
+					"stop": "tool_calls",
+					"content": "",
+					"calls": [
+						{
+							"name": "codemode",
+							"arguments": {
+								"code": "async () => {\n  const dataset = await tools.invoke('fixture.v1.records', { seed: 3 });\n  const ids = dataset.records\n    .filter(record => record.group === 'beta' && record.score >= 70)\n    .map(record => record.id)\n    .sort();\n  return ids;\n}()"
+							}
+						}
+					],
+					"input": 170,
+					"output": 87,
+					"invocation_id": "9688dee6-0ac5-4cee-979b-6a035e27e027",
+					"context_datasets": []
+				}
+			],
+			"frames": [
+				{
+					"operation": "error",
+					"name": "SyntaxError"
+				}
+			],
+			"reconstructed_stderr": false
+		},
+		{
+			"task": "filter-04",
+			"arm": "code",
+			"success": false,
+			"status": "failed",
+			"failure": "failed",
+			"reason": "code_runtime_TypeError",
+			"invocations": [
+				{
+					"stop": "tool_calls",
+					"content": "",
+					"calls": [
+						{
+							"name": "codemode",
+							"arguments": {
+								"code": "const records = tools.invoke('fixture.v1.records',{seed:4});\nconst filteredIDs = records.filter(record => record.group === 'beta' && record.score >= 70).map(record => record.id);\nconst sortedIDs = filteredIDs.sort();\nreturn sortedIDs;"
+							}
+						}
+					],
+					"input": 170,
+					"output": 72,
+					"invocation_id": "4ac19d91-4ccf-4bc4-8a27-7782a8164c2d",
+					"context_datasets": []
+				}
+			],
+			"frames": [
+				{
+					"operation": "invoke",
+					"seed": 4
+				},
+				{
+					"operation": "error",
+					"name": "TypeError"
+				}
+			],
+			"reconstructed_stderr": false
+		},
+		{
+			"task": "filter-04",
+			"arm": "direct",
+			"success": true,
+			"status": "succeeded",
+			"failure": "",
+			"reason": "",
+			"invocations": [
+				{
+					"stop": "tool_calls",
+					"content": "",
+					"calls": [
+						{
+							"name": "fixture.v1.records",
+							"arguments": {
+								"seed": 4
+							}
+						}
+					],
+					"input": 218,
+					"output": 30,
+					"invocation_id": "9f43007c-21e6-49d9-8fb8-6ee3f8e0a5df",
+					"context_datasets": []
+				},
+				{
+					"stop": "final",
+					"content": "[\"s04-r07\",\"s04-r13\",\"s04-r19\",\"s04-r25\",\"s04-r31\",\"s04-r37\",\"s04-r43\"]",
+					"calls": [],
+					"input": 2927,
+					"output": 37,
+					"invocation_id": "ec7a16c9-7592-4efc-9a74-f3897a9f22ce",
+					"context_datasets": [
+						{
+							"seed": 4,
+							"records": 48,
+							"sha256": "c297e8ace77df0d26529f670abde4a3cac2827177ddf1fc9e58a7d4fb014517a"
+						}
+					]
+				}
+			],
+			"frames": [],
+			"reconstructed_stderr": false
+		},
+		{
+			"task": "filter-05",
+			"arm": "direct",
+			"success": true,
+			"status": "succeeded",
+			"failure": "",
+			"reason": "",
+			"invocations": [
+				{
+					"stop": "tool_calls",
+					"content": "",
+					"calls": [
+						{
+							"name": "fixture.v1.records",
+							"arguments": {
+								"seed": 5
+							}
+						}
+					],
+					"input": 218,
+					"output": 30,
+					"invocation_id": "cd0ec91a-448f-4575-a32e-2d24ebbdd1de",
+					"context_datasets": []
+				},
+				{
+					"stop": "final",
+					"content": "[\"s05-r01\",\"s05-r07\",\"s05-r13\",\"s05-r19\",\"s05-r25\",\"s05-r31\",\"s05-r37\",\"s05-r43\"]",
+					"calls": [],
+					"input": 2921,
+					"output": 42,
+					"invocation_id": "c8aa611d-8030-492f-b1e9-a7db6872483e",
+					"context_datasets": [
+						{
+							"seed": 5,
+							"records": 48,
+							"sha256": "37331a65ccef6c6e21e7a72e9cefc0b566597be5bc21a349790fe6c4c8feca6a"
+						}
+					]
+				}
+			],
+			"frames": [],
+			"reconstructed_stderr": false
+		},
+		{
+			"task": "filter-05",
+			"arm": "code",
+			"success": false,
+			"status": "failed",
+			"failure": "failed",
+			"reason": "code_bridge_internal",
+			"invocations": [
+				{
+					"stop": "tool_calls",
+					"content": "",
+					"calls": [
+						{
+							"name": "codemode",
+							"arguments": {
+								"code": "async function getBetaGroupIDs() {\n    // Fetch the dataset using the provided seed\n    const dataset = await tools.invoke('fixture.v1.records', {seed: 5});\n    // Filter the records for beta group with score >= 70\n    const betaGroupIDs = dataset.filter(record => record.group === 'beta' && record.score >= 70)\n                               .map(record => record.id)\n                               .sort();\n    return betaGroupIDs;\n}\n\ngetBetaGroupIDs();"
+							}
+						}
+					],
+					"input": 170,
+					"output": 121,
+					"invocation_id": "9bfecab5-cc66-4abc-afb6-a9fc4b821ebd",
+					"context_datasets": []
+				}
+			],
+			"frames": [
+				{
+					"operation": "invoke",
+					"seed": 5
+				},
+				{
+					"operation": "return",
+					"value": null
+				},
+				{
+					"operation": "stderr"
+				}
+			],
+			"reconstructed_stderr": true
+		},
+		{
+			"task": "chain-06",
+			"arm": "code",
+			"success": true,
+			"status": "succeeded",
+			"failure": "",
+			"reason": "",
+			"invocations": [
+				{
+					"stop": "tool_calls",
+					"content": "",
+					"calls": [
+						{
+							"name": "codemode",
+							"arguments": {
+								"code": "let seed = 6;\nlet recordIds = [];\nfor (let i = 0; i < 3; i++) {\n    const dataset = await tools.invoke('fixture.v1.records', { seed });\n    const highestScoreRecord = dataset.records.reduce((best, current) => {\n        if (best.score < current.score || (best.score === current.score && best.id > current.id)) {\n            return current;\n        }\n        return best;\n    });\n    recordIds.push(highestScoreRecord.id);\n    seed = highestScoreRecord.next_seed;\n}\nreturn recordIds;"
+							}
+						}
+					],
+					"input": 203,
+					"output": 147,
+					"invocation_id": "fcbead44-7ba2-4f20-b425-b23b96a8efb6",
+					"context_datasets": []
+				},
+				{
+					"stop": "final",
+					"content": "[\"s06-r31\",\"s04-r44\",\"s13-r43\"]",
+					"calls": [],
+					"input": 377,
+					"output": 17,
+					"invocation_id": "d2388dcc-21ec-48ee-bc7a-7a483dad8004",
+					"context_datasets": []
+				}
+			],
+			"frames": [
+				{
+					"operation": "invoke",
+					"seed": 6
+				},
+				{
+					"operation": "invoke",
+					"seed": 4
+				},
+				{
+					"operation": "invoke",
+					"seed": 13
+				},
+				{
+					"operation": "return",
+					"value": ["s06-r31", "s04-r44", "s13-r43"]
+				}
+			],
+			"reconstructed_stderr": false
+		},
+		{
+			"task": "chain-06",
+			"arm": "direct",
+			"success": false,
+			"status": "failed",
+			"failure": "failed",
+			"reason": "tool_error",
+			"invocations": [
+				{
+					"stop": "tool_calls",
+					"content": "",
+					"calls": [
+						{
+							"name": "fixture.v1.records",
+							"arguments": {
+								"seed": 6
+							}
+						}
+					],
+					"input": 251,
+					"output": 30,
+					"invocation_id": "d2790891-ceae-4f94-a7ae-52d789bc7cbb",
+					"context_datasets": []
+				},
+				{
+					"stop": "tool_calls",
+					"content": "",
+					"calls": [
+						{
+							"name": "fixture.v1.records",
+							"arguments": {
+								"seed": 19
+							}
+						}
+					],
+					"input": 2963,
+					"output": 30,
+					"invocation_id": "a999745c-1b3d-4ab6-8c6f-c9baca7a48b8",
+					"context_datasets": [
+						{
+							"seed": 6,
+							"records": 48,
+							"sha256": "c35d5a0614e6bf3c298d248ea964f4c16d19b2c5bf3f771adebf0ac9317e11f3"
+						}
+					]
+				},
+				{
+					"stop": "tool_calls",
+					"content": "",
+					"calls": [
+						{
+							"name": "fixture.v1.records",
+							"arguments": {
+								"seed": 27
+							}
+						}
+					],
+					"input": 5675,
+					"output": 30,
+					"invocation_id": "42dd8807-c0b1-496a-82d9-d02e527fcae4",
+					"context_datasets": [
+						{
+							"seed": 6,
+							"records": 48,
+							"sha256": "c35d5a0614e6bf3c298d248ea964f4c16d19b2c5bf3f771adebf0ac9317e11f3"
+						},
+						{
+							"seed": 19,
+							"records": 48,
+							"sha256": "4d9464ce44915ef02e12f6382b49b8a7482ca7042114e930d0869b8dfc077c91"
+						}
+					]
+				}
+			],
+			"frames": [],
+			"reconstructed_stderr": false
+		},
+		{
+			"task": "chain-07",
+			"arm": "direct",
+			"success": false,
+			"status": "succeeded",
+			"failure": "wrong_answer",
+			"reason": "",
+			"invocations": [
+				{
+					"stop": "tool_calls",
+					"content": "",
+					"calls": [
+						{
+							"name": "fixture.v1.records",
+							"arguments": {
+								"seed": 7
+							}
+						}
+					],
+					"input": 251,
+					"output": 30,
+					"invocation_id": "93fde63b-02f7-4811-9d38-e8e1ac0b9e76",
+					"context_datasets": []
+				},
+				{
+					"stop": "tool_calls",
+					"content": "",
+					"calls": [
+						{
+							"name": "fixture.v1.records",
+							"arguments": {
+								"seed": 18
+							}
+						}
+					],
+					"input": 2956,
+					"output": 30,
+					"invocation_id": "cd22647e-2451-46b5-8e5a-60dbea94960d",
+					"context_datasets": [
+						{
+							"seed": 7,
+							"records": 48,
+							"sha256": "ef3b19099c71c7c5228b25277f5c142f107687f07a4964f2c54a028e0c2a3b1f"
+						}
+					]
+				},
+				{
+					"stop": "tool_calls",
+					"content": "",
+					"calls": [
+						{
+							"name": "fixture.v1.records",
+							"arguments": {
+								"seed": 4
+							}
+						}
+					],
+					"input": 5661,
+					"output": 30,
+					"invocation_id": "3b9b57d0-83c8-44df-a7a9-02e987c7f77e",
+					"context_datasets": [
+						{
+							"seed": 7,
+							"records": 48,
+							"sha256": "ef3b19099c71c7c5228b25277f5c142f107687f07a4964f2c54a028e0c2a3b1f"
+						},
+						{
+							"seed": 18,
+							"records": 48,
+							"sha256": "6dc2184aa4b5844d592eb560b1f8901d2877ad993a9929c8b10ff3373d67b71e"
+						}
+					]
+				},
+				{
+					"stop": "final",
+					"content": "[\"s07-r18\",\"s18-r04\",\"s04-r02\"]",
+					"calls": [],
+					"input": 8366,
+					"output": 17,
+					"invocation_id": "11cf1490-389f-4e02-bd58-bed60a9a8fd2",
+					"context_datasets": [
+						{
+							"seed": 7,
+							"records": 48,
+							"sha256": "ef3b19099c71c7c5228b25277f5c142f107687f07a4964f2c54a028e0c2a3b1f"
+						},
+						{
+							"seed": 18,
+							"records": 48,
+							"sha256": "6dc2184aa4b5844d592eb560b1f8901d2877ad993a9929c8b10ff3373d67b71e"
+						},
+						{
+							"seed": 4,
+							"records": 48,
+							"sha256": "c297e8ace77df0d26529f670abde4a3cac2827177ddf1fc9e58a7d4fb014517a"
+						}
+					]
+				}
+			],
+			"frames": [],
+			"reconstructed_stderr": false
+		},
+		{
+			"task": "chain-07",
+			"arm": "code",
+			"success": false,
+			"status": "failed",
+			"failure": "failed",
+			"reason": "code_bridge_internal",
+			"invocations": [
+				{
+					"stop": "tool_calls",
+					"content": "",
+					"calls": [
+						{
+							"name": "codemode",
+							"arguments": {
+								"code": "async function getHighestScoreIds(seed) {\n    let highestScoreIds = [];\n    for (let i = 0; i < 3; i++) {\n        const dataset = await tools.invoke('fixture.v1.records', { seed });\n        const highestRecord = dataset.records\n            .reduce((prev, curr) =>{\n                if (curr.score > prev.score || (curr.score === prev.score && curr.id < prev.id)) {\n                    return curr;\n                }\n                return prev;\n            });\n        highestScoreIds.push(highestRecord.id);\n        seed = highestRecord.next_seed;\n    }\n    return highestScoreIds;\n}\n\ngetHighestScoreIds(7);"
+							}
+						}
+					],
+					"input": 203,
+					"output": 168,
+					"invocation_id": "36002c01-a13c-4c3d-bb3b-1e6d840de3e1",
+					"context_datasets": []
+				}
+			],
+			"frames": [
+				{
+					"operation": "invoke",
+					"seed": 7
+				},
+				{
+					"operation": "invoke",
+					"seed": 2
+				},
+				{
+					"operation": "return",
+					"value": null
+				},
+				{
+					"operation": "invoke",
+					"seed": 3
+				}
+			],
+			"reconstructed_stderr": false
+		},
+		{
+			"task": "chain-08",
+			"arm": "code",
+			"success": false,
+			"status": "failed",
+			"failure": "failed",
+			"reason": "code_bridge_internal",
+			"invocations": [
+				{
+					"stop": "tool_calls",
+					"content": "",
+					"calls": [
+						{
+							"name": "codemode",
+							"arguments": {
+								"code": "async function fetchRecordIds(seed) {\n  const ids = [];\n  for (let i = 0; i < 3; i++) {\n    const dataset = await tools.invoke('fixture.v1.records', {seed});\n    const highestScoreRecord = dataset.records.reduce((prev, current) => {\n      if (current.score > prev.score || (current.score === prev.score && current.id < prev.id)) {\n        return current;\n      }\n      return prev;\n    });\n    ids.push(highestScoreRecord.id);\n    seed = highestScoreRecord.next_seed;\n  }\n  return ids;\n}\n\nfetchRecordIds(8);"
+							}
+						}
+					],
+					"input": 203,
+					"output": 160,
+					"invocation_id": "51845274-8cba-4d7b-a2e9-87b0fd1b4d21",
+					"context_datasets": []
+				}
+			],
+			"frames": [
+				{
+					"operation": "invoke",
+					"seed": 8
+				},
+				{
+					"operation": "invoke",
+					"seed": 18
+				},
+				{
+					"operation": "return",
+					"value": null
+				},
+				{
+					"operation": "invoke",
+					"seed": 7
+				}
+			],
+			"reconstructed_stderr": false
+		},
+		{
+			"task": "chain-08",
+			"arm": "direct",
+			"success": false,
+			"status": "succeeded",
+			"failure": "wrong_answer",
+			"reason": "",
+			"invocations": [
+				{
+					"stop": "tool_calls",
+					"content": "",
+					"calls": [
+						{
+							"name": "fixture.v1.records",
+							"arguments": {
+								"seed": 8
+							}
+						}
+					],
+					"input": 251,
+					"output": 30,
+					"invocation_id": "93ace0a8-5661-4ba5-8085-c55c0e95b890",
+					"context_datasets": []
+				},
+				{
+					"stop": "tool_calls",
+					"content": "",
+					"calls": [
+						{
+							"name": "fixture.v1.records",
+							"arguments": {
+								"seed": 4
+							}
+						}
+					],
+					"input": 2960,
+					"output": 30,
+					"invocation_id": "7b76ab4e-7435-45ca-af29-35e79e4081c2",
+					"context_datasets": [
+						{
+							"seed": 8,
+							"records": 48,
+							"sha256": "0bc184d0678c79ce2269e6c1a2025dc764b1c64ec0e2c5eeb715f61691c431bf"
+						}
+					]
+				},
+				{
+					"stop": "tool_calls",
+					"content": "",
+					"calls": [
+						{
+							"name": "fixture.v1.records",
+							"arguments": {
+								"seed": 20
+							}
+						}
+					],
+					"input": 5669,
+					"output": 30,
+					"invocation_id": "4121584d-7abc-44d3-9643-cd6a23ba8ac9",
+					"context_datasets": [
+						{
+							"seed": 8,
+							"records": 48,
+							"sha256": "0bc184d0678c79ce2269e6c1a2025dc764b1c64ec0e2c5eeb715f61691c431bf"
+						},
+						{
+							"seed": 4,
+							"records": 48,
+							"sha256": "c297e8ace77df0d26529f670abde4a3cac2827177ddf1fc9e58a7d4fb014517a"
+						}
+					]
+				},
+				{
+					"stop": "final",
+					"content": "[\"s08-r05\",\"s04-r14\",\"s20-r44\"]",
+					"calls": [],
+					"input": 8378,
+					"output": 17,
+					"invocation_id": "1d0a9b5c-8bb8-4c75-8a0c-5311bb66d90d",
+					"context_datasets": [
+						{
+							"seed": 8,
+							"records": 48,
+							"sha256": "0bc184d0678c79ce2269e6c1a2025dc764b1c64ec0e2c5eeb715f61691c431bf"
+						},
+						{
+							"seed": 4,
+							"records": 48,
+							"sha256": "c297e8ace77df0d26529f670abde4a3cac2827177ddf1fc9e58a7d4fb014517a"
+						},
+						{
+							"seed": 20,
+							"records": 48,
+							"sha256": "386fb34924e875d7f62970690e9a471fd945e1a857e7730fbd784f642beaaafd"
+						}
+					]
+				}
+			],
+			"frames": [],
+			"reconstructed_stderr": false
+		},
+		{
+			"task": "chain-09",
+			"arm": "direct",
+			"success": false,
+			"status": "succeeded",
+			"failure": "wrong_answer",
+			"reason": "",
+			"invocations": [
+				{
+					"stop": "tool_calls",
+					"content": "",
+					"calls": [
+						{
+							"name": "fixture.v1.records",
+							"arguments": {
+								"seed": 9
+							}
+						}
+					],
+					"input": 251,
+					"output": 30,
+					"invocation_id": "14a32701-b186-4ed6-84e5-3e19b0ae4287",
+					"context_datasets": []
+				},
+				{
+					"stop": "tool_calls",
+					"content": "",
+					"calls": [
+						{
+							"name": "fixture.v1.records",
+							"arguments": {
+								"seed": 17
+							}
+						},
+						{
+							"name": "fixture.v1.records",
+							"arguments": {
+								"seed": 10
+							}
+						}
+					],
+					"input": 2962,
+					"output": 76,
+					"invocation_id": "f6809c0a-3ae3-4382-ad3d-385c3a6790ce",
+					"context_datasets": [
+						{
+							"seed": 9,
+							"records": 48,
+							"sha256": "cf7a03e39504f6a1fac0ccca5c4d9b1ed9f02fea9786ff88c7266e3f630f15dc"
+						}
+					]
+				},
+				{
+					"stop": "tool_calls",
+					"content": "",
+					"calls": [
+						{
+							"name": "fixture.v1.records",
+							"arguments": {
+								"seed": 19
+							}
+						}
+					],
+					"input": 9335,
+					"output": 30,
+					"invocation_id": "41aed1fc-8e0f-4e30-842b-bc100aab527a",
+					"context_datasets": [
+						{
+							"seed": 9,
+							"records": 48,
+							"sha256": "cf7a03e39504f6a1fac0ccca5c4d9b1ed9f02fea9786ff88c7266e3f630f15dc"
+						},
+						{
+							"seed": 17,
+							"records": 48,
+							"sha256": "b8f5965408a224d2fe5adaff5893277d4eb82efef5a51003a370f5e124f16cf5"
+						},
+						{
+							"seed": 10,
+							"records": 48,
+							"sha256": "8530d56839562e563b272c3b077649656974b9be2e8af334296d391d9f799695"
+						}
+					]
+				},
+				{
+					"stop": "final",
+					"content": "[\"s09-r04\",\"s17-r10\",\"s19-r09\"]",
+					"calls": [],
+					"input": 12046,
+					"output": 17,
+					"invocation_id": "fde90f9f-cc7c-452d-990f-b4b742dfc03b",
+					"context_datasets": [
+						{
+							"seed": 9,
+							"records": 48,
+							"sha256": "cf7a03e39504f6a1fac0ccca5c4d9b1ed9f02fea9786ff88c7266e3f630f15dc"
+						},
+						{
+							"seed": 17,
+							"records": 48,
+							"sha256": "b8f5965408a224d2fe5adaff5893277d4eb82efef5a51003a370f5e124f16cf5"
+						},
+						{
+							"seed": 10,
+							"records": 48,
+							"sha256": "8530d56839562e563b272c3b077649656974b9be2e8af334296d391d9f799695"
+						},
+						{
+							"seed": 19,
+							"records": 48,
+							"sha256": "4d9464ce44915ef02e12f6382b49b8a7482ca7042114e930d0869b8dfc077c91"
+						}
+					]
+				}
+			],
+			"frames": [],
+			"reconstructed_stderr": false
+		},
+		{
+			"task": "chain-09",
+			"arm": "code",
+			"success": false,
+			"status": "failed",
+			"failure": "failed",
+			"reason": "code_bridge_internal",
+			"invocations": [
+				{
+					"stop": "tool_calls",
+					"content": "",
+					"calls": [
+						{
+							"name": "codemode",
+							"arguments": {
+								"code": "async function fetchRecordIds(seed) {\n    const ids = [];\n    for (let i = 0; i < 3; i++) {\n        const dataset = await tools.invoke('fixture.v1.records', { seed });\n        const highestScoreRecord = dataset.records.reduce((prev, current) => {\n            if (current.score > prev.score) return current;\n            if (current.score === prev.score) {\n                return current.id < prev.id ? current : prev;\n            }\n            return prev;\n        });\n        ids.push(highestScoreRecord.id);\n        seed = highestScoreRecord.next_seed;\n    }\n    return ids;\n}\nfetchRecordIds(9);"
+							}
+						}
+					],
+					"input": 203,
+					"output": 167,
+					"invocation_id": "753803de-b0ef-4b53-b464-67fd77990de0",
+					"context_datasets": []
+				}
+			],
+			"frames": [
+				{
+					"operation": "invoke",
+					"seed": 9
+				},
+				{
+					"operation": "invoke",
+					"seed": 12
+				},
+				{
+					"operation": "return",
+					"value": null
+				},
+				{
+					"operation": "invoke",
+					"seed": 1
+				}
+			],
+			"reconstructed_stderr": false
+		},
+		{
+			"task": "chain-10",
+			"arm": "code",
+			"success": false,
+			"status": "failed",
+			"failure": "failed",
+			"reason": "code_runtime_SyntaxError",
+			"invocations": [
+				{
+					"stop": "tool_calls",
+					"content": "",
+					"calls": [
+						{
+							"name": "codemode",
+							"arguments": {
+								"code": "async () => {\n    const ids = [];\n    let seed = 10;\n\n    for (let i = 0; i < 3; i++) {\n        const dataset = await tools.invoke('fixture.v1.records', { seed });\n        // Get the record with the highest score, breaking ties by lexicographically smallest id.\n        const highestScoreRecord = dataset.records.reduce((best, record) => {\n            if (!best) return record;\n            if (record.score > best.score || \n                (record.score === best.score && record.id < best.id)) {\n                return record;\n            }\n            return best;\n        }, null);\n\n        ids.push(highestScoreRecord.id);\n        seed = highestScoreRecord.next_seed;\n    }\n\n    return ids;\n}()"
+							}
+						}
+					],
+					"input": 203,
+					"output": 193,
+					"invocation_id": "c21a698d-e5cc-4e68-be75-5ab695214b3d",
+					"context_datasets": []
+				}
+			],
+			"frames": [
+				{
+					"operation": "error",
+					"name": "SyntaxError"
+				}
+			],
+			"reconstructed_stderr": false
+		},
+		{
+			"task": "chain-10",
+			"arm": "direct",
+			"success": false,
+			"status": "succeeded",
+			"failure": "wrong_answer",
+			"reason": "",
+			"invocations": [
+				{
+					"stop": "tool_calls",
+					"content": "",
+					"calls": [
+						{
+							"name": "fixture.v1.records",
+							"arguments": {
+								"seed": 10
+							}
+						}
+					],
+					"input": 251,
+					"output": 30,
+					"invocation_id": "193a73b6-eb96-42e9-b6e9-497e75680328",
+					"context_datasets": []
+				},
+				{
+					"stop": "tool_calls",
+					"content": "",
+					"calls": [
+						{
+							"name": "fixture.v1.records",
+							"arguments": {
+								"seed": 19
+							}
+						}
+					],
+					"input": 2958,
+					"output": 30,
+					"invocation_id": "4414447f-cf1c-4b19-8d82-e177b56af53b",
+					"context_datasets": [
+						{
+							"seed": 10,
+							"records": 48,
+							"sha256": "8530d56839562e563b272c3b077649656974b9be2e8af334296d391d9f799695"
+						}
+					]
+				},
+				{
+					"stop": "tool_calls",
+					"content": "",
+					"calls": [
+						{
+							"name": "fixture.v1.records",
+							"arguments": {
+								"seed": 20
+							}
+						}
+					],
+					"input": 5665,
+					"output": 30,
+					"invocation_id": "f043ba77-d8b2-482c-a108-99f85be60c7b",
+					"context_datasets": [
+						{
+							"seed": 10,
+							"records": 48,
+							"sha256": "8530d56839562e563b272c3b077649656974b9be2e8af334296d391d9f799695"
+						},
+						{
+							"seed": 19,
+							"records": 48,
+							"sha256": "4d9464ce44915ef02e12f6382b49b8a7482ca7042114e930d0869b8dfc077c91"
+						}
+					]
+				},
+				{
+					"stop": "final",
+					"content": "[\"s10-r04\",\"s19-r27\",\"s20-r44\"]",
+					"calls": [],
+					"input": 8372,
+					"output": 17,
+					"invocation_id": "b7a34a23-342e-4c2f-b25a-f853ad0cca56",
+					"context_datasets": [
+						{
+							"seed": 10,
+							"records": 48,
+							"sha256": "8530d56839562e563b272c3b077649656974b9be2e8af334296d391d9f799695"
+						},
+						{
+							"seed": 19,
+							"records": 48,
+							"sha256": "4d9464ce44915ef02e12f6382b49b8a7482ca7042114e930d0869b8dfc077c91"
+						},
+						{
+							"seed": 20,
+							"records": 48,
+							"sha256": "386fb34924e875d7f62970690e9a471fd945e1a857e7730fbd784f642beaaafd"
+						}
+					]
+				}
+			],
+			"frames": [],
+			"reconstructed_stderr": false
+		},
+		{
+			"task": "fanout-11",
+			"arm": "direct",
+			"success": false,
+			"status": "succeeded",
+			"failure": "wrong_answer",
+			"reason": "",
+			"invocations": [
+				{
+					"stop": "tool_calls",
+					"content": "",
+					"calls": [
+						{
+							"name": "fixture.v1.records",
+							"arguments": {
+								"seed": 11
+							}
+						},
+						{
+							"name": "fixture.v1.records",
+							"arguments": {
+								"seed": 12
+							}
+						},
+						{
+							"name": "fixture.v1.records",
+							"arguments": {
+								"seed": 13
+							}
+						}
+					],
+					"input": 238,
+					"output": 106,
+					"invocation_id": "2ede59cb-c209-457b-aad4-3305f29b4b86",
+					"context_datasets": []
+				},
+				{
+					"stop": "final",
+					"content": "[\"s11-r39\",\"s12-r44\",\"s13-r43\"]",
+					"calls": [],
+					"input": 9772,
+					"output": 17,
+					"invocation_id": "b2e75153-a7ab-43df-955b-1aebe0c35a80",
+					"context_datasets": [
+						{
+							"seed": 11,
+							"records": 48,
+							"sha256": "5221da9ff3e49ed0b3f0948ca7675b3fde1983be3a21b2e65651371fe02008e2"
+						},
+						{
+							"seed": 12,
+							"records": 48,
+							"sha256": "964e4689b308635744454cafa3b694e08f3bdc624cb2eeebee212fafc3a92814"
+						},
+						{
+							"seed": 13,
+							"records": 48,
+							"sha256": "7d80e9206accd9353b7b577982e67857d1f151d2fe78e3f56ba77f141677c6c2"
+						}
+					]
+				}
+			],
+			"frames": [],
+			"reconstructed_stderr": false
+		},
+		{
+			"task": "fanout-11",
+			"arm": "code",
+			"success": false,
+			"status": "failed",
+			"failure": "failed",
+			"reason": "tool_admission_budget",
+			"invocations": [
+				{
+					"stop": "tool_calls",
+					"content": "",
+					"calls": [
+						{
+							"name": "codemode",
+							"arguments": {
+								"code": "const dataset = await tools.invoke('fixture.v1.records',{seed:11}); const highestScoreRecord = dataset.records.reduce((acc, record) => { if (record.group === 'alpha' && (acc === null || record.score > acc.score || (record.score === acc.score && record.id < acc.id))) { return record; } return acc; }, null); highestScoreRecord ? highestScoreRecord.id : null;"
+							}
+						},
+						{
+							"name": "codemode",
+							"arguments": {
+								"code": "const dataset = await tools.invoke('fixture.v1.records',{seed:12}); const highestScoreRecord = dataset.records.reduce((acc, record) => { if (record.group === 'alpha' && (acc === null || record.score > acc.score || (record.score === acc.score && record.id < acc.id))) { return record; } return acc; }, null); highestScoreRecord ? highestScoreRecord.id : null;"
+							}
+						},
+						{
+							"name": "codemode",
+							"arguments": {
+								"code": "const dataset = await tools.invoke('fixture.v1.records',{seed:13}); const highestScoreRecord = dataset.records.reduce((acc, record) => { if (record.group === 'alpha' && (acc === null || record.score > acc.score || (record.score === acc.score && record.id < acc.id))) { return record; } return acc; }, null); highestScoreRecord ? highestScoreRecord.id : null;"
+							}
+						}
+					],
+					"input": 190,
+					"output": 313,
+					"invocation_id": "1ab0f3c9-0cf9-4ded-a060-e3ff83d559d3",
+					"context_datasets": []
+				}
+			],
+			"frames": [
+				{
+					"operation": "invoke",
+					"seed": 11
+				},
+				{
+					"operation": "return",
+					"value": null
+				}
+			],
+			"reconstructed_stderr": false
+		},
+		{
+			"task": "fanout-12",
+			"arm": "code",
+			"success": false,
+			"status": "failed",
+			"failure": "failed",
+			"reason": "tool_admission_budget",
+			"invocations": [
+				{
+					"stop": "tool_calls",
+					"content": "",
+					"calls": [
+						{
+							"name": "codemode",
+							"arguments": {
+								"code": "const data = tools.invoke('fixture.v1.records', {seed: 12}); const highestScoreRecord = data.records.reduce((prev, curr) => (curr.group === 'alpha' && (curr.score > prev.score || (curr.score === prev.score && curr.id < prev.id))) ? curr : prev); highestScoreRecord.id;"
+							}
+						},
+						{
+							"name": "codemode",
+							"arguments": {
+								"code": "const data = tools.invoke('fixture.v1.records', {seed: 13}); const highestScoreRecord = data.records.reduce((prev, curr) => (curr.group === 'alpha' && (curr.score > prev.score || (curr.score === prev.score && curr.id < prev.id))) ? curr : prev); highestScoreRecord.id;"
+							}
+						},
+						{
+							"name": "codemode",
+							"arguments": {
+								"code": "const data = tools.invoke('fixture.v1.records', {seed: 14}); const highestScoreRecord = data.records.reduce((prev, curr) => (curr.group === 'alpha' && (curr.score > prev.score || (curr.score === prev.score && curr.id < prev.id))) ? curr : prev); highestScoreRecord.id;"
+							}
+						}
+					],
+					"input": 190,
+					"output": 262,
+					"invocation_id": "1b75c895-56e0-4f59-965a-47bf491fefd5",
+					"context_datasets": []
+				}
+			],
+			"frames": [
+				{
+					"operation": "invoke",
+					"seed": 12
+				},
+				{
+					"operation": "return",
+					"value": null
+				}
+			],
+			"reconstructed_stderr": false
+		},
+		{
+			"task": "fanout-12",
+			"arm": "direct",
+			"success": false,
+			"status": "succeeded",
+			"failure": "wrong_answer",
+			"reason": "",
+			"invocations": [
+				{
+					"stop": "tool_calls",
+					"content": "",
+					"calls": [
+						{
+							"name": "fixture.v1.records",
+							"arguments": {
+								"seed": 12
+							}
+						},
+						{
+							"name": "fixture.v1.records",
+							"arguments": {
+								"seed": 13
+							}
+						},
+						{
+							"name": "fixture.v1.records",
+							"arguments": {
+								"seed": 14
+							}
+						}
+					],
+					"input": 238,
+					"output": 106,
+					"invocation_id": "ef77f5b4-5b92-4e71-9d90-2395e6bf1be1",
+					"context_datasets": []
+				},
+				{
+					"stop": "final",
+					"content": "[\"s12-r24\",\"s13-r30\",\"s14-r42\"]",
+					"calls": [],
+					"input": 9775,
+					"output": 17,
+					"invocation_id": "4c6ac996-8a66-49fa-a102-bfbb9d98489f",
+					"context_datasets": [
+						{
+							"seed": 12,
+							"records": 48,
+							"sha256": "964e4689b308635744454cafa3b694e08f3bdc624cb2eeebee212fafc3a92814"
+						},
+						{
+							"seed": 13,
+							"records": 48,
+							"sha256": "7d80e9206accd9353b7b577982e67857d1f151d2fe78e3f56ba77f141677c6c2"
+						},
+						{
+							"seed": 14,
+							"records": 48,
+							"sha256": "ff9227c4111a7969ae18b6968a8f1b397ec11a4dcbc1256610a2bf1acad954c0"
+						}
+					]
+				}
+			],
+			"frames": [],
+			"reconstructed_stderr": false
+		},
+		{
+			"task": "fanout-13",
+			"arm": "direct",
+			"success": true,
+			"status": "succeeded",
+			"failure": "",
+			"reason": "",
+			"invocations": [
+				{
+					"stop": "tool_calls",
+					"content": "",
+					"calls": [
+						{
+							"name": "fixture.v1.records",
+							"arguments": {
+								"seed": 13
+							}
+						},
+						{
+							"name": "fixture.v1.records",
+							"arguments": {
+								"seed": 14
+							}
+						},
+						{
+							"name": "fixture.v1.records",
+							"arguments": {
+								"seed": 15
+							}
+						}
+					],
+					"input": 238,
+					"output": 106,
+					"invocation_id": "f6ed94d4-aa06-4921-8018-f02dd1c7aa10",
+					"context_datasets": []
+				},
+				{
+					"stop": "final",
+					"content": "[\"s13-r42\",\"s14-r42\",\"s15-r36\"]",
+					"calls": [],
+					"input": 9778,
+					"output": 17,
+					"invocation_id": "dbb44658-e74b-4ca5-9094-7099bbbcfd6d",
+					"context_datasets": [
+						{
+							"seed": 13,
+							"records": 48,
+							"sha256": "7d80e9206accd9353b7b577982e67857d1f151d2fe78e3f56ba77f141677c6c2"
+						},
+						{
+							"seed": 14,
+							"records": 48,
+							"sha256": "ff9227c4111a7969ae18b6968a8f1b397ec11a4dcbc1256610a2bf1acad954c0"
+						},
+						{
+							"seed": 15,
+							"records": 48,
+							"sha256": "e44219dc8520cc65f0b37f41f3dc31f074cb7892f1c11c57a6fd7359072bfdaa"
+						}
+					]
+				}
+			],
+			"frames": [],
+			"reconstructed_stderr": false
+		},
+		{
+			"task": "fanout-13",
+			"arm": "code",
+			"success": false,
+			"status": "failed",
+			"failure": "failed",
+			"reason": "code_runtime_TypeError",
+			"invocations": [
+				{
+					"stop": "tool_calls",
+					"content": "",
+					"calls": [
+						{
+							"name": "codemode",
+							"arguments": {
+								"code": "const records = tools.invoke('fixture.v1.records',{seed:13}); const highestRecord = records.reduce((prev, curr) => {\n  if (curr.group === 'alpha' && (prev === null || curr.score > prev.score || (curr.score === prev.score && curr.id < prev.id))) {\n    return curr;\n  }\n  return prev;\n}, null);\nreturn highestRecord.id;"
+							}
+						},
+						{
+							"name": "codemode",
+							"arguments": {
+								"code": "const records = tools.invoke('fixture.v1.records',{seed:14}); const highestRecord = records.reduce((prev, curr) => {\n  if (curr.group === 'alpha' && (prev === null || curr.score > prev.score || (curr.score === prev.score && curr.id < prev.id))) {\n    return curr;\n  }\n  return prev;\n}, null);\nreturn highestRecord.id;"
+							}
+						},
+						{
+							"name": "codemode",
+							"arguments": {
+								"code": "const records = tools.invoke('fixture.v1.records',{seed:15}); const highestRecord = records.reduce((prev, curr) => {\n  if (curr.group === 'alpha' && (prev === null || curr.score > prev.score || (curr.score === prev.score && curr.id < prev.id))) {\n    return curr;\n  }\n  return prev;\n}, null);\nreturn highestRecord.id;"
+							}
+						}
+					],
+					"input": 190,
+					"output": 316,
+					"invocation_id": "e8feddbf-ad09-406d-85ed-b0d9579abe37",
+					"context_datasets": []
+				}
+			],
+			"frames": [
+				{
+					"operation": "invoke",
+					"seed": 13
+				},
+				{
+					"operation": "error",
+					"name": "TypeError"
+				}
+			],
+			"reconstructed_stderr": false
+		},
+		{
+			"task": "fanout-14",
+			"arm": "code",
+			"success": false,
+			"status": "failed",
+			"failure": "failed",
+			"reason": "tool_admission_budget",
+			"invocations": [
+				{
+					"stop": "tool_calls",
+					"content": "",
+					"calls": [
+						{
+							"name": "codemode",
+							"arguments": {
+								"code": "const data = await tools.invoke('fixture.v1.records',{seed:14}); const highestAlphaRecord = data.records.filter(record => record.group === 'alpha').reduce((prev, current) => (prev.score > current.score || (prev.score === current.score && prev.id < current.id)) ? prev : current); highestAlphaRecord.id;"
+							}
+						},
+						{
+							"name": "codemode",
+							"arguments": {
+								"code": "const data = await tools.invoke('fixture.v1.records',{seed:15}); const highestAlphaRecord = data.records.filter(record => record.group === 'alpha').reduce((prev, current) => (prev.score > current.score || (prev.score === current.score && prev.id < current.id)) ? prev : current); highestAlphaRecord.id;"
+							}
+						},
+						{
+							"name": "codemode",
+							"arguments": {
+								"code": "const data = await tools.invoke('fixture.v1.records',{seed:16}); const highestAlphaRecord = data.records.filter(record => record.group === 'alpha').reduce((prev, current) => (prev.score > current.score || (prev.score === current.score && prev.id < current.id)) ? prev : current); highestAlphaRecord.id;"
+							}
+						}
+					],
+					"input": 190,
+					"output": 262,
+					"invocation_id": "42e6c781-03ed-4c12-8207-ac658a025cbe",
+					"context_datasets": []
+				}
+			],
+			"frames": [
+				{
+					"operation": "invoke",
+					"seed": 14
+				},
+				{
+					"operation": "return",
+					"value": null
+				}
+			],
+			"reconstructed_stderr": false
+		},
+		{
+			"task": "fanout-14",
+			"arm": "direct",
+			"success": false,
+			"status": "succeeded",
+			"failure": "wrong_answer",
+			"reason": "",
+			"invocations": [
+				{
+					"stop": "tool_calls",
+					"content": "",
+					"calls": [
+						{
+							"name": "fixture.v1.records",
+							"arguments": {
+								"seed": 14
+							}
+						},
+						{
+							"name": "fixture.v1.records",
+							"arguments": {
+								"seed": 15
+							}
+						},
+						{
+							"name": "fixture.v1.records",
+							"arguments": {
+								"seed": 16
+							}
+						}
+					],
+					"input": 238,
+					"output": 106,
+					"invocation_id": "a4ecb84b-f598-4de5-80d7-1614324fbebb",
+					"context_datasets": []
+				},
+				{
+					"stop": "final",
+					"content": "[\"s14-r12\",\"s15-r36\",\"s16-r47\"]",
+					"calls": [],
+					"input": 9760,
+					"output": 17,
+					"invocation_id": "96b3c706-b14c-48e0-b815-a0075634f9bb",
+					"context_datasets": [
+						{
+							"seed": 14,
+							"records": 48,
+							"sha256": "ff9227c4111a7969ae18b6968a8f1b397ec11a4dcbc1256610a2bf1acad954c0"
+						},
+						{
+							"seed": 15,
+							"records": 48,
+							"sha256": "e44219dc8520cc65f0b37f41f3dc31f074cb7892f1c11c57a6fd7359072bfdaa"
+						},
+						{
+							"seed": 16,
+							"records": 48,
+							"sha256": "d8963031bc5404048a777d5cafd61af3729d1f0238a1a141e8251873075e33f6"
+						}
+					]
+				}
+			],
+			"frames": [],
+			"reconstructed_stderr": false
+		},
+		{
+			"task": "fanout-15",
+			"arm": "direct",
+			"success": false,
+			"status": "succeeded",
+			"failure": "wrong_answer",
+			"reason": "",
+			"invocations": [
+				{
+					"stop": "tool_calls",
+					"content": "",
+					"calls": [
+						{
+							"name": "fixture.v1.records",
+							"arguments": {
+								"seed": 15
+							}
+						},
+						{
+							"name": "fixture.v1.records",
+							"arguments": {
+								"seed": 16
+							}
+						},
+						{
+							"name": "fixture.v1.records",
+							"arguments": {
+								"seed": 17
+							}
+						}
+					],
+					"input": 238,
+					"output": 106,
+					"invocation_id": "3c391d60-8b6a-4743-9329-f9fcf6071470",
+					"context_datasets": []
+				},
+				{
+					"stop": "final",
+					"content": "[\"s15-r30\",\"s16-r35\",\"s17-r40\"]",
+					"calls": [],
+					"input": 9784,
+					"output": 17,
+					"invocation_id": "12740ecb-3aca-4576-90fd-af64f883206a",
+					"context_datasets": [
+						{
+							"seed": 15,
+							"records": 48,
+							"sha256": "e44219dc8520cc65f0b37f41f3dc31f074cb7892f1c11c57a6fd7359072bfdaa"
+						},
+						{
+							"seed": 16,
+							"records": 48,
+							"sha256": "d8963031bc5404048a777d5cafd61af3729d1f0238a1a141e8251873075e33f6"
+						},
+						{
+							"seed": 17,
+							"records": 48,
+							"sha256": "b8f5965408a224d2fe5adaff5893277d4eb82efef5a51003a370f5e124f16cf5"
+						}
+					]
+				}
+			],
+			"frames": [],
+			"reconstructed_stderr": false
+		},
+		{
+			"task": "fanout-15",
+			"arm": "code",
+			"success": false,
+			"status": "failed",
+			"failure": "failed",
+			"reason": "code_runtime_SyntaxError",
+			"invocations": [
+				{
+					"stop": "tool_calls",
+					"content": "",
+					"calls": [
+						{
+							"name": "codemode",
+							"arguments": {
+								"code": "const seed15 = tools.invoke('fixture.v1.records',{seed:15}); const seed16 = tools.invoke('fixture.v1.records',{seed:16}); const seed17 = tools.invoke('fixture.v1.records',{seed:17}); const getHighestAlphaGroupId = (dataset) => { const alphaGroupRecords = dataset.filter(record => record.group === 'alpha'); const highestScoreRecord = alphaGroupRecords.reduce((prev, curr) => (curr.score > prev.score || (curr.score === prev.score && curr.id < prev.id)) ? curr : prev); return highestScoreRecord.id; } const highestIds = [getHighestAlphaGroupId(seed15), getHighestAlphaGroupId(seed16), getHighestAlphaGroupId(seed17)]; highestIds.sort(); return highestIds;"
+							}
+						},
+						{
+							"name": "codemode",
+							"arguments": {
+								"code": "const seed15 = tools.invoke('fixture.v1.records',{seed:15}); const seed16 = tools.invoke('fixture.v1.records',{seed:16}); const seed17 = tools.invoke('fixture.v1.records',{seed:17}); const getHighestAlphaGroupId = (dataset) => { const alphaGroupRecords = dataset.filter(record => record.group === 'alpha'); const highestScoreRecord = alphaGroupRecords.reduce((prev, curr) => (curr.score > prev.score || (curr.score === prev.score && curr.id < prev.id)) ? curr : prev); return highestScoreRecord.id; } const highestIds = [getHighestAlphaGroupId(seed15), getHighestAlphaGroupId(seed16), getHighestAlphaGroupId(seed17)]; highestIds.sort(); return highestIds;"
+							}
+						},
+						{
+							"name": "codemode",
+							"arguments": {
+								"code": "const seed15 = tools.invoke('fixture.v1.records',{seed:15}); const seed16 = tools.invoke('fixture.v1.records',{seed:16}); const seed17 = tools.invoke('fixture.v1.records',{seed:17}); const getHighestAlphaGroupId = (dataset) => { const alphaGroupRecords = dataset.filter(record => record.group === 'alpha'); const highestScoreRecord = alphaGroupRecords.reduce((prev, curr) => (curr.score > prev.score || (curr.score === prev.score && curr.id < prev.id)) ? curr : prev); return highestScoreRecord.id; } const highestIds = [getHighestAlphaGroupId(seed15), getHighestAlphaGroupId(seed16), getHighestAlphaGroupId(seed17)]; highestIds.sort(); return highestIds;"
+							}
+						}
+					],
+					"input": 190,
+					"output": 535,
+					"invocation_id": "9a83ce91-7370-44e2-9c52-c809ed83b822",
+					"context_datasets": []
+				}
+			],
+			"frames": [
+				{
+					"operation": "error",
+					"name": "SyntaxError"
+				}
+			],
+			"reconstructed_stderr": false
+		}
+	]
+}

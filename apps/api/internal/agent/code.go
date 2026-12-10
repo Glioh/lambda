@@ -294,6 +294,10 @@ func (c *codeSession) exchange(ctx context.Context, kind sandbox.OutputStream, c
 	}
 
 	if kind != sandbox.Stdout {
+		if c.result != nil {
+			return nil, &codeFailure{Stage: "bridge", Class: "stderr_after_return", Err: ErrInvalidRequest}
+		}
+
 		return nil, ErrInvalidRequest
 	}
 
@@ -336,7 +340,12 @@ func (c *codeSession) exchange(ctx context.Context, kind sandbox.OutputStream, c
 
 func (c *codeSession) handle(ctx context.Context, raw []byte) ([]byte, error) {
 	var frame codeFrame
-	if c.closed || c.result != nil || strictCodeJSON(raw, &frame) != nil ||
+
+	if c.result != nil {
+		return nil, &codeFailure{Stage: "bridge", Class: "post_return_activity", Err: ErrInvalidRequest}
+	}
+
+	if c.closed || strictCodeJSON(raw, &frame) != nil ||
 		subtle.ConstantTimeCompare([]byte(frame.Capability), []byte(c.capability)) != 1 ||
 		frame.Sequence != c.sequence+1 ||
 		frame.Sequence > 12 {
