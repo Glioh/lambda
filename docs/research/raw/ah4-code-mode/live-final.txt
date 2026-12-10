@@ -1,0 +1,179 @@
+=== RUN   TestCodePairedLive
+=== RUN   TestCodePairedLive/chain-v1-1
+2026/12/09 20:04:17 INFO agent tool dispatch execution_id=18896839-d48b-7467-ca41-7aca8e09230d argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/09 20:04:17 INFO agent tool dispatch execution_id=8a0a81bf-b760-0a6d-e928-6996526db4b4 argument_digest=3bceeffa22a1472b5491f2220ebd8637eb71411c8351dba7621e65e3a692ed78 tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/09 20:04:18 INFO agent tool dispatch execution_id=1a8ecf9d-c0ec-59a7-5a8d-857945151f4c argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/09 20:04:19 INFO agent tool dispatch execution_id=338d2181-e0c7-5f7f-9db2-08553aaddb58 argument_digest=3bceeffa22a1472b5491f2220ebd8637eb71411c8351dba7621e65e3a692ed78 tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/09 20:04:19 INFO agent tool dispatch execution_id=66704f3d-c487-7e1c-59d7-5ffb9425d480 argument_digest=561ec108f0a4739f831aebb71edf07121bb172ff3a2a14a1f89ca425cbdda7e1 tool=codemode tool_version=1 outcome=allowed
+    code_comparison_test.go:158: paired: {"task":"chain-v1","repeat":1,"fixture_sha256":"ec4a93295a8a54b5d46ac1e50bff1880f10a6eaadb565711ad31db30e4d63e9b","direct_us":85738,"code_us":1489944,"direct_success":true,"code_success":true,"direct_tool_calls":2,"nested_tool_calls":2,"model_calls":null,"model_tokens":null,"billed_cost":null}
+=== RUN   TestCodePairedLive/fanout-v1-1
+2026/12/09 20:04:22 INFO agent tool dispatch execution_id=80eda8c4-fab4-66a2-ba9a-2e00f1d3fae5 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/09 20:04:22 INFO agent tool dispatch execution_id=478da25e-2d26-13e2-48a7-7ec11576f373 argument_digest=3bceeffa22a1472b5491f2220ebd8637eb71411c8351dba7621e65e3a692ed78 tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/09 20:04:22 INFO agent tool dispatch execution_id=ff93a9c1-b2a9-f727-db90-e1125eb9cdc6 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/09 20:04:23 INFO agent tool dispatch execution_id=6c77eac5-cb1a-fa4a-12a3-eb16835341cf argument_digest=5789291bbdf5f82b0349ef2209a23872b62567c9e1361a8a702a442974e7195f tool=codemode tool_version=1 outcome=allowed
+2026/12/09 20:04:23 INFO agent tool dispatch execution_id=65cb4c8a-7932-d4a1-db3e-71bff01720c9 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/09 20:04:23 INFO agent tool dispatch execution_id=782fc291-9d83-3f07-7369-82abe1439d35 argument_digest=3bceeffa22a1472b5491f2220ebd8637eb71411c8351dba7621e65e3a692ed78 tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/09 20:04:23 INFO agent tool dispatch execution_id=72f1c909-c0d8-deae-619f-f013c503cc17 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+    code_comparison_test.go:158: paired: {"task":"fanout-v1","repeat":1,"fixture_sha256":"ec4a93295a8a54b5d46ac1e50bff1880f10a6eaadb565711ad31db30e4d63e9b","direct_us":63268,"code_us":3568217,"direct_success":true,"code_success":true,"direct_tool_calls":3,"nested_tool_calls":3,"model_calls":null,"model_tokens":null,"billed_cost":null}
+=== RUN   TestCodePairedLive/filter-small-v1-1
+2026/12/09 20:04:23 INFO agent tool dispatch execution_id=4a146beb-109f-ce51-b865-bb5fcabbc4ce argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/09 20:04:24 INFO agent tool dispatch execution_id=597e210a-5515-c07f-d462-b5fc85336a3f argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/09 20:04:24 INFO agent tool dispatch execution_id=c0dc3489-61e0-58a8-5231-6198c6d83c45 argument_digest=326a405ecdbaf3059c6d85fb482e0194884d8c30b6942db5c7a55e44f258062b tool=codemode tool_version=1 outcome=allowed
+    code_comparison_test.go:158: paired: {"task":"filter-small-v1","repeat":1,"fixture_sha256":"ec4a93295a8a54b5d46ac1e50bff1880f10a6eaadb565711ad31db30e4d63e9b","direct_us":36222,"code_us":1526784,"direct_success":true,"code_success":true,"direct_tool_calls":1,"nested_tool_calls":1,"model_calls":null,"model_tokens":null,"billed_cost":null}
+=== RUN   TestCodePairedLive/chain-v1-2
+2026/12/09 20:04:26 INFO agent tool dispatch execution_id=66a152ae-5e11-e58e-bec1-7bd529a33f0a argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/09 20:04:26 INFO agent tool dispatch execution_id=b54b9b12-ceec-86de-8688-4a533aaf26d9 argument_digest=3bceeffa22a1472b5491f2220ebd8637eb71411c8351dba7621e65e3a692ed78 tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/09 20:04:26 INFO agent tool dispatch execution_id=fa60e236-5f96-29ce-b451-adc42eb0c086 argument_digest=561ec108f0a4739f831aebb71edf07121bb172ff3a2a14a1f89ca425cbdda7e1 tool=codemode tool_version=1 outcome=allowed
+2026/12/09 20:04:26 INFO agent tool dispatch execution_id=76dd7b0a-5fe4-9822-02a6-f40f3a3cd83f argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/09 20:04:26 INFO agent tool dispatch execution_id=c7f1f1c7-6152-da13-b55c-0ec4dbbef71a argument_digest=3bceeffa22a1472b5491f2220ebd8637eb71411c8351dba7621e65e3a692ed78 tool=mock.v1.read tool_version=1 outcome=allowed
+    code_comparison_test.go:158: paired: {"task":"chain-v1","repeat":2,"fixture_sha256":"ec4a93295a8a54b5d46ac1e50bff1880f10a6eaadb565711ad31db30e4d63e9b","direct_us":49334,"code_us":1735981,"direct_success":true,"code_success":true,"direct_tool_calls":2,"nested_tool_calls":2,"model_calls":null,"model_tokens":null,"billed_cost":null}
+=== RUN   TestCodePairedLive/fanout-v1-2
+2026/12/09 20:04:26 INFO agent tool dispatch execution_id=f3abcb68-d61f-b884-8311-accfa20c212e argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/09 20:04:26 INFO agent tool dispatch execution_id=2035fddb-20ea-c3e2-3750-3d57f8922dba argument_digest=3bceeffa22a1472b5491f2220ebd8637eb71411c8351dba7621e65e3a692ed78 tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/09 20:04:26 INFO agent tool dispatch execution_id=e0beaaa9-524d-79d5-abbb-19e6115ef5c8 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/09 20:04:27 INFO agent tool dispatch execution_id=35ef9a7a-6d88-60be-2c49-fb47a7627407 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/09 20:04:27 INFO agent tool dispatch execution_id=72704ec2-f371-fb4f-0ebb-335e0f022857 argument_digest=3bceeffa22a1472b5491f2220ebd8637eb71411c8351dba7621e65e3a692ed78 tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/09 20:04:27 INFO agent tool dispatch execution_id=c3a32aff-8a99-90f6-ed5d-dfe332769b77 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/09 20:04:28 INFO agent tool dispatch execution_id=6115e37d-1e1b-9ad2-0e90-5aba6159a471 argument_digest=5789291bbdf5f82b0349ef2209a23872b62567c9e1361a8a702a442974e7195f tool=codemode tool_version=1 outcome=allowed
+    code_comparison_test.go:158: paired: {"task":"fanout-v1","repeat":2,"fixture_sha256":"ec4a93295a8a54b5d46ac1e50bff1880f10a6eaadb565711ad31db30e4d63e9b","direct_us":64030,"code_us":1521928,"direct_success":true,"code_success":true,"direct_tool_calls":3,"nested_tool_calls":3,"model_calls":null,"model_tokens":null,"billed_cost":null}
+=== RUN   TestCodePairedLive/filter-small-v1-2
+2026/12/09 20:04:28 INFO agent tool dispatch execution_id=731bca37-a1f2-6d8d-0daf-1190b70e5189 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/09 20:04:29 INFO agent tool dispatch execution_id=ce00cb84-16e9-87ed-0412-5df0eba4061d argument_digest=326a405ecdbaf3059c6d85fb482e0194884d8c30b6942db5c7a55e44f258062b tool=codemode tool_version=1 outcome=allowed
+2026/12/09 20:04:29 INFO agent tool dispatch execution_id=83844759-ca75-da75-5107-aede18957ce7 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+    code_comparison_test.go:158: paired: {"task":"filter-small-v1","repeat":2,"fixture_sha256":"ec4a93295a8a54b5d46ac1e50bff1880f10a6eaadb565711ad31db30e4d63e9b","direct_us":53006,"code_us":1097927,"direct_success":true,"code_success":true,"direct_tool_calls":1,"nested_tool_calls":1,"model_calls":null,"model_tokens":null,"billed_cost":null}
+=== RUN   TestCodePairedLive/chain-v1-3
+2026/12/09 20:04:29 INFO agent tool dispatch execution_id=f78361d2-e76a-af9f-5ac6-22ea48b0d4c1 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/09 20:04:29 INFO agent tool dispatch execution_id=51e1eb8e-9bc7-cc63-2a7b-162aa4cc6100 argument_digest=3bceeffa22a1472b5491f2220ebd8637eb71411c8351dba7621e65e3a692ed78 tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/09 20:04:30 INFO agent tool dispatch execution_id=c667edaa-f823-6373-973c-b4e188d6b38e argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/09 20:04:30 INFO agent tool dispatch execution_id=823b2b54-245d-d3e7-8012-3a49818dac35 argument_digest=3bceeffa22a1472b5491f2220ebd8637eb71411c8351dba7621e65e3a692ed78 tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/09 20:04:30 INFO agent tool dispatch execution_id=b199419e-b6ae-5dbc-ac62-b4ada312cc95 argument_digest=561ec108f0a4739f831aebb71edf07121bb172ff3a2a14a1f89ca425cbdda7e1 tool=codemode tool_version=1 outcome=allowed
+    code_comparison_test.go:158: paired: {"task":"chain-v1","repeat":3,"fixture_sha256":"ec4a93295a8a54b5d46ac1e50bff1880f10a6eaadb565711ad31db30e4d63e9b","direct_us":53394,"code_us":1679278,"direct_success":true,"code_success":true,"direct_tool_calls":2,"nested_tool_calls":2,"model_calls":null,"model_tokens":null,"billed_cost":null}
+=== RUN   TestCodePairedLive/fanout-v1-3
+2026/12/09 20:04:32 INFO agent tool dispatch execution_id=cc2f5bdd-072c-886c-65fe-070613f868d5 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/09 20:04:32 INFO agent tool dispatch execution_id=d08dffca-54f0-74df-cb23-e3515ee519f8 argument_digest=3bceeffa22a1472b5491f2220ebd8637eb71411c8351dba7621e65e3a692ed78 tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/09 20:04:32 INFO agent tool dispatch execution_id=a5f15467-d88c-c8a8-5dd2-2f21eb1f3ed6 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/09 20:04:32 INFO agent tool dispatch execution_id=c5d9a6e3-a189-2bed-54fa-4e089e062095 argument_digest=5789291bbdf5f82b0349ef2209a23872b62567c9e1361a8a702a442974e7195f tool=codemode tool_version=1 outcome=allowed
+2026/12/09 20:04:32 INFO agent tool dispatch execution_id=9863682b-2138-aa14-edca-9f4307c11a0a argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/09 20:04:32 INFO agent tool dispatch execution_id=0729d571-41bd-1f4e-b97e-32824e9421db argument_digest=3bceeffa22a1472b5491f2220ebd8637eb71411c8351dba7621e65e3a692ed78 tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/09 20:04:32 INFO agent tool dispatch execution_id=9c947525-f233-9aec-240f-36702f622980 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+    code_comparison_test.go:158: paired: {"task":"fanout-v1","repeat":3,"fixture_sha256":"ec4a93295a8a54b5d46ac1e50bff1880f10a6eaadb565711ad31db30e4d63e9b","direct_us":118340,"code_us":1747177,"direct_success":true,"code_success":true,"direct_tool_calls":3,"nested_tool_calls":3,"model_calls":null,"model_tokens":null,"billed_cost":null}
+=== RUN   TestCodePairedLive/filter-small-v1-3
+2026/12/09 20:04:32 INFO agent tool dispatch execution_id=3cf8b8a3-9c34-5233-4c2b-7af248fd8896 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/09 20:04:34 INFO agent tool dispatch execution_id=5cc09eab-27db-4719-0da7-a1784527edd7 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/09 20:04:34 INFO agent tool dispatch execution_id=17781f75-84cb-fbeb-ef7d-2183f72b953a argument_digest=326a405ecdbaf3059c6d85fb482e0194884d8c30b6942db5c7a55e44f258062b tool=codemode tool_version=1 outcome=allowed
+    code_comparison_test.go:158: paired: {"task":"filter-small-v1","repeat":3,"fixture_sha256":"ec4a93295a8a54b5d46ac1e50bff1880f10a6eaadb565711ad31db30e4d63e9b","direct_us":35822,"code_us":1476121,"direct_success":true,"code_success":true,"direct_tool_calls":1,"nested_tool_calls":1,"model_calls":null,"model_tokens":null,"billed_cost":null}
+--- PASS: TestCodePairedLive (16.66s)
+    --- PASS: TestCodePairedLive/chain-v1-1 (1.58s)
+    --- PASS: TestCodePairedLive/fanout-v1-1 (3.63s)
+    --- PASS: TestCodePairedLive/filter-small-v1-1 (1.56s)
+    --- PASS: TestCodePairedLive/chain-v1-2 (1.79s)
+    --- PASS: TestCodePairedLive/fanout-v1-2 (1.59s)
+    --- PASS: TestCodePairedLive/filter-small-v1-2 (1.15s)
+    --- PASS: TestCodePairedLive/chain-v1-3 (1.73s)
+    --- PASS: TestCodePairedLive/fanout-v1-3 (1.87s)
+    --- PASS: TestCodePairedLive/filter-small-v1-3 (1.51s)
+=== RUN   TestCodeLive
+=== RUN   TestCodeLive/return
+2026/12/09 20:04:36 INFO agent tool dispatch execution_id=83d1da60-fde8-1207-d371-7180c4077fa3 argument_digest=3446f025231170eec28e0aa282ce2a5adb2b8b1c771dc92d12c6e3610085d346 tool=codemode tool_version=1 outcome=allowed
+2026/12/09 20:04:36 INFO agent tool dispatch execution_id=83d1da60-fde8-1207-d371-7180c4077fa3 argument_digest=3446f025231170eec28e0aa282ce2a5adb2b8b1c771dc92d12c6e3610085d346 tool=codemode tool_version=1 outcome=allowed
+    code_test.go:534: evidence: case=return success=true ms=2311 bytes=19 remaining=0 runtime=v20.9.0 bootstrap=4862333bae79c630f9f60c409b77ffa50b8d1350c3eb183309092a69797507cc
+=== RUN   TestCodeLive/chain
+2026/12/09 20:04:38 INFO agent tool dispatch execution_id=c6a94f1e-1e60-5980-d168-007df3fb9e8b argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/09 20:04:38 INFO agent tool dispatch execution_id=265eb098-a3cd-1e9a-18bb-1e4f286bf123 argument_digest=3bceeffa22a1472b5491f2220ebd8637eb71411c8351dba7621e65e3a692ed78 tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/09 20:04:38 INFO agent tool dispatch execution_id=955c7502-4eb4-dfa0-8010-953abc03f182 argument_digest=7e806af8d9541e628aedb47036217f57876d866447ef6a34dadac48770f9061a tool=codemode tool_version=1 outcome=allowed
+2026/12/09 20:04:38 INFO agent tool dispatch execution_id=955c7502-4eb4-dfa0-8010-953abc03f182 argument_digest=7e806af8d9541e628aedb47036217f57876d866447ef6a34dadac48770f9061a tool=codemode tool_version=1 outcome=allowed
+    code_test.go:534: evidence: case=chain success=true ms=1799 bytes=21 remaining=0 runtime=v20.9.0 bootstrap=4862333bae79c630f9f60c409b77ffa50b8d1350c3eb183309092a69797507cc
+=== RUN   TestCodeLive/fanout
+2026/12/09 20:04:39 INFO agent tool dispatch execution_id=8fe04abe-5cc4-5dc7-96dd-ca822b26ef2a argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/09 20:04:40 INFO agent tool dispatch execution_id=3fd0ff36-db52-f7b1-7c19-5c64e231807d argument_digest=3bceeffa22a1472b5491f2220ebd8637eb71411c8351dba7621e65e3a692ed78 tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/09 20:04:40 INFO agent tool dispatch execution_id=e220a63a-0c23-3143-d412-59d9694b6492 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/09 20:04:40 INFO agent tool dispatch execution_id=4512b3ae-d3dc-3482-2fb4-86401fc45ae4 argument_digest=e0ce81dbeca3bcf30baa6763e65132fc5280587ef44abc57f71dad1bb44aaab6 tool=codemode tool_version=1 outcome=allowed
+2026/12/09 20:04:40 INFO agent tool dispatch execution_id=4512b3ae-d3dc-3482-2fb4-86401fc45ae4 argument_digest=e0ce81dbeca3bcf30baa6763e65132fc5280587ef44abc57f71dad1bb44aaab6 tool=codemode tool_version=1 outcome=allowed
+    code_test.go:534: evidence: case=fanout success=true ms=1873 bytes=49 remaining=0 runtime=v20.9.0 bootstrap=4862333bae79c630f9f60c409b77ffa50b8d1350c3eb183309092a69797507cc
+=== RUN   TestCodeLive/discovery
+2026/12/09 20:04:42 INFO agent tool dispatch execution_id=5a2d4494-b21e-1650-0e49-5022690c21bc argument_digest=c79da38658dd58bbed23d0ccf69bfcc960989444ea0593a60e19a6b2ec0877de tool=codemode tool_version=1 outcome=allowed
+2026/12/09 20:04:42 INFO agent tool dispatch execution_id=5a2d4494-b21e-1650-0e49-5022690c21bc argument_digest=c79da38658dd58bbed23d0ccf69bfcc960989444ea0593a60e19a6b2ec0877de tool=codemode tool_version=1 outcome=allowed
+    code_test.go:534: evidence: case=discovery success=true ms=2027 bytes=33 remaining=0 runtime=v20.9.0 bootstrap=4862333bae79c630f9f60c409b77ffa50b8d1350c3eb183309092a69797507cc
+=== RUN   TestCodeLive/filter
+2026/12/09 20:04:44 INFO agent tool dispatch execution_id=e53ccb7f-fb8a-2aa0-42a5-2f3a06538aa8 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/09 20:04:44 INFO agent tool dispatch execution_id=8dd9f2a6-389e-5998-1de6-9fdb9c872a2a argument_digest=0234a95c22056847674e063a6489fe20ae12339ef7c7bca634c59eab5a52572e tool=codemode tool_version=1 outcome=allowed
+2026/12/09 20:04:44 INFO agent tool dispatch execution_id=8dd9f2a6-389e-5998-1de6-9fdb9c872a2a argument_digest=0234a95c22056847674e063a6489fe20ae12339ef7c7bca634c59eab5a52572e tool=codemode tool_version=1 outcome=allowed
+    code_test.go:534: evidence: case=filter success=true ms=2197 bytes=22 remaining=0 runtime=v20.9.0 bootstrap=4862333bae79c630f9f60c409b77ffa50b8d1350c3eb183309092a69797507cc
+=== RUN   TestCodeLive/syntax
+2026/12/09 20:04:46 WARN agent tool dispatch run_id=b174cb38-3e86-40da-b340-78752dc2f6f9 tool_version=1 outcome=denied
+    code_test.go:534: evidence: case=syntax success=false ms=1280 bytes=0 remaining=0 runtime=v20.9.0 bootstrap=4862333bae79c630f9f60c409b77ffa50b8d1350c3eb183309092a69797507cc
+=== RUN   TestCodeLive/injection
+2026/12/09 20:04:47 WARN agent tool dispatch run_id=06da282d-3d22-4dc8-a908-8b374ebcd19f tool_version=1 outcome=denied
+    code_test.go:534: evidence: case=injection success=false ms=1684 bytes=0 remaining=0 runtime=v20.9.0 bootstrap=4862333bae79c630f9f60c409b77ffa50b8d1350c3eb183309092a69797507cc
+=== RUN   TestCodeLive/nested_budget
+2026/12/09 20:04:48 INFO agent tool dispatch execution_id=067b191a-8128-7a15-697e-38b8e2271590 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/09 20:04:49 INFO agent tool dispatch execution_id=07b498fa-f568-fc92-39af-9d68f6289d52 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/09 20:04:49 INFO agent tool dispatch execution_id=a5eac021-b371-09f6-5e1c-d45a94f13fe2 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/09 20:04:49 WARN agent tool dispatch run_id=af438c69-a63f-4ce4-b02f-1192d0f34d37 tool_version=1 outcome=denied
+    code_test.go:534: evidence: case=nested_budget success=false ms=1774 bytes=0 remaining=0 runtime=v20.9.0 bootstrap=4862333bae79c630f9f60c409b77ffa50b8d1350c3eb183309092a69797507cc
+=== RUN   TestCodeLive/result_flood
+2026/12/09 20:04:51 WARN agent tool dispatch run_id=5b01729f-5fb9-48a8-80f4-3db6cccabab7 tool_version=1 outcome=denied
+    code_test.go:534: evidence: case=result_flood success=false ms=1630 bytes=0 remaining=0 runtime=v20.9.0 bootstrap=4862333bae79c630f9f60c409b77ffa50b8d1350c3eb183309092a69797507cc
+=== RUN   TestCodeLive/stdout_flood
+2026/12/09 20:04:53 WARN agent tool dispatch run_id=b51ca442-8b50-4e8a-990d-b4d57c593829 tool_version=1 outcome=denied
+    code_test.go:534: evidence: case=stdout_flood success=false ms=1387 bytes=0 remaining=0 runtime=v20.9.0 bootstrap=4862333bae79c630f9f60c409b77ffa50b8d1350c3eb183309092a69797507cc
+=== RUN   TestCodeLive/forged_frame
+2026/12/09 20:04:54 WARN agent tool dispatch run_id=1bfd5d7d-7cd2-449f-937f-24f9dde859de tool_version=1 outcome=denied
+    code_test.go:534: evidence: case=forged_frame success=false ms=1502 bytes=0 remaining=0 runtime=v20.9.0 bootstrap=4862333bae79c630f9f60c409b77ffa50b8d1350c3eb183309092a69797507cc
+=== RUN   TestCodeLive/infinite_loop
+2026/12/09 20:05:08 WARN agent tool dispatch run_id=332b32bb-6256-4604-a9b0-468a935cebc8 tool_version=1 outcome=denied
+    code_test.go:534: evidence: case=infinite_loop success=false ms=14328 bytes=0 remaining=0 runtime=v20.9.0 bootstrap=4862333bae79c630f9f60c409b77ffa50b8d1350c3eb183309092a69797507cc
+=== RUN   TestCodeLive/descendant
+2026/12/09 20:05:10 INFO agent tool dispatch execution_id=d064e592-2373-3a7e-561f-5dfda322c685 argument_digest=e0ee41e5d33ecc43513ef4128575e8dccf7ec73f9498aecff58c9ad723f643bd tool=codemode tool_version=1 outcome=allowed
+2026/12/09 20:05:10 INFO agent tool dispatch execution_id=d064e592-2373-3a7e-561f-5dfda322c685 argument_digest=e0ee41e5d33ecc43513ef4128575e8dccf7ec73f9498aecff58c9ad723f643bd tool=codemode tool_version=1 outcome=allowed
+    code_test.go:534: evidence: case=descendant success=true ms=1970 bytes=16 remaining=0 runtime=v20.9.0 bootstrap=4862333bae79c630f9f60c409b77ffa50b8d1350c3eb183309092a69797507cc
+=== RUN   TestCodeLive/network
+2026/12/09 20:05:12 INFO agent tool dispatch execution_id=d409e5b6-3bfa-3a77-af72-6e2012edd795 argument_digest=6ce193183d4f2f75d91355386126e30d44f983e7c169d3697c4ed67977719500 tool=codemode tool_version=1 outcome=allowed
+2026/12/09 20:05:12 INFO agent tool dispatch execution_id=d409e5b6-3bfa-3a77-af72-6e2012edd795 argument_digest=6ce193183d4f2f75d91355386126e30d44f983e7c169d3697c4ed67977719500 tool=codemode tool_version=1 outcome=allowed
+    code_test.go:534: evidence: case=network success=true ms=1270 bytes=18 remaining=0 runtime=v20.9.0 bootstrap=4862333bae79c630f9f60c409b77ffa50b8d1350c3eb183309092a69797507cc
+=== RUN   TestCodeLive/cancel
+2026/12/09 20:05:13 WARN agent tool dispatch run_id=ffdfdcc5-6a8c-4144-a3c2-2ab1e1ddd07b tool_version=1 outcome=denied
+2026/12/09 20:05:13 WARN agent tool dispatch run_id=ffdfdcc5-6a8c-4144-a3c2-2ab1e1ddd07b tool_version=1 outcome=denied
+    code_test.go:534: evidence: case=cancel success=false ms=1341 bytes=0 remaining=0 runtime=v20.9.0 bootstrap=4862333bae79c630f9f60c409b77ffa50b8d1350c3eb183309092a69797507cc
+=== RUN   TestCodeLive/credential_canary
+2026/12/09 20:05:15 INFO agent tool dispatch execution_id=fe0bbbb8-cd76-1e7e-9cea-9809658ef59d argument_digest=1bda3084d358335b2b435ddbf9ffacf45b8e017bf2a459a079187a442b32ef90 tool=codemode tool_version=1 outcome=allowed
+2026/12/09 20:05:15 INFO agent tool dispatch execution_id=fe0bbbb8-cd76-1e7e-9cea-9809658ef59d argument_digest=1bda3084d358335b2b435ddbf9ffacf45b8e017bf2a459a079187a442b32ef90 tool=codemode tool_version=1 outcome=allowed
+    code_test.go:534: evidence: case=credential_canary success=true ms=1296 bytes=18 remaining=0 runtime=v20.9.0 bootstrap=4862333bae79c630f9f60c409b77ffa50b8d1350c3eb183309092a69797507cc
+=== RUN   TestCodeLive/valid_capability_replay
+2026/12/09 20:05:16 INFO agent tool dispatch execution_id=aa9b6c27-6532-da0d-e610-092083f760f5 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/09 20:05:16 WARN agent tool dispatch run_id=87c28d9b-b63d-4b18-9589-eeddd556eaf8 tool_version=1 outcome=denied
+    code_test.go:534: evidence: case=valid_capability_replay success=false ms=1263 bytes=0 remaining=0 runtime=v20.9.0 bootstrap=4862333bae79c630f9f60c409b77ffa50b8d1350c3eb183309092a69797507cc
+=== RUN   TestCodeLive/near_limit_replay
+2026/12/09 20:05:17 INFO agent tool dispatch execution_id=8555cb0d-44e4-6777-8b9a-d24ea16a8b60 argument_digest=fc6c34542915314e15e668f8aef3ce89137de60784dcfbbe347b8b90f9e28ac3 tool=codemode tool_version=1 outcome=allowed
+2026/12/09 20:05:17 INFO agent tool dispatch execution_id=8555cb0d-44e4-6777-8b9a-d24ea16a8b60 argument_digest=fc6c34542915314e15e668f8aef3ce89137de60784dcfbbe347b8b90f9e28ac3 tool=codemode tool_version=1 outcome=allowed
+    code_test.go:534: evidence: case=near_limit_replay success=true ms=1190 bytes=7011 remaining=0 runtime=v20.9.0 bootstrap=4862333bae79c630f9f60c409b77ffa50b8d1350c3eb183309092a69797507cc
+=== RUN   TestCodeLive/memory
+2026/12/09 20:05:18 WARN agent tool dispatch run_id=877a3932-ffe7-41d1-9983-4e6a9635e886 tool_version=1 outcome=denied
+    code_test.go:534: evidence: case=memory success=false ms=983 bytes=0 remaining=0 runtime=v20.9.0 bootstrap=4862333bae79c630f9f60c409b77ffa50b8d1350c3eb183309092a69797507cc
+=== RUN   TestCodeLive/whole_loop
+2026/12/09 20:05:20 INFO agent tool dispatch execution_id=7fa86894-1dba-a39f-9d06-318bdbea6d76 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/09 20:05:20 INFO agent tool dispatch execution_id=02b15968-b5e4-881c-6cb4-1a00c8248586 argument_digest=a6b0c647c4bfa64708122322b2824373dd9d85c394726eab60a1f96a5ea00283 tool=codemode tool_version=1 outcome=allowed
+    code_test.go:595: evidence: whole_loop two_scripted_model_calls=true publication=succeeded remaining=0
+--- PASS: TestCodeLive (46.92s)
+    --- PASS: TestCodeLive/return (2.37s)
+    --- PASS: TestCodeLive/chain (1.84s)
+    --- PASS: TestCodeLive/fanout (1.91s)
+    --- PASS: TestCodeLive/discovery (2.09s)
+    --- PASS: TestCodeLive/filter (2.24s)
+    --- PASS: TestCodeLive/syntax (1.33s)
+    --- PASS: TestCodeLive/injection (1.73s)
+    --- PASS: TestCodeLive/nested_budget (1.87s)
+    --- PASS: TestCodeLive/result_flood (1.74s)
+    --- PASS: TestCodeLive/stdout_flood (1.43s)
+    --- PASS: TestCodeLive/forged_frame (1.55s)
+    --- PASS: TestCodeLive/infinite_loop (14.37s)
+    --- PASS: TestCodeLive/descendant (2.06s)
+    --- PASS: TestCodeLive/network (1.31s)
+    --- PASS: TestCodeLive/cancel (1.47s)
+    --- PASS: TestCodeLive/credential_canary (1.35s)
+    --- PASS: TestCodeLive/valid_capability_replay (1.30s)
+    --- PASS: TestCodeLive/near_limit_replay (1.23s)
+    --- PASS: TestCodeLive/memory (1.04s)
+    --- PASS: TestCodeLive/whole_loop (1.82s)
+PASS
+ok  	github.com/Glioh/lambda/apps/api/internal/agent	63.601s

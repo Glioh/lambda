@@ -110,6 +110,34 @@ accepted (MCP output is re-encoded); a reservation consumed before a metadata or
 denial is not reclaimed. The corpus itself contacts no service; the real-connector row is
 covered by the authorized #94 live smoke below.
 
+Code Mode (AH4, internal opt-in). `agent` owns the bootstrap, frame decoder, capability and
+nested-call admission. `SetCodeSandbox` registers the sandbox owner and run releaser before
+requests; production does not enable it. The bounded `codemode` tool is added to the internal
+mock catalog only when explicitly configured. `sandbox.ExecRequest.Exchange` carries trusted
+host callbacks over envd stdin/stdout; only the E2B adapter knows Connect `SendInput`. Callbacks
+honor the execution deadline; callback/protocol/input-cap failures abort execution and tear
+down the VM. No generated code executes in Go or a host JavaScript process.
+
+The capability is request-local, bound to the persisted User/Workspace/Chat/run/generation,
+parent invocation/attempt/call and actual allocation. Every frame checks current authority,
+capability, sequence, operation, frame/transcript/call budget and allocation; closing the
+session or terminating/superseding the run revokes admission. No HTTP callback/network exception.
+The guest can forge all frames, including claimed return values, but cannot choose trusted
+identities or acquire a stronger tool. Only selected JSON enters model context, after runtime
+exit, confirmed VM destruction and publication reauthorization.
+
+`agent_nested_calls` records the host-generated logical call ID, sequence, parent and canonical
+argument digest before nested dispatch. Its transaction follows Workspace/Chat/run lock order
+and commits before calling `DispatchTool`; the shared dispatcher verifies the record against a
+reserved parent execution and reuses existing bounded reservation, output validation and result
+commit. Nested calls consume the parent's existing four-execution budget. There is one Code Mode
+admission per run (including failure); three nested calls maximum, no recursion or external writes.
+Exact completed parent replay uses its committed selected result without recreating a VM.
+Nested identities persist for correlation, not process recovery: there is no replay of time,
+randomness, live discovery or a guest process after failure. Direct tools remain available;
+fallback is an explicit new run/choice, never an automatic uncertain re-execution. See ADR 0016
+and `docs/research/agent-harness-ah4-code-mode.md` for actual evidence and evaluation limits.
+
 GitHub MCP adapter (AH2.3, local; `internal/agent/connector.go`). The adapter targets the real
 `github-mcp-server` v2.3.0 (commit `c6b62954`), launched as
 `stdio --read-only --tools issue_read,get_file_contents`. Nothing wires it in production yet.

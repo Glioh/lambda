@@ -1,0 +1,20 @@
+[
+	{
+		"id": "chain-v1",
+		"keys": ["alpha", "beta"],
+		"code": "const a=tools.invoke('mock.v1.read',{key:'alpha'});const b=tools.invoke('mock.v1.read',{key:a.value==='mock alpha'?'beta':'invalid'});return [a.value,b.value];",
+		"want": ["mock alpha", "mock beta"]
+	},
+	{
+		"id": "fanout-v1",
+		"keys": ["alpha", "beta", "alpha"],
+		"code": "return await Promise.all(['alpha','beta','alpha'].map(key=>tools.invoke('mock.v1.read',{key}).value));",
+		"want": ["mock alpha", "mock beta", "mock alpha"]
+	},
+	{
+		"id": "filter-small-v1",
+		"keys": ["alpha"],
+		"code": "return [tools.invoke('mock.v1.read',{key:'alpha'}).value];",
+		"want": ["mock alpha"]
+	}
+]

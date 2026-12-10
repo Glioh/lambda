@@ -166,6 +166,7 @@ type ExecRequest struct {
 	// MaxOutputBytes is clamped to Config.MaxOutputBytes; zero uses the default.
 	MaxOutputBytes int
 	OnOutput       func(OutputStream, []byte)
+	Exchange       func(context.Context, OutputStream, []byte) ([]byte, error)
 }
 
 // Service owns run-scoped sandbox lifecycles. It is safe for concurrent use; a run's sandbox
@@ -303,7 +304,12 @@ func (s *Service) Exec(ctx context.Context, runID uuid.UUID, req ExecRequest) (E
 	}()
 
 	res, err := s.provider.Exec(ctx, alloc.ProviderSandboxID, ExecSpec{
-		Tag: tag, Command: req.Command, Timeout: timeout, MaxOutputBytes: maxOutput, OnOutput: req.OnOutput,
+		Tag:            tag,
+		Command:        req.Command,
+		Timeout:        timeout,
+		MaxOutputBytes: maxOutput,
+		OnOutput:       req.OnOutput,
+		Exchange:       req.Exchange,
 	})
 	if res.Outcome == OutcomeCompleted && flight.stopped.Load() {
 		res.Outcome = OutcomeStopped

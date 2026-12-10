@@ -1,6 +1,6 @@
 # ADR 0016: Restricted E2B Code Mode Executor (AH-ADR2)
 
-- Status: **Proposed selection for AH4.1**; security acceptance and activation gates below remain open
+- Status: **Accepted for internal AH4 implementation and bounded E2B tests** by the repository owner in the AH4 session; evaluation and production activation remain gated
 - Date: 2026-12-09
 - Related: [AH4.1 #100](https://github.com/Glioh/lambda/issues/100), [AH0.3 #87](https://github.com/Glioh/lambda/issues/87), [PRD §§7.2–7.4](../product/agent-harness-prd.md), ADRs [0011](0011-agent-tool-capabilities-and-threat-controls.md), [0013](0013-agent-billing-and-test-budget.md), [0015](0015-e2b-sandbox-boundary.md)
 - Basis: repository `626f2fa8262b55bd06110ebad0c06804d7ea1544`, [measured E2B spike](../research/agent-harness-e2b-spike.md), current sandbox owner and pinned envd protocol
@@ -17,11 +17,12 @@ permissions are convenience mechanisms, never security controls. Assume generate
 read or modify everything in its VM and forge every bridge message. Run no untrusted code in
 the Go process or a host Node process. No Node `vm` boundary is proposed.
 
-This resolves the recommended implementation direction, not the security approval. Issue
-#100 requires an accepted executor/spike decision before implementation; this ADR has no
-owner acceptance yet. Permission to run AH3.4 adversarial tests permits gathering that
-evidence, and does not itself prove the Code Mode runtime or bridge safe. Keep the model-facing
-tool disabled until the applicable gates pass. Do not close #100 from this document.
+The owner explicitly selected "Accept E2B approach and bounded tests" in response to the
+AH4 acceptance question, accepting ADR 0016 and the existing metadata/CPU/process/storage
+limitations for Code Mode. This authorizes internal implementation and bounded runtime/bridge
+security tests within the remaining $10 total E2B ceiling. It does not authorize paid model
+evaluations or production activation. The [AH4 implementation report](../research/agent-harness-ah4-code-mode.md)
+records actual runtime/bridge evidence and remaining evaluation gates.
 
 The [AH3 isolation closeout](../research/agent-harness-ah3-isolation.md) records passing tests
 on the restricted sandbox profile. It supplies the AH3 dependency evidence, with the same
@@ -132,3 +133,25 @@ This decision record changes no production behavior and grants no new spend. No 
 bridge, live test, deployment or benchmark was run while preparing it. Existing E2B results
 and current primary documentation support the recommendation; the missing Code Mode evidence
 is listed explicitly above. AH4.1 remains open.
+
+## AH4 implementation acceptance and evidence
+
+The original proposal above is preserved as the pre-implementation decision. The owner
+acceptance at the top supersedes its pending-acceptance wording only for the stated scope.
+The implementation uses the measured guest Node `v20.9.0`, a bootstrap embedded in the Go
+binary and a host-driven, bounded envd stdin/stdout channel. No downloads or second executor.
+Both runtime mismatch and incomplete/invalid protocol fail closed. The bootstrap hash is
+reported by the live suite; changing runtime/bootstrap semantics requires a new tool version.
+
+The internal native mock catalog is the initial permitted nested tool set. No live connector
+or inference-provider disclosure is added by this decision. One Code Mode admission per run,
+including failed/unknown admissions; three nested calls share the existing four-execution
+parent budget. Tool discovery, schema and invoke messages are serial with twelve total frames.
+Code is limited to 4 KiB, arguments to 8 KiB, frames to 16 KiB, combined transcript to 64 KiB,
+selected JSON result to 8 KiB and wall time to fifteen seconds within the parent deadline.
+Whole-VM destruction must succeed before tool success commits. Direct native calls remain
+available. Default production wiring does not call `SetCodeSandbox`.
+
+AH4.4 quality/efficiency thresholds and latency/cost tradeoffs remain unaccepted. Nine paired
+deterministic controls are scoped executor evidence, not a model-quality evaluation or proof
+of the proposed 30% call reduction / 5-point success-regression targets.

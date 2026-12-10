@@ -25,6 +25,19 @@ type AgentAttempt struct {
 	CreatedAt      time.Time
 }
 
+type AgentNestedCall struct {
+	RunID          uuid.UUID
+	InvocationID   uuid.UUID
+	AttemptID      uuid.UUID
+	ParentCallID   string
+	ParentTool     string
+	ParentVersion  string
+	Sequence       int32
+	ProviderCallID string
+	ToolName       string
+	ArgumentDigest []byte
+}
+
 type AgentRun struct {
 	ID                 uuid.UUID
 	UserID             uuid.UUID

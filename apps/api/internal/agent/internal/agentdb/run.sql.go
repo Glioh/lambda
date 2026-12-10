@@ -118,6 +118,17 @@ func (q *Queries) CountAgentAttempts(ctx context.Context, runID uuid.UUID) (int3
 	return column_1, err
 }
 
+const countAgentCodeExecutions = `-- name: CountAgentCodeExecutions :one
+SELECT count(*)::int FROM agent_tool_executions WHERE run_id = $1 AND tool_name = 'codemode'
+`
+
+func (q *Queries) CountAgentCodeExecutions(ctx context.Context, runID uuid.UUID) (int32, error) {
+	row := q.db.QueryRow(ctx, countAgentCodeExecutions, runID)
+	var column_1 int32
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const countAgentToolCalls = `-- name: CountAgentToolCalls :one
 SELECT coalesce(sum(CASE WHEN jsonb_typeof(result->'tool_calls') = 'array'
     THEN jsonb_array_length(result->'tool_calls') ELSE 0 END), 0)::int
@@ -180,6 +191,36 @@ func (q *Queries) CreateAgentAttempt(ctx context.Context, arg CreateAgentAttempt
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const createAgentNestedCall = `-- name: CreateAgentNestedCall :exec
+INSERT INTO agent_nested_calls (run_id, invocation_id, attempt_id, parent_call_id, sequence, provider_call_id, tool_name, argument_digest)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+`
+
+type CreateAgentNestedCallParams struct {
+	RunID          uuid.UUID
+	InvocationID   uuid.UUID
+	AttemptID      uuid.UUID
+	ParentCallID   string
+	Sequence       int32
+	ProviderCallID string
+	ToolName       string
+	ArgumentDigest []byte
+}
+
+func (q *Queries) CreateAgentNestedCall(ctx context.Context, arg CreateAgentNestedCallParams) error {
+	_, err := q.db.Exec(ctx, createAgentNestedCall,
+		arg.RunID,
+		arg.InvocationID,
+		arg.AttemptID,
+		arg.ParentCallID,
+		arg.Sequence,
+		arg.ProviderCallID,
+		arg.ToolName,
+		arg.ArgumentDigest,
+	)
+	return err
 }
 
 const createAgentRun = `-- name: CreateAgentRun :one
@@ -367,6 +408,38 @@ func (q *Queries) GetAgentAttempt(ctx context.Context, arg GetAgentAttemptParams
 		&i.UsageInput,
 		&i.UsageOutput,
 		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const getAgentNestedCall = `-- name: GetAgentNestedCall :one
+SELECT n.run_id, n.invocation_id, n.attempt_id, n.parent_call_id, n.parent_tool, n.parent_version, n.sequence, n.provider_call_id, n.tool_name, n.argument_digest FROM agent_nested_calls n
+JOIN agent_tool_executions p ON p.run_id=n.run_id AND p.invocation_id=n.invocation_id
+    AND p.provider_call_id=n.parent_call_id AND p.tool_name=n.parent_tool AND p.tool_version=n.parent_version
+WHERE n.run_id=$1 AND n.invocation_id=$2 AND n.provider_call_id=$3
+    AND p.attempt_id=n.attempt_id AND p.state='reserved'
+`
+
+type GetAgentNestedCallParams struct {
+	RunID          uuid.UUID
+	InvocationID   uuid.UUID
+	ProviderCallID string
+}
+
+func (q *Queries) GetAgentNestedCall(ctx context.Context, arg GetAgentNestedCallParams) (AgentNestedCall, error) {
+	row := q.db.QueryRow(ctx, getAgentNestedCall, arg.RunID, arg.InvocationID, arg.ProviderCallID)
+	var i AgentNestedCall
+	err := row.Scan(
+		&i.RunID,
+		&i.InvocationID,
+		&i.AttemptID,
+		&i.ParentCallID,
+		&i.ParentTool,
+		&i.ParentVersion,
+		&i.Sequence,
+		&i.ProviderCallID,
+		&i.ToolName,
+		&i.ArgumentDigest,
 	)
 	return i, err
 }

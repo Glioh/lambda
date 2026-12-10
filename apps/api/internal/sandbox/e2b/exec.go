@@ -94,26 +94,12 @@ func (a *Adapter) Exec(ctx context.Context, id string, spec sandbox.ExecSpec) (s
 	stream, streamErr := client.Start(execCtx, connect.NewRequest(&process.StartRequest{
 		Process: &process.ProcessConfig{Cmd: "/bin/bash", Args: []string{"-l", "-c", spec.Command}},
 		Tag:     new(spec.Tag),
-		Stdin:   new(false),
+		Stdin:   new(spec.Exchange != nil),
 	}))
 	if streamErr == nil {
 		defer func() { _ = stream.Close() }()
 
-		for !cut && stream.Receive() {
-			event := stream.Msg().GetEvent()
-
-			if data := event.GetData(); data != nil {
-				cut = !a.accept(&res, data, spec)
-
-				continue
-			}
-
-			if end := event.GetEnd(); end != nil {
-				res.ExitCode, ended = int(end.GetExitCode()), true
-			}
-		}
-
-		streamErr = stream.Err()
+		ended, cut, streamErr = a.consume(execCtx, id, t, spec, stream, &res)
 	}
 
 	res.Duration = time.Since(started)
@@ -141,6 +127,45 @@ func (a *Adapter) Exec(ctx context.Context, id string, spec sandbox.ExecSpec) (s
 	res.KillFailed = a.kill(ctx, id, spec.Tag) != nil
 
 	return res, nil
+}
+
+func (a *Adapter) exchange(
+	ctx context.Context,
+	id string,
+	target envdTarget,
+	spec sandbox.ExecSpec,
+	data *process.ProcessEvent_DataEvent,
+	total *int,
+) error {
+	if spec.Exchange == nil {
+		return nil
+	}
+
+	kind, chunk := sandbox.Stdout, data.GetStdout()
+	if len(chunk) == 0 {
+		kind, chunk = sandbox.Stderr, data.GetStderr()
+	}
+
+	reply, err := spec.Exchange(ctx, kind, chunk)
+	if err != nil {
+		return err
+	}
+
+	if len(reply) == 0 {
+		return nil
+	}
+
+	if len(reply) > spec.MaxOutputBytes-*total {
+		return &sandbox.ProviderError{Op: "stdin", Class: "too_large"}
+	}
+
+	*total += len(reply)
+	_, err = a.client(id, target).SendInput(ctx, connect.NewRequest(&process.SendInputRequest{
+		Process: &process.ProcessSelector{Selector: &process.ProcessSelector_Tag{Tag: spec.Tag}},
+		Input:   &process.ProcessInput{Input: &process.ProcessInput_Stdin{Stdin: reply}},
+	}))
+
+	return err
 }
 
 var errNoEnd = errors.New("stream ended without an exit event")
@@ -246,3 +271,41 @@ func execError(err error) error {
 }
 
 var _ sandbox.Provider = (*Adapter)(nil)
+
+func (a *Adapter) consume(
+	execCtx context.Context,
+	id string,
+	t envdTarget,
+	spec sandbox.ExecSpec,
+	stream *connect.ServerStreamForClient[process.StartResponse],
+	res *sandbox.ExecResult,
+) (bool, bool, error) {
+	var (
+		ended, cut  bool
+		exchangeErr error
+	)
+
+	inputBytes := 0
+
+	for !cut && stream.Receive() {
+		event := stream.Msg().GetEvent()
+
+		if data := event.GetData(); data != nil {
+			cut = !a.accept(res, data, spec)
+			if !cut {
+				exchangeErr = a.exchange(execCtx, id, t, spec, data, &inputBytes)
+				if exchangeErr != nil {
+					break
+				}
+			}
+
+			continue
+		}
+
+		if end := event.GetEnd(); end != nil {
+			res.ExitCode, ended = int(end.GetExitCode()), true
+		}
+	}
+
+	return ended, cut, errors.Join(stream.Err(), exchangeErr)
+}

@@ -790,7 +790,18 @@ func (s *Service) dispatchTrusted(
 	}
 
 	if !recorded {
-		return nil, "", "", ErrIdentityMismatch
+		nested, nestedErr := s.q.GetAgentNestedCall(ctx, agentdb.GetAgentNestedCallParams{
+			RunID: scope.runID, InvocationID: invocationID, ProviderCallID: call.ID,
+		})
+		if nestedErr != nil && !errors.Is(nestedErr, pgx.ErrNoRows) {
+			return nil, "", "", nestedErr
+		}
+
+		digestBytes, _ := hex.DecodeString(argumentDigest)
+		if nestedErr != nil || nested.AttemptID != attemptID || nested.ToolName != call.Name ||
+			!bytes.Equal(nested.ArgumentDigest, digestBytes) {
+			return nil, "", "", ErrIdentityMismatch
+		}
 	}
 
 	tool, ok := s.toolDescriptor(call.Name, scope.configVersion)
@@ -824,6 +835,16 @@ func (s *Service) dispatchTrusted(
 	}
 
 	if replay {
+		if tool.Backend == "e2b_code" {
+			// shortcut: JSONB can expand exponent notation past the cap; version storage if byte-stable numeric replay is required.
+			var compact bytes.Buffer
+			if json.Compact(&compact, reservation) != nil {
+				return nil, "", "", ErrInvalidRequest
+			}
+
+			reservation = compact.Bytes()
+		}
+
 		if validateToolOutput(tool, scope, reservation) != nil {
 			return nil, "", "", ErrInvalidRequest
 		}
@@ -849,6 +870,8 @@ func (s *Service) dispatchTrusted(
 	var encoded json.RawMessage
 
 	switch tool.Backend {
+	case "e2b_code":
+		encoded, err = s.executeCode(toolCtx, scope, invocationID, attemptID, call)
 	case "native_mock":
 		encoded, err = s.mockBackend(toolCtx, scope, call)
 	case "mcp_stdio":
@@ -915,7 +938,7 @@ func backendFailure(ctx context.Context, err error) error {
 // reserveToolExecution commits admission before backend work. A committed reservation without
 // a result is intentionally never reclaimed: the backend's outcome may be unknown.
 //
-//nolint:wsl_v5 // Reservation steps stay in the order used to establish atomic admission.
+//nolint:wsl_v5,gocognit // Reservation steps stay in the order used to establish atomic admission.
 func (s *Service) reserveToolExecution(
 	ctx context.Context, scope runScope, invocationID, attemptID uuid.UUID,
 	call ai.ToolCall, tool toolDescriptor, executionID uuid.UUID, digest []byte,
@@ -969,6 +992,15 @@ func (s *Service) reserveToolExecution(
 	}
 	if count > maxToolExecutions {
 		return nil, false, ErrToolBudgetExceeded
+	}
+	if call.Name == "codemode" {
+		count, err := q.CountAgentCodeExecutions(ctx, scope.runID)
+		if err != nil {
+			return nil, false, err
+		}
+		if count > 1 {
+			return nil, false, ErrToolBudgetExceeded
+		}
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return nil, false, fmt.Errorf("tool admission commit: %w: %w", ErrCommitUnconfirmed, err)
@@ -1134,6 +1166,10 @@ func mockToolDescriptor(name string) (toolDescriptor, bool) {
 }
 
 func (s *Service) toolDescriptor(name, configVersion string) (toolDescriptor, bool) {
+	if name == "codemode" && configVersion == "mock-v1" && s.codeSandbox != nil {
+		return codeDescriptor(), true
+	}
+
 	if configVersion == "mock-v1" {
 		return mockToolDescriptor(name)
 	}
@@ -1161,6 +1197,15 @@ func authorizedMockDescriptor(tool toolDescriptor, inputBytes int) bool {
 }
 
 func authorizedToolDescriptor(tool toolDescriptor, inputBytes int) bool {
+	if tool.Backend == "e2b_code" {
+		want := codeDescriptor()
+
+		return tool.Name == want.Name && tool.Version == want.Version && tool.Capability == want.Capability &&
+			tool.Effect == want.Effect && tool.RetryClass == want.RetryClass && tool.TimeoutMillis == want.TimeoutMillis &&
+			tool.SchemaDigest == want.SchemaDigest && tool.MaxInputBytes == want.MaxInputBytes && tool.MaxOutputBytes == want.MaxOutputBytes &&
+			inputBytes <= tool.MaxInputBytes && tool.OutputContract == want.OutputContract
+	}
+
 	if tool.Backend == "native_mock" {
 		return authorizedMockDescriptor(tool, inputBytes)
 	}
@@ -1181,7 +1226,11 @@ func canonicalToolArgumentDigest(call ai.ToolCall) (string, error) {
 		return "", ErrInvalidRequest
 	}
 
-	if call.Name == mockToolName {
+	if call.Name == "codemode" {
+		if _, err := parseCode(call.Arguments); err != nil {
+			return "", err
+		}
+	} else if call.Name == mockToolName {
 		if _, err := parseMockKey(call.Arguments); err != nil {
 			return "", err
 		}
@@ -1274,6 +1323,17 @@ func validateToolOutput(tool toolDescriptor, scope runScope, value []byte) error
 	if tool.Backend == "native_mock" {
 		_, err := validateMockOutput(scope, value)
 		return err
+	}
+
+	if tool.Backend == "e2b_code" {
+		var result struct {
+			Value json.RawMessage `json:"value"`
+		}
+		if strictCodeJSON(value, &result) != nil || len(result.Value) == 0 {
+			return ErrInvalidRequest
+		}
+
+		return nil
 	}
 
 	decoder := json.NewDecoder(bytes.NewReader(value))

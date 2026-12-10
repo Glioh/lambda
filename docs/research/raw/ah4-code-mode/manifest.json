@@ -1,0 +1,41 @@
+{
+	"base_commit": "83d1eb5cdfeed6835c339372032e19f2b0711d04",
+	"source_state": "Scoped validation snapshot; final implementation commit linked in issues100-103",
+	"runtime": "v20.9.0",
+	"template": "rki5dems9wqfm4r03t7g",
+	"profile": "e2b-restricted-v1",
+	"fixture_sha256": "ec4a93295a8a54b5d46ac1e50bff1880f10a6eaadb565711ad31db30e4d63e9b",
+	"bootstrap_sha256": "4862333bae79c630f9f60c409b77ffa50b8d1350c3eb183309092a69797507cc",
+	"authorized_total_ceiling_usd": 10,
+	"paid_model_evaluation_authorized": false,
+	"max_final_suite_vms": 29,
+	"max_vm_seconds": 30,
+	"billed_cost": null,
+	"metrics": {
+		"pairs": 9,
+		"direct_p50_ms": 53.394,
+		"direct_p95_ms": 118.34,
+		"code_p50_ms": 1526.784,
+		"code_p95_ms": 3568.217
+	},
+	"source_sha256": {
+		"apps/api/internal/agent/code.go": "3e45420a735d48ef50b3c661a8e2d8ceab5e1f8f3e8a209494f526c8c9ffb6e9",
+		"apps/api/internal/agent/code_bootstrap.cjs": "4862333bae79c630f9f60c409b77ffa50b8d1350c3eb183309092a69797507cc",
+		"apps/api/internal/agent/code_comparison_test.go": "c7612ca182e0c8d935d084014b247ba6dba00bb2baba91c2a27ecf340107f2dd",
+		"apps/api/internal/agent/code_test.go": "b2d9ac8a6a4ef94c474f30bd42d6ae847ee44765689a111a43cc754891d0fbd4",
+		"apps/api/internal/agent/testdata/code-tasks-v1.json": "ec4a93295a8a54b5d46ac1e50bff1880f10a6eaadb565711ad31db30e4d63e9b",
+		"apps/api/internal/sandbox/e2b/exchange_test.go": "a5a022a4df0e55beb2c65493696c3e0f4ef73b43e5e8891635a078b24093f3ac",
+		"apps/api/internal/sandbox/e2b/live_code_test.go": "c47abce5c1d2ce05569fed5273eacdcbeb1dc6235e8a2d432211ea95caabd3dd",
+		"apps/api/migrations/00018_agent_nested_calls.sql": "c2c3fe7857d2043be9d5f7e61fecacbe664d7f9f6d96a3b10b49238259e2e4b2",
+		"apps/api/ARCHITECTURE.md": "364008aefc261b5a10a57ccf9ae43ead0f7b294aee71d49a1f0fd7df22f59245",
+		"apps/api/internal/agent/execute.go": "a66533fece006bfefd07a5e37b21a8dde3e40ebae363e577982fb973a1fe2a8c",
+		"apps/api/internal/agent/internal/agentdb/models.go": "20f59d5ac1b37d64f1d1c5fea85aa292b8060acaae4ba188a2021d47e3993358",
+		"apps/api/internal/agent/internal/agentdb/run.sql.go": "0620130dab246337e6e3d0764e9d189c3e21f5038f1f4e2b2dd6d2bed464d63a",
+		"apps/api/internal/agent/registry.go": "8e0fda718d9ef6a64fe0b54d6eafb2d9cb88125e19839f4a5a0cb5341995ba0a",
+		"apps/api/internal/agent/run.go": "6fbdebf6203a0e0c3921a10aa805fe2b6f8416448cf6dbabf75ee8c991af0ec7",
+		"apps/api/internal/database/queries/agent/run.sql": "ae2c148feb3bd525f907e5c77e8648caa3b78452bf192254ef79fe39a52c8ee6",
+		"apps/api/internal/sandbox/e2b/exec.go": "8e6529a55ca2d1aeb9d4db0a5ba4d041429213e0d4a6e1224acbbef0fb53d303",
+		"apps/api/internal/sandbox/provider.go": "a84f879ae4897c76a84aee8df26d6a886b2bf3f5bdefca87dc3a7e85f1710cf9",
+		"apps/api/internal/sandbox/service.go": "daa61a2cd5dcf6fb3291e806fa4963926ee3ad5bcbc2a975a30a8eda43d1f367"
+	}
+}

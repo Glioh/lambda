@@ -95,6 +95,9 @@ type ExecSpec struct {
 	MaxOutputBytes int
 	// OnOutput, when set, receives each accepted chunk in order. It must not retain the slice.
 	OnOutput func(OutputStream, []byte)
+	// Exchange handles bounded output chunks and optionally replies on stdin. The callback
+	// must honor ctx; an error aborts execution. Replies share MaxOutputBytes as an input cap.
+	Exchange func(context.Context, OutputStream, []byte) ([]byte, error)
 }
 
 // ExecResult is the bounded result of one command. Stdout and Stderr together never exceed

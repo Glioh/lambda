@@ -21,6 +21,7 @@ import (
 	"github.com/Glioh/lambda/apps/api/internal/agent/internal/agentdb"
 	"github.com/Glioh/lambda/apps/api/internal/ai"
 	"github.com/Glioh/lambda/apps/api/internal/chat"
+	"github.com/Glioh/lambda/apps/api/internal/sandbox"
 	"github.com/Glioh/lambda/apps/api/internal/user"
 )
 
@@ -98,6 +99,7 @@ type Service struct {
 	q           *agentdb.Queries
 	mockBackend func(context.Context, runScope, ai.ToolCall) (json.RawMessage, error)
 	connector   toolConnector
+	codeSandbox *sandbox.Service
 	activeMu    sync.Mutex
 	activeRuns  map[uuid.UUID]*activeExecution
 	releaser    RunReleaser

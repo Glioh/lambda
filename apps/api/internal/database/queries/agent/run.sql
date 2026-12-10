@@ -86,6 +86,9 @@ FROM agent_attempts WHERE run_id = sqlc.arg(run_id) AND result IS NOT NULL;
 -- name: CountAgentToolExecutions :one
 SELECT count(*)::int FROM agent_tool_executions WHERE run_id = sqlc.arg(run_id);
 
+-- name: CountAgentCodeExecutions :one
+SELECT count(*)::int FROM agent_tool_executions WHERE run_id = sqlc.arg(run_id) AND tool_name = 'codemode';
+
 -- name: CreateAgentToolExecution :execrows
 INSERT INTO agent_tool_executions (run_id, invocation_id, attempt_id, provider_call_id, tool_name,
     tool_version, execution_id, argument_digest, state)
@@ -105,3 +108,14 @@ WHERE run_id = sqlc.arg(run_id) AND invocation_id = sqlc.arg(invocation_id)
   AND provider_call_id = sqlc.arg(provider_call_id) AND tool_name = sqlc.arg(tool_name)
   AND tool_version = sqlc.arg(tool_version) AND argument_digest = sqlc.arg(argument_digest)
   AND state = 'reserved';
+
+-- name: CreateAgentNestedCall :exec
+INSERT INTO agent_nested_calls (run_id, invocation_id, attempt_id, parent_call_id, sequence, provider_call_id, tool_name, argument_digest)
+VALUES (sqlc.arg(run_id), sqlc.arg(invocation_id), sqlc.arg(attempt_id), sqlc.arg(parent_call_id), sqlc.arg(sequence), sqlc.arg(provider_call_id), sqlc.arg(tool_name), sqlc.arg(argument_digest));
+
+-- name: GetAgentNestedCall :one
+SELECT n.* FROM agent_nested_calls n
+JOIN agent_tool_executions p ON p.run_id=n.run_id AND p.invocation_id=n.invocation_id
+    AND p.provider_call_id=n.parent_call_id AND p.tool_name=n.parent_tool AND p.tool_version=n.parent_version
+WHERE n.run_id=sqlc.arg(run_id) AND n.invocation_id=sqlc.arg(invocation_id) AND n.provider_call_id=sqlc.arg(provider_call_id)
+    AND p.attempt_id=n.attempt_id AND p.state='reserved';
