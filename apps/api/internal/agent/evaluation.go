@@ -56,7 +56,7 @@ func recordsDescriptor() toolDescriptor {
 	return toolDescriptor{
 		Name:           recordsToolName,
 		Version:        "1",
-		Description:    "Read a fixed synthetic 48-record benchmark dataset by seed (1..20). Each record has id, group, score, next_seed and notes. No external data or side effects.",
+		Description:    "Read a fixed synthetic dataset by seed (1..20). Returns an object with user_id, run_id, seed and a records array of 48 objects; use result.records for array operations. Each record has id, group, score, next_seed and notes. No external data or side effects.",
 		InputSchema:    json.RawMessage(recordsSchema),
 		SchemaDigest:   schemaDigest([]byte(recordsSchema)),
 		OutputContract: "Run-owned deterministic benchmark records v1.",

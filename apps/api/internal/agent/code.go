@@ -51,7 +51,7 @@ func codeDescriptor() toolDescriptor {
 	return toolDescriptor{
 		Name:        "codemode",
 		Version:     "1",
-		Description: "Run one bounded JavaScript async body with tools.discover(), tools.schema(name), tools.invoke(name,args); return selected JSON. One execution per run.",
+		Description: "Submit a JavaScript async function BODY, not a function wrapper. Use a top-level return for selected JSON; return/await any async helper. tools.discover(), tools.schema(name) and tools.invoke(name,args) are synchronous; invoke returns the tool's JSON value, not necessarily an array. Exactly one codemode execution per run: combine all work, including fan-out, in this body with at most three nested read calls.",
 		InputSchema: json.RawMessage(
 			codeSchema,
 		),
