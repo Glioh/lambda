@@ -27,7 +27,7 @@ const (
 	activityStep      = "agent.v1.step"
 	activityDispatch  = "agent.v1.dispatch"
 	activityFinish    = "agent.v1.finish"
-	agentHeartbeat    = 10 * time.Second
+	agentHeartbeat    = 2 * time.Second
 	agentWorkflowSlop = 5 * time.Minute
 )
 
@@ -107,7 +107,7 @@ func AgentRunWorkflow(ctx workflow.Context, in AgentRunInput) error {
 
 	work := workflow.WithActivityOptions(runCtx, workflow.ActivityOptions{
 		StartToCloseTimeout: 2 * time.Minute,
-		HeartbeatTimeout:    3 * agentHeartbeat,
+		HeartbeatTimeout:    4 * agentHeartbeat,
 		RetryPolicy: &temporal.RetryPolicy{
 			InitialInterval: 2 * time.Second, BackoffCoefficient: 2, MaximumAttempts: 3,
 			NonRetryableErrorTypes: []string{
