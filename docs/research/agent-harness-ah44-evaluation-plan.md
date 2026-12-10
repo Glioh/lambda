@@ -1,6 +1,6 @@
 # AH4.4 model evaluation: prepared pilot and approval packet
 
-- Status: **Prepared; paid model execution awaits owner approval.** No paid model request has been made.
+- Status: **Approved pilot completed on 2026-12-10 UTC.** See [results and remaining gates](agent-harness-ah44-pilot-results.md). The original approval envelope below is preserved.
 - Issue: [AH4.4 #103](https://github.com/Glioh/lambda/issues/103).
 - Prior executor evidence: [AH4 implementation](agent-harness-ah4-code-mode.md).
 - Frozen machine-readable plan: [model-evaluation-v1.json](../../apps/api/internal/agent/testdata/model-evaluation-v1.json).

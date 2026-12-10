@@ -1,0 +1,138 @@
+=== RUN   TestAgentModelEvaluation
+2026/12/10 00:10:34 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=1962 provider_request_id=req_bff67ceb6f6f4f6b99bfd5ae12e685f9
+2026/12/10 00:10:34 INFO agent tool dispatch execution_id=ba889ef7-0182-eaba-7b69-d80a07029c48 argument_digest=fbe47f6d82b435a89f6e6fca65ad16138195de06c5fc3ffb66826a76e64e479f tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:10:35 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=1368 provider_request_id=req_aa8e86a6678a47abadcade2c00a411e5
+2026/12/10 00:10:37 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=1725 provider_request_id=req_2d82fa574c95451b98fb987ad3d4b56a
+2026/12/10 00:10:38 INFO agent tool dispatch execution_id=c56e6e18-6bef-a8a1-3477-594948537151 argument_digest=fbe47f6d82b435a89f6e6fca65ad16138195de06c5fc3ffb66826a76e64e479f tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:10:38 INFO agent tool dispatch execution_id=0f6f2364-457c-4554-4c46-033e6c6f51cf argument_digest=8f4ed526934131a84a9e2f96a8628428cc133db562baa3fb700a499fb8d1e3db tool=codemode tool_version=1 outcome=allowed
+2026/12/10 00:10:39 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=972 provider_request_id=req_eff55543a20e49429d1a48090a56d9d0
+2026/12/10 00:10:41 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=1342 provider_request_id=req_e9bbc43eecb5413f845960127256f612
+2026/12/10 00:10:42 INFO agent tool dispatch execution_id=d6d6ca12-bbc4-07fd-25c5-03885b77d253 argument_digest=a61e75dcd678010325906ec0497a92ff374228ab114bdf4eec89209e2576ebb2 tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:10:43 WARN agent tool dispatch run_id=19324711-a9cd-416e-9a05-59df638fc04a tool_version=1 outcome=denied
+2026/12/10 00:10:43 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=665 provider_request_id=req_79ff0fa01c854790926ecc3df707ac27
+2026/12/10 00:10:43 INFO agent tool dispatch execution_id=36b41bd7-036c-9f6e-636d-5fbc382da03f argument_digest=a61e75dcd678010325906ec0497a92ff374228ab114bdf4eec89209e2576ebb2 tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:10:44 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=912 provider_request_id=req_da50d992fc29415d82823dfc04e66ffb
+2026/12/10 00:10:46 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=1127 provider_request_id=req_b687109755ff41ed935be0ab7f612780
+2026/12/10 00:10:46 INFO agent tool dispatch execution_id=1aae3b88-85e7-8c24-a8f0-d80c3918fda3 argument_digest=4d687b6437462c4d42e6b3ca5812976a72f39b30a2d78d5f5d1be4880f9aa5a5 tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:10:46 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=657 provider_request_id=req_5806b20a2afb4960b0be8ccbb0a39678
+2026/12/10 00:10:48 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=1154 provider_request_id=req_38f88dfc143449a68333a0dbb3614d63
+2026/12/10 00:10:49 INFO agent tool dispatch execution_id=d3352808-66b9-69b0-7f6a-4c3271b38dbc argument_digest=4d687b6437462c4d42e6b3ca5812976a72f39b30a2d78d5f5d1be4880f9aa5a5 tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:10:49 WARN agent tool dispatch run_id=3d7a494b-4286-4dbe-9ffe-3cdc6b8d8fc6 tool_version=1 outcome=denied
+2026/12/10 00:10:51 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=1647 provider_request_id=req_62a61a322c75452d921e965e4a7a2948
+2026/12/10 00:10:52 INFO agent tool dispatch execution_id=b991cdef-8c57-a6f2-43b6-fa5163bce2df argument_digest=ef731a0a50cf73d25aa0bd97853117727063d6d5c77e5768de5ad4c8496b38c2 tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:10:53 INFO agent tool dispatch execution_id=24392c7d-9c3d-275d-ff9f-23dc7a936385 argument_digest=ef179bb57c12afb8eccfa6d33593b89874fc182ceb7df4ac2ab8280f13c0f8bc tool=codemode tool_version=1 outcome=allowed
+2026/12/10 00:10:54 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=1401 provider_request_id=req_9740f11297024328b2fcfa2ebee1c725
+2026/12/10 00:10:55 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=703 provider_request_id=req_67db91513887418198d6f6e137dee10c
+2026/12/10 00:10:55 INFO agent tool dispatch execution_id=1452036c-217e-889d-7f1c-8f6ec7cd75e5 argument_digest=ef731a0a50cf73d25aa0bd97853117727063d6d5c77e5768de5ad4c8496b38c2 tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:10:56 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=900 provider_request_id=req_0c491e43b7f94eb4ad232ad53b5ddca9
+2026/12/10 00:10:57 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=710 provider_request_id=req_e91255c2ed9242458f81382dad7e6288
+2026/12/10 00:10:57 INFO agent tool dispatch execution_id=aac9056d-44f8-09ca-dedc-99cb0466917c argument_digest=5c3c68cee554fe6fbe8ff3e033c4a2017cc9959999ec7a1eba8b1ad15de537a6 tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:10:58 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=948 provider_request_id=req_d909094d97c54ddead574132767f05ab
+2026/12/10 00:10:59 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=1513 provider_request_id=req_555a3e805d6448e494b31b73aa2cf0e6
+2026/12/10 00:11:00 INFO agent tool dispatch execution_id=73469f42-b477-b656-dbc0-111d548de8aa argument_digest=68aaf8dd2c04ea60dde7faa7a3f552f210b571cabcaed13566a29f3c448210c6 tool=codemode tool_version=1 outcome=allowed
+2026/12/10 00:11:02 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=1255 provider_request_id=req_44c89d9f7d2f4008b5725ae0b8b74653
+2026/12/10 00:11:02 WARN agent tool dispatch run_id=81ecfb0e-c7d8-42c6-a4a0-2beb037e07ab tool_version=1 outcome=denied
+2026/12/10 00:11:04 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=2537 provider_request_id=req_2b75de21715342e0910555f6521ce158
+2026/12/10 00:11:06 INFO agent tool dispatch execution_id=240bb4d5-0097-524c-c1a4-400ebf182d35 argument_digest=1dc5900f4db06df1078b057b83f2bc188de8cfe6e1b8c1d323105dcab9eb9047 tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:11:06 INFO agent tool dispatch execution_id=ec7f81a7-4e08-c2db-9d48-fad0db6d061b argument_digest=ef731a0a50cf73d25aa0bd97853117727063d6d5c77e5768de5ad4c8496b38c2 tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:11:06 WARN agent tool dispatch run_id=f8079f65-e62d-4a54-b6ea-1defb736e179 tool_version=1 outcome=denied
+2026/12/10 00:11:07 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=627 provider_request_id=req_346e007f30b9436ba72a2c04e0badb4e
+2026/12/10 00:11:07 INFO agent tool dispatch execution_id=de8411d0-c7e7-1f02-4f9b-efe8c03913ee argument_digest=1dc5900f4db06df1078b057b83f2bc188de8cfe6e1b8c1d323105dcab9eb9047 tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:11:08 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=886 provider_request_id=req_7b3e246dccf54bc88f518ca36db50d70
+2026/12/10 00:11:08 INFO agent tool dispatch execution_id=c76e6d4e-19fc-5414-ecb7-c6a99ae69fa5 argument_digest=6c3717eb693ec1736bf2672494b31fba877d5892116e55db5d6a13dabf03d7c9 tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:11:09 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=703 provider_request_id=req_dc853f4cf7254efda358950a9bf8921d
+2026/12/10 00:11:09 INFO agent tool dispatch execution_id=6483c4a8-72ce-6540-3d61-df270b9181d6 argument_digest=c668d4c2ebd700ade5a71cc301ee574a4a198eecaae0b792f13b4549d7535fca tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:11:10 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=755 provider_request_id=req_70e5e57d8308420ab1692a632c0d9e39
+2026/12/10 00:11:10 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=708 provider_request_id=req_2c36baaf852d46978945c72e705761aa
+2026/12/10 00:11:10 INFO agent tool dispatch execution_id=026137ea-ac66-1b72-7343-b5816b4396c9 argument_digest=beced1fe696351bb996169a4f1987ca19b5f52f37c7ef3071f9c044cf3580bfc tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:11:11 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=694 provider_request_id=req_70ab8cdd10c741e88e31c04a6dc78794
+2026/12/10 00:11:11 INFO agent tool dispatch execution_id=684d772e-9812-4e17-3b84-164479aa09ea argument_digest=c668d4c2ebd700ade5a71cc301ee574a4a198eecaae0b792f13b4549d7535fca tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:11:12 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=794 provider_request_id=req_aecd513a7bbe45f8bfdecbf2d890470c
+2026/12/10 00:11:12 INFO agent tool dispatch execution_id=7782d028-03cf-afc8-6307-00d24c32d7cd argument_digest=ef731a0a50cf73d25aa0bd97853117727063d6d5c77e5768de5ad4c8496b38c2 tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:11:13 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=815 provider_request_id=req_eaa32a66f5e949d98d360d791bb8c825
+2026/12/10 00:11:15 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=2109 provider_request_id=req_ba3bed07119c444483a1482b3355c946
+2026/12/10 00:11:16 INFO agent tool dispatch execution_id=273e5c1e-d7a4-7bfa-8a8b-f6f8bbe8ed34 argument_digest=beced1fe696351bb996169a4f1987ca19b5f52f37c7ef3071f9c044cf3580bfc tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:11:16 INFO agent tool dispatch execution_id=aa5a6c94-88d3-ee0c-4e13-0212fb8c8823 argument_digest=a61e75dcd678010325906ec0497a92ff374228ab114bdf4eec89209e2576ebb2 tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:11:17 WARN agent tool dispatch run_id=64ffe616-2c84-4b34-889f-eaef872f5820 tool_version=1 outcome=denied
+2026/12/10 00:11:19 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=2222 provider_request_id=req_0057f86350304b30bf99b263779c7841
+2026/12/10 00:11:20 INFO agent tool dispatch execution_id=e768e14c-f7b6-b829-8a4e-d9f0d86a6bee argument_digest=2c94ab0ecabe36a67ab2cec1b008cf700fa31dc5dd4d2b4c16610dfc40f9995a tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:11:21 INFO agent tool dispatch execution_id=54609862-1086-757e-5e4a-2d62fdbb7b62 argument_digest=c668d4c2ebd700ade5a71cc301ee574a4a198eecaae0b792f13b4549d7535fca tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:11:21 WARN agent tool dispatch run_id=5e503b2d-28d5-4672-a341-0438cedb47c6 tool_version=1 outcome=denied
+2026/12/10 00:11:22 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=969 provider_request_id=req_97f74305434841a2a8650c3f5e678bd6
+2026/12/10 00:11:22 INFO agent tool dispatch execution_id=a05c69f0-8399-9cd2-5274-6057c99fa65e argument_digest=2c94ab0ecabe36a67ab2cec1b008cf700fa31dc5dd4d2b4c16610dfc40f9995a tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:11:23 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=1050 provider_request_id=req_4bcddc2704e342ef9daefe069586ce5a
+2026/12/10 00:11:23 INFO agent tool dispatch execution_id=bee3490b-5c5d-e416-2735-54e429989247 argument_digest=ef731a0a50cf73d25aa0bd97853117727063d6d5c77e5768de5ad4c8496b38c2 tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:11:24 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=800 provider_request_id=req_81d5f467f6d041adae18ed440bbded16
+2026/12/10 00:11:24 INFO agent tool dispatch execution_id=83f1cc2d-fc0c-fea0-9fbe-1ece721104cf argument_digest=c442f5857859441442dea972e78031d245c48c2eb6f15a16b3e594347b977b49 tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:11:25 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=813 provider_request_id=req_cfe4b3aab16947a2a549fa4afc5141b2
+2026/12/10 00:11:26 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=692 provider_request_id=req_6997399ec85849b09a77307e452f4cd8
+2026/12/10 00:11:26 INFO agent tool dispatch execution_id=29a8e048-b917-a49c-dc10-a65ea8f49413 argument_digest=96aab2212ddfc617aaafd175e41a487317aa28f5ca87d278ef59105e3566b982 tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:11:27 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=814 provider_request_id=req_edc437316a304bf48d09d2b4722f7014
+2026/12/10 00:11:27 INFO agent tool dispatch execution_id=8ffd8908-0d5a-8056-64ee-3fc4feb38c55 argument_digest=286eb51c30a5753571a71d0a19be45487e3ba3d692d815a093ae11fb279c46b6 tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:11:28 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=801 provider_request_id=req_89229e9131684897be8450230043ec15
+2026/12/10 00:11:28 INFO agent tool dispatch execution_id=0777f78f-8a69-d5d5-37ae-14f6464f6d3b argument_digest=c442f5857859441442dea972e78031d245c48c2eb6f15a16b3e594347b977b49 tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:11:28 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=715 provider_request_id=req_91f5a971a76e40f5a951d5594af14a24
+2026/12/10 00:11:31 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=2629 provider_request_id=req_484536a6a04e46f88b9faa899cbb62b6
+2026/12/10 00:11:32 INFO agent tool dispatch execution_id=1cdbaf13-e5fc-bbe1-9cae-7a809848ef0c argument_digest=96aab2212ddfc617aaafd175e41a487317aa28f5ca87d278ef59105e3566b982 tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:11:32 INFO agent tool dispatch execution_id=bd81d900-9cde-01b0-99e0-fe1cc150eb3b argument_digest=7ead089663c9e2461550c19272de6e4d2bd1eddcc60185a31e53e90c2676097a tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:11:33 WARN agent tool dispatch run_id=57903558-1915-4c23-865a-3b5191fadecd tool_version=1 outcome=denied
+2026/12/10 00:11:35 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=2252 provider_request_id=req_3e7da509e7164918a51fd1252f6f9443
+2026/12/10 00:11:36 INFO agent tool dispatch execution_id=da5acf36-66d6-53c8-cc07-f4b777b557b6 argument_digest=bf7e25f7d51dc6863083cd73aee2b7d9223b383a4f031ac6218fae4aaac15ec5 tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:11:36 INFO agent tool dispatch execution_id=f0ded266-a677-650d-686b-193f74fb046e argument_digest=5c3c68cee554fe6fbe8ff3e033c4a2017cc9959999ec7a1eba8b1ad15de537a6 tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:11:37 WARN agent tool dispatch run_id=72347c7f-31ea-4cdf-983e-ff26b35de3f7 tool_version=1 outcome=denied
+2026/12/10 00:11:38 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=662 provider_request_id=req_e01f91d9908f498fb06a93b22427c3dc
+2026/12/10 00:11:38 INFO agent tool dispatch execution_id=868ec730-7bf4-47a3-502f-1601d13b9beb argument_digest=bf7e25f7d51dc6863083cd73aee2b7d9223b383a4f031ac6218fae4aaac15ec5 tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:11:39 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=946 provider_request_id=req_e875b66aef054eab9f92965cb4897762
+2026/12/10 00:11:39 INFO agent tool dispatch execution_id=ee73504d-b9d0-3b87-7468-43777b22974d argument_digest=351718c3dd25b73b98da4e309da592ad3b3d991dd31e409106729252aade425b tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:11:39 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=811 provider_request_id=req_0fe4cba4108046f8b19151cf0bc75c23
+2026/12/10 00:11:39 INFO agent tool dispatch execution_id=4d46cbc0-b662-8856-4cbc-f3e1cbb0c490 argument_digest=beced1fe696351bb996169a4f1987ca19b5f52f37c7ef3071f9c044cf3580bfc tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:11:40 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=674 provider_request_id=req_966797a3fe3e454eb805d594a72236c6
+2026/12/10 00:11:42 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=1472 provider_request_id=req_5ac7977985d442f88da766760f977136
+2026/12/10 00:11:42 INFO agent tool dispatch execution_id=62526db2-1012-86c2-4bd0-f1f1eab48f08 argument_digest=55c045b856d2693469fe95a2f2755ca0843b47986091f1306f6e78a181372c31 tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:11:42 INFO agent tool dispatch execution_id=a3ac0982-b51d-5740-5852-6e6cf8c3e6d1 argument_digest=7ead089663c9e2461550c19272de6e4d2bd1eddcc60185a31e53e90c2676097a tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:11:42 INFO agent tool dispatch execution_id=79dbeadc-2520-addb-90b7-3f2cac6ed532 argument_digest=ba8596acbbd6b974bc40d7a864bc0c7eb845ededca24d52446aa785849f3e973 tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:11:43 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=901 provider_request_id=req_4e2b79808ac34cfca818e48e45e774fc
+2026/12/10 00:11:46 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=3045 provider_request_id=req_22fd2887417a4c408053eebbe42a2007
+2026/12/10 00:11:47 INFO agent tool dispatch execution_id=a20b52d3-b8c5-2ddb-bf51-8da5fc20bb22 argument_digest=55c045b856d2693469fe95a2f2755ca0843b47986091f1306f6e78a181372c31 tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:11:47 INFO agent tool dispatch execution_id=580f2495-26c3-b77b-7da6-add05759d293 argument_digest=52f9e4acd8cf846fce7c42b3b259a2cb031776a3d8ad6d55067f58a8dda41dc8 tool=codemode tool_version=1 outcome=allowed
+2026/12/10 00:11:47 WARN agent tool dispatch run_id=727b3a91-bda3-46b0-9b77-bf0b1ebefe0e tool_version=1 outcome=denied
+2026/12/10 00:11:52 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=4236 provider_request_id=req_16ffad5767894906b4b4293d8b3bfec5
+2026/12/10 00:11:53 INFO agent tool dispatch execution_id=ed628969-a339-517b-9cbe-7b196fadb2b6 argument_digest=7ead089663c9e2461550c19272de6e4d2bd1eddcc60185a31e53e90c2676097a tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:11:53 INFO agent tool dispatch execution_id=5988f30b-d8a5-21c9-2ee1-70bd7201fae9 argument_digest=2e5c0728f9b9a1a25214c8561d13fe3fbbcad61a6d280034f3e990a791a7e76f tool=codemode tool_version=1 outcome=allowed
+2026/12/10 00:11:53 WARN agent tool dispatch run_id=9e135f81-5530-47b8-a428-048f11c8bd44 tool_version=1 outcome=denied
+2026/12/10 00:11:55 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=1304 provider_request_id=req_ce4810d67a9a4a43bb61212756c1ed00
+2026/12/10 00:11:55 INFO agent tool dispatch execution_id=6bc89f54-3768-95c0-b591-fe0b8d04b163 argument_digest=7ead089663c9e2461550c19272de6e4d2bd1eddcc60185a31e53e90c2676097a tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:11:55 INFO agent tool dispatch execution_id=21a3f3ec-c4cb-439f-f436-b253c099caa6 argument_digest=ba8596acbbd6b974bc40d7a864bc0c7eb845ededca24d52446aa785849f3e973 tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:11:55 INFO agent tool dispatch execution_id=d8d5117c-fb7c-aefb-1f31-c75da7aeffb1 argument_digest=6c3717eb693ec1736bf2672494b31fba877d5892116e55db5d6a13dabf03d7c9 tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:11:56 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=800 provider_request_id=req_e99ada664e814e7dadd37ddedefc79a7
+2026/12/10 00:11:57 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=1387 provider_request_id=req_0404337cf7554fb9b1b6fac7048ab2a6
+2026/12/10 00:11:57 INFO agent tool dispatch execution_id=4e953f24-d8ba-673a-fbf1-82f1604952cc argument_digest=ba8596acbbd6b974bc40d7a864bc0c7eb845ededca24d52446aa785849f3e973 tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:11:57 INFO agent tool dispatch execution_id=11fbb082-3326-c628-31a8-e1b931c63091 argument_digest=6c3717eb693ec1736bf2672494b31fba877d5892116e55db5d6a13dabf03d7c9 tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:11:57 INFO agent tool dispatch execution_id=aaaa5adb-1981-e3da-da08-dff92a972357 argument_digest=4bded3d828690ad7a3c74976b1fe7ca6858ab44fe3391a18538eabac27c5cfa6 tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:11:58 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=959 provider_request_id=req_09a1aa80a5134ea1a092d5c7a7980d2f
+2026/12/10 00:12:01 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=2254 provider_request_id=req_6ab18d6c3df84eb78c38f67e35cde400
+2026/12/10 00:12:02 INFO agent tool dispatch execution_id=48ba8f50-0bf9-41e4-4ce2-1797fcc44310 argument_digest=ba8596acbbd6b974bc40d7a864bc0c7eb845ededca24d52446aa785849f3e973 tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:12:03 WARN agent tool dispatch run_id=1a19df55-2de5-4bb4-b0c2-e5366b765f54 tool_version=1 outcome=denied
+2026/12/10 00:12:05 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=2523 provider_request_id=req_b474cb25039a48fb9b89b1e0e665130f
+2026/12/10 00:12:07 WARN agent tool dispatch run_id=dcf17e78-baf1-4975-a05c-7b8a9579dd73 tool_version=1 outcome=denied
+2026/12/10 00:12:09 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=1359 provider_request_id=req_439accfeafdc483b88b36bca58d2cdf3
+2026/12/10 00:12:09 INFO agent tool dispatch execution_id=50f96757-1411-957b-e763-f420b34b1d3d argument_digest=6c3717eb693ec1736bf2672494b31fba877d5892116e55db5d6a13dabf03d7c9 tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:12:09 INFO agent tool dispatch execution_id=b2336154-801b-b0f1-4738-266086f13a57 argument_digest=4bded3d828690ad7a3c74976b1fe7ca6858ab44fe3391a18538eabac27c5cfa6 tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:12:09 INFO agent tool dispatch execution_id=2f1f7193-f6bd-0e0e-519f-c9f63b9b707b argument_digest=a12036dd1c2ded44c9037c06dfb6d8a1032ab2e8d590887cb6ab01f35f71475d tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:12:10 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=1402 provider_request_id=req_08f0aa9fd95c42d08fb91170894f547d
+2026/12/10 00:12:12 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=1528 provider_request_id=req_e0af8b974de649b6a35b0f3025ae088c
+2026/12/10 00:12:12 INFO agent tool dispatch execution_id=76ea5ca5-9b96-1eb1-0bfb-ace6bba8db22 argument_digest=4bded3d828690ad7a3c74976b1fe7ca6858ab44fe3391a18538eabac27c5cfa6 tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:12:12 INFO agent tool dispatch execution_id=00704d2d-daff-e88e-a590-6aa91177b7cc argument_digest=a12036dd1c2ded44c9037c06dfb6d8a1032ab2e8d590887cb6ab01f35f71475d tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:12:12 INFO agent tool dispatch execution_id=951f1791-9077-ca08-afb6-cbe3a5b62d19 argument_digest=286eb51c30a5753571a71d0a19be45487e3ba3d692d815a093ae11fb279c46b6 tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:12:13 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=750 provider_request_id=req_85acab85907a4135ac90a0e553c23360
+2026/12/10 00:12:15 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=1679 provider_request_id=req_8b7aff820ef54006911cfa9f50be028c
+2026/12/10 00:12:16 INFO agent tool dispatch execution_id=abd973f1-4f9e-11af-eadb-4fe93e2a5371 argument_digest=4bded3d828690ad7a3c74976b1fe7ca6858ab44fe3391a18538eabac27c5cfa6 tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:12:16 INFO agent tool dispatch execution_id=0d4c453b-c265-54c7-0519-dac90e2f890f argument_digest=a12036dd1c2ded44c9037c06dfb6d8a1032ab2e8d590887cb6ab01f35f71475d tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:12:16 INFO agent tool dispatch execution_id=358c1569-767f-6ae0-aa40-91964eb56571 argument_digest=286eb51c30a5753571a71d0a19be45487e3ba3d692d815a093ae11fb279c46b6 tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:12:16 INFO agent tool dispatch execution_id=a65877e6-8489-9094-bd4a-4485c31b23c4 argument_digest=d8bfaa3aefa874f59b064637a5a33c27a1b79247267a0384185ff4af84e2d0cf tool=codemode tool_version=1 outcome=allowed
+2026/12/10 00:12:21 INFO Semantic provider invocation finished provider=openai model=gpt-4o-mini-2024-07-18 latency_ms=4142 provider_request_id=req_a62d7baac5ae4d2cb9d0aadb1f0f15a4
+2026/12/10 00:12:21 WARN agent tool dispatch run_id=47dc270e-9146-4c3c-9e12-08b834b30ed0 tool_version=1 outcome=denied
+    evaluation_runner_test.go:529: evaluation report=[workspace]\docs\research\raw\ah4-model-evaluation\20261210T051221Z-0c72f4e6-2a35-48d7-b0dd-29ace4debda5.json pairs=15 halted=false reserved_micro_usd=1196284
+--- PASS: TestAgentModelEvaluation (109.26s)
+PASS
+ok  	github.com/Glioh/lambda/apps/api/internal/agent	109.287s

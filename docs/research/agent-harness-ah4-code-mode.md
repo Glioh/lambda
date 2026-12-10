@@ -144,4 +144,4 @@ Final verification passed in order: `npm run format`, `npm run format:check`, `n
 
 The code-envelope fuzz target completed 23,484 executions in a bounded three-second fuzz run without an invariant failure.
 
-Subsequent AH4.4 preparation adds a bounded live semantic transport, meaningful synthetic large-payload controls and an opt-in pilot runner. The historical missing-gate inventory above describes the original implementation checkpoint. See the [current evaluation/approval packet](agent-harness-ah44-evaluation-plan.md); paid execution and threshold ratification still await approval.
+Subsequent AH4.4 preparation adds a bounded live semantic transport, meaningful synthetic large-payload controls and an opt-in pilot runner. The historical missing-gate inventory above describes the original implementation checkpoint. See the [evaluation packet](agent-harness-ah44-evaluation-plan.md) and [completed owner-authorized pilot](agent-harness-ah44-pilot-results.md). The pilot did not meet the proposed benefit gates; diagnosis, a separately authorized follow-up and threshold ratification remain open.
