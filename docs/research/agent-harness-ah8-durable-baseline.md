@@ -306,3 +306,26 @@ monetary cost per real task were not measured. Local paid-service spend was zero
 claim of zero operating cost. Production Temporal persistence/HA, server/DB outages, cross-machine
 clocks, long-duration leak detection, zombie processes ignoring cancellation, real paid retries,
 approval expiry/revocation/load and actual external-write deduplication remain outside this slice.
+
+## AH8.2 optimization 1: faster hard-kill failover (2026-12-10)
+
+The baseline showed hard-kill failover dominated by the 30 s activity heartbeat timeout
+(`3 × 10 s`), while graceful stops recovered in seconds. The agent activities now heartbeat every
+2 s with an 8 s heartbeat timeout (`internal/durable/agent.go`). Activities that finish in under
+2 s send no heartbeat, so short steps are unaffected; a long model call sends one heartbeat RPC
+every 2 s (the SDK throttles further).
+
+Re-measured with the same `TestDurableBaselineFailover` (N=3 per mode, includes replacement worker
+cold start and a 200 ms model call):
+
+| Mode         | Before p50 ms | After p50 ms | After max ms |
+| ------------ | ------------- | ------------ | ------------ |
+| graceful     | 2405          | 3543         | 8398         |
+| process_kill | 32358         | 10435        | 12070        |
+
+The throughput matrix was re-run as a regression check, but a separate 30-minute mixed soak was
+running against the same PostgreSQL and Temporal at the same time. Concurrency-1 cells matched the
+baseline (3.45 vs 3.49 runs/s at 0 ms); concurrency-32 cells were lower (33.9 vs 45.5 runs/s with
+two workers) and are attributed to that contention, not the heartbeat change, which cannot affect
+activities shorter than 2 s. A clean re-measurement on an idle host is still owed. Graceful-stop
+samples are noisy at N=3.

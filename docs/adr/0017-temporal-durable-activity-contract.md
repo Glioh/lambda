@@ -85,14 +85,14 @@ operations API, not through an unbounded in-process channel.
 Activity names are versioned (`agent.v1.*`, `maintenance.v1.*`). A behavior change ships as a new
 name or behind `workflow.GetVersion`; old workers keep the old name until their histories drain.
 
-| Activity               | Start-to-close / heartbeat          | Retry policy                                   | Non-retryable classes                                           |
-| ---------------------- | ----------------------------------- | ---------------------------------------------- | --------------------------------------------------------------- |
-| `agent.v1.claim`       | 10 s / —                            | 1 s ×2, max 5 attempts                         | `not_found`, `terminal`, `superseded`, `stale_epoch`, `invalid` |
-| `agent.v1.step`        | invocation deadline (≤120 s) / 20 s | 2 s, max 2 attempts (one paid retry at most)   | above + `budget`, `unknown_usage_unaffordable`, `refusal`       |
-| `agent.v1.dispatch`    | tool deadline (≤60 s) / 15 s        | 1 s ×2, max 3 attempts, read-only effects only | above + `effect_unknown`, `denied`, `invalid_output`            |
-| `agent.v1.finalize`    | 15 s / —                            | 1 s ×2 capped 30 s, max 20 attempts            | `not_found` (Chat deleted: nothing to publish)                  |
-| `agent.v1.release`     | 60 s / —                            | 5 s ×2 capped 5 min, max 10 attempts           | none; exhaustion leaves `cleanup_pending` for the sandbox sweep |
-| `maintenance.v1.<job>` | 5 min / 30 s                        | 30 s ×2, max 3 attempts                        | none                                                            |
+| Activity               | Start-to-close / heartbeat        | Retry policy                                                                             | Non-retryable classes                                           |
+| ---------------------- | --------------------------------- | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `agent.v1.claim`       | 10 s / —                          | 1 s ×2, max 5 attempts                                                                   | `not_found`, `terminal`, `superseded`, `stale_epoch`, `invalid` |
+| `agent.v1.step`        | 120 s / 8 s (heartbeat every 2 s) | 2 s ×2, max 3 attempts; the owner caps model invocations per step at 2                   | above + `budget`, `unknown_usage_unaffordable`, `refusal`       |
+| `agent.v1.dispatch`    | 120 s / 8 s (heartbeat every 2 s) | 2 s ×2, max 3 attempts; only `safe_read` and approved `idempotent` calls are re-executed | above + `effect_unknown`, `denied`, `invalid_output`            |
+| `agent.v1.finalize`    | 15 s / —                          | 1 s ×2 capped 30 s, max 20 attempts                                                      | `not_found` (Chat deleted: nothing to publish)                  |
+| `agent.v1.release`     | 60 s / —                          | 5 s ×2 capped 5 min, max 10 attempts                                                     | none; exhaustion leaves `cleanup_pending` for the sandbox sweep |
+| `maintenance.v1.<job>` | 5 min / 30 s                      | 30 s ×2, max 3 attempts                                                                  | none                                                            |
 
 Model invocation is read-only but paid. A retry of `step` is allowed only when the earlier attempt
 is recorded (`failed`/`cancelled`/`unknown`) and AH5 accounting can settle the earlier attempt's
