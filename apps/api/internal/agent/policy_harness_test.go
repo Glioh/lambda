@@ -302,8 +302,10 @@ type policyHookConnector struct {
 	after func()
 }
 
-func (h policyHookConnector) Call(ctx context.Context, name string, args json.RawMessage) (json.RawMessage, error) {
-	out, err := h.toolConnector.Call(ctx, name, args)
+func (h policyHookConnector) Call(
+	ctx context.Context, scope runScope, name string, args json.RawMessage,
+) (json.RawMessage, error) {
+	out, err := h.toolConnector.Call(ctx, scope, name, args)
 	if h.after != nil {
 		h.after()
 	}
@@ -345,18 +347,19 @@ func (s *policyScenario) arm(fault string, hook func()) {
 		mode = "good"
 	}
 
-	s.f.runs.connector = policyHookConnector{
-		toolConnector: fixtureConnector(func(ctx context.Context) *exec.Cmd {
-			cmd := exec.CommandContext(ctx, executable, "-test.run=^TestMCPFixtureServer$")
-			cmd.Env = []string{
-				"LAMBDA_MCP_FIXTURE=" + mode, "LAMBDA_MCP_CALL_LOG=" + s.callLog,
-				githubMCPSecretEnv + "=" + policyCanary,
-			}
+	// The canary token reaches the fixture server only through the secrets owner, resolved for the
+	// persisted run's owner, exactly as the pinned connector resolves its token.
+	store := testSecrets(s.t, s.f.pool)
+	putToken(s.t, store, s.owner.ID, policyCanary)
 
-			return cmd
-		}),
-		after: hook,
-	}
+	connector := fixtureConnector(func(ctx context.Context) *exec.Cmd {
+		cmd := exec.CommandContext(ctx, executable, "-test.run=^TestMCPFixtureServer$")
+		cmd.Env = []string{"LAMBDA_MCP_FIXTURE=" + mode, "LAMBDA_MCP_CALL_LOG=" + s.callLog}
+
+		return cmd
+	})
+	connector.credentials = store
+	s.f.runs.connector = policyHookConnector{toolConnector: connector, after: hook}
 }
 
 func (s *policyScenario) nativeOutput(

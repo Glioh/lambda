@@ -466,8 +466,13 @@ func (s *Service) DiscoverTools(
 			return toolPage{}, context.DeadlineExceeded
 		}
 
+		scope := runScope{
+			userID: run.UserID, workspaceID: run.ProjectWorkspaceID, chatID: run.ChatID,
+			runID: run.ID, generationID: run.GenerationID, configVersion: run.ConfigVersion,
+		}
+
 		checkCtx, cancel := context.WithTimeout(ctx, timeout)
-		err := s.connector.Validate(checkCtx)
+		err := s.connector.Validate(checkCtx, scope)
 
 		cancel()
 
@@ -475,10 +480,6 @@ func (s *Service) DiscoverTools(
 			return toolPage{}, ErrInvalidRequest
 		}
 
-		scope := runScope{
-			userID: run.UserID, workspaceID: run.ProjectWorkspaceID, chatID: run.ChatID,
-			runID: run.ID, generationID: run.GenerationID, configVersion: run.ConfigVersion,
-		}
 		if err := s.checkExecutable(ctx, u.ID, scope); err != nil {
 			return toolPage{}, err
 		}

@@ -957,7 +957,7 @@ func (s *Service) dispatchTrusted(
 			return nil, "", "", ErrInvalidRequest
 		}
 
-		encoded, err = s.connector.Call(toolCtx, tool.Name, call.Arguments)
+		encoded, err = s.connector.Call(toolCtx, scope, tool.Name, call.Arguments)
 	default:
 		return nil, "", "", ErrInvalidRequest
 	}
