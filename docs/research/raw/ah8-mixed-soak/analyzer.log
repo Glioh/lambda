@@ -1,0 +1,236 @@
+{
+  "phases": [
+    {
+      "phase": "before",
+      "elapsed_seconds": 119.8367467,
+      "classes": [
+        {
+          "class": "chat",
+          "operations": 720,
+          "users": 30,
+          "errors": 0,
+          "error_examples": [],
+          "throughput_per_second": 6.0081737849780925,
+          "latency_ms": {
+            "n": 720,
+            "p50": 1922.5241,
+            "p95": 1949.8414,
+            "p99": 2275.9251,
+            "min": 1910.6035,
+            "max": 3075.1072
+          },
+          "first_token_ms": {
+            "n": 720,
+            "p50": 303.7163,
+            "p95": 314.9904,
+            "p99": 339.8483,
+            "min": 301.1295,
+            "max": 502.7811
+          },
+          "first_tool_reservation_ms": {
+            "n": 0,
+            "p50": null,
+            "p95": null,
+            "p99": null,
+            "min": null,
+            "max": null
+          }
+        }
+      ]
+    },
+    {
+      "phase": "mixed",
+      "elapsed_seconds": 1802.5769632000001,
+      "classes": [
+        {
+          "class": "chat",
+          "operations": 10800,
+          "users": 30,
+          "errors": 0,
+          "error_examples": [],
+          "throughput_per_second": 5.991422402751363,
+          "latency_ms": {
+            "n": 10800,
+            "p50": 1920.2855,
+            "p95": 1961.314,
+            "p99": 2058.4152,
+            "min": 1904.6589,
+            "max": 2533.2086
+          },
+          "first_token_ms": {
+            "n": 10800,
+            "p50": 303.594,
+            "p95": 309.4169,
+            "p99": 357.0765,
+            "min": 301.1219,
+            "max": 787.1509
+          },
+          "first_tool_reservation_ms": {
+            "n": 0,
+            "p50": null,
+            "p95": null,
+            "p99": null,
+            "min": null,
+            "max": null
+          }
+        },
+        {
+          "class": "request",
+          "operations": 3600,
+          "users": 10,
+          "errors": 0,
+          "error_examples": [],
+          "throughput_per_second": 1.997140800917121,
+          "latency_ms": {
+            "n": 3600,
+            "p50": 446.8736,
+            "p95": 536.8328,
+            "p99": 796.2752,
+            "min": 432.6886,
+            "max": 1999.6268
+          },
+          "first_token_ms": {
+            "n": 0,
+            "p50": null,
+            "p95": null,
+            "p99": null,
+            "min": null,
+            "max": null
+          },
+          "first_tool_reservation_ms": {
+            "n": 3600,
+            "p50": 227.674,
+            "p95": 269.502,
+            "p99": 428.066,
+            "min": 147.166,
+            "max": 928.76
+          }
+        },
+        {
+          "class": "durable",
+          "operations": 3600,
+          "users": 10,
+          "errors": 0,
+          "error_examples": [],
+          "throughput_per_second": 1.997140800917121,
+          "latency_ms": {
+            "n": 3600,
+            "p50": 674.8217,
+            "p95": 890.0799,
+            "p99": 2676.7133,
+            "min": 490.2948,
+            "max": 32783.5042
+          },
+          "first_token_ms": {
+            "n": 0,
+            "p50": null,
+            "p95": null,
+            "p99": null,
+            "min": null,
+            "max": null
+          },
+          "first_tool_reservation_ms": {
+            "n": 3600,
+            "p50": 357.891,
+            "p95": 506.633,
+            "p99": 786.002,
+            "min": 184.588,
+            "max": 32493.493
+          }
+        }
+      ]
+    },
+    {
+      "phase": "after",
+      "elapsed_seconds": 119.82210099999999,
+      "classes": [
+        {
+          "class": "chat",
+          "operations": 720,
+          "users": 30,
+          "errors": 0,
+          "error_examples": [],
+          "throughput_per_second": 6.008908156267433,
+          "latency_ms": {
+            "n": 720,
+            "p50": 1920.368,
+            "p95": 1936.0135,
+            "p99": 2140.7625,
+            "min": 1909.8671,
+            "max": 2625.9007
+          },
+          "first_token_ms": {
+            "n": 720,
+            "p50": 303.5657,
+            "p95": 306.0884,
+            "p99": 308.6277,
+            "min": 301.2088,
+            "max": 517.5017
+          },
+          "first_tool_reservation_ms": {
+            "n": 0,
+            "p50": null,
+            "p95": null,
+            "p99": null,
+            "min": null,
+            "max": null
+          }
+        }
+      ]
+    }
+  ],
+  "comparison": [
+    {
+      "percentile": "p50",
+      "before_ms": 1922.5241,
+      "mixed_ms": 1920.2855,
+      "after_ms": 1920.368,
+      "control_mean_ms": 1921.44605,
+      "mixed_increase_percent": -0.060399822310908124
+    },
+    {
+      "percentile": "p95",
+      "before_ms": 1949.8414,
+      "mixed_ms": 1961.314,
+      "after_ms": 1936.0135,
+      "control_mean_ms": 1942.9274500000001,
+      "mixed_increase_percent": 0.9463322987175893
+    },
+    {
+      "percentile": "p99",
+      "before_ms": 2275.9251,
+      "mixed_ms": 2058.4152,
+      "after_ms": 2140.7625,
+      "control_mean_ms": 2208.3437999999996,
+      "mixed_increase_percent": -6.789187444454969
+    }
+  ],
+  "gates": {
+    "thirty_minute_mixed": true,
+    "fifty_users": true,
+    "periodic_restarts": true,
+    "zero_errors": true,
+    "terminal_publication_tools": true,
+    "approval_coverage": true,
+    "resource_stability": false,
+    "chat_tail_within_twenty_percent": true
+  }
+}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: mixed-soak evidence gates failed; inspect analysis.json
+    at <anonymous> (C:\Users\tgsmc\.t3\worktrees\lambda\t3-935cb90a-f5c3140fbaa00d14\loadtest\src\analyze-mixed-soak.ts:330:2)
+    at ModuleJob.run (node:internal/modules/esm/module_job:413:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:660:26)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.13.0

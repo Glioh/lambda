@@ -1,0 +1,12 @@
+{
+	"cpus": 24,
+	"go": "go1.27.4",
+	"goarch": "amd64",
+	"goos": "windows",
+	"recorded_at": "2026-12-10T19:25:26.7501889Z",
+	"results": {
+		"elapsed_ms": 1802576.9632,
+		"scheduled_seconds": 1800,
+		"started": "2026-12-10T18:55:24.144779Z"
+	}
+}

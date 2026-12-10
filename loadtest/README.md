@@ -23,6 +23,17 @@ is used; production accepts verified Bearer tokens.
 Benchmarks exclude JWT network bootstrap and external User directory synchronization.
 Use the permanent lifecycle tests for billing, isolation, timeout and persistence correctness.
 
+The separate AH8 mixed Chat/request-owned/durable soak lives beside the durable
+tests. From the repo root on Windows, run
+`pwsh -NoProfile -File loadtest/run-mixed-soak.ps1`. Its defaults are two-minute
+Chat-only controls around a thirty-minute, fifty-User mixed phase with periodic
+worker subprocess restarts. It requires the local API compose services, creates
+its own database and task queue, and never calls a paid provider or E2B. See the
+[full protocol, results and limits](../docs/research/agent-harness-ah8-mixed-soak.md).
+The output directory must be fresh; use `-OutDir` for a repeat. The analyzer exits
+nonzero when any measurement/correctness/stability gate fails, preserving the raw
+evidence for diagnosis.
+
 Set `GO_BENCH_STREAM_ONLY=1` to run only stream probes and save a separate
 `results/raw/go-cutover-streams.json`. Stream probes use up to 500 connections;
 route probes use 50 reusable connections.

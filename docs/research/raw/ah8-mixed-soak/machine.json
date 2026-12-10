@@ -1,0 +1,157 @@
+{
+	"recorded_at": "2026-12-10T18:53:12.5451941Z",
+	"source": "30d6a696eab060baa8d8003c63460ceb46957496",
+	"status": [
+		"?? apps/api/internal/durable/bench_mixed_test.go",
+		"?? apps/api/internal/durable/bench_mixed_worker_test.go",
+		"?? loadtest/run-mixed-soak.ps1",
+		"?? loadtest/src/analyze-mixed-soak.ts",
+		"?? loadtest/test/mixed-soak.test.ts"
+	],
+	"os": {
+		"Caption": "Microsoft Windows 11 Home",
+		"Version": "10.0.26200",
+		"TotalVisibleMemorySize": 33257584
+	},
+	"cpu": [
+		{
+			"Name": "13th Gen Intel(R) Core(TM) i7-13700F",
+			"NumberOfCores": 16,
+			"NumberOfLogicalProcessors": 24
+		}
+	],
+	"go": "go version go1.27.4 windows/amd64",
+	"node": "v24.13.0",
+	"docker": "\"29.1.3\" 24 16615895040 \"Docker Desktop\"",
+	"containers": [
+		{
+			"Names": "sim-e6-copy-d",
+			"Image": "nemo-sim:dev",
+			"ID": "d24998a0ab32",
+			"State": "running",
+			"Status": "Up 11 seconds"
+		},
+		{
+			"Names": "sim-e6-copy-c",
+			"Image": "nemo-sim:dev",
+			"ID": "fa7703adb9a7",
+			"State": "running",
+			"Status": "Up 12 seconds"
+		},
+		{
+			"Names": "sim-e6-copy-b",
+			"Image": "nemo-sim:dev",
+			"ID": "74ed05deb33b",
+			"State": "running",
+			"Status": "Up 12 seconds"
+		},
+		{
+			"Names": "sim-e6-copy-a",
+			"Image": "nemo-sim:dev",
+			"ID": "cc5f37b526d2",
+			"State": "running",
+			"Status": "Up 13 seconds"
+		},
+		{
+			"Names": "lambda-api-temporal-1",
+			"Image": "temporalio/temporal:1.10.2",
+			"ID": "ea1e2a5bcd4d",
+			"State": "running",
+			"Status": "Up About an hour (healthy)"
+		},
+		{
+			"Names": "lambda-api-postgres-1",
+			"Image": "postgres:17",
+			"ID": "57cd7a7028ae",
+			"State": "running",
+			"Status": "Up About an hour (healthy)"
+		},
+		{
+			"Names": "supabase_studio_repute",
+			"Image": "public.ecr.aws/supabase/studio:2026.08.17-sha-0c1da8f",
+			"ID": "41bc86e163c6",
+			"State": "running",
+			"Status": "Up About an hour (healthy)"
+		},
+		{
+			"Names": "supabase_pg_meta_repute",
+			"Image": "public.ecr.aws/supabase/postgres-meta:v0.98.0",
+			"ID": "9dd2520827d4",
+			"State": "running",
+			"Status": "Up About an hour (healthy)"
+		},
+		{
+			"Names": "supabase_storage_repute",
+			"Image": "public.ecr.aws/supabase/storage-api:v1.71.0",
+			"ID": "98252aadddfb",
+			"State": "running",
+			"Status": "Up About an hour (healthy)"
+		},
+		{
+			"Names": "supabase_rest_repute",
+			"Image": "public.ecr.aws/supabase/postgrest:v14.5",
+			"ID": "ff2d69142a78",
+			"State": "running",
+			"Status": "Up About an hour"
+		},
+		{
+			"Names": "supabase_realtime_repute",
+			"Image": "public.ecr.aws/supabase/realtime:v2.129.3",
+			"ID": "b1bf3588a2bd",
+			"State": "running",
+			"Status": "Up About an hour (healthy)"
+		},
+		{
+			"Names": "supabase_inbucket_repute",
+			"Image": "public.ecr.aws/supabase/mailpit:v1.30.2",
+			"ID": "611e1456d05a",
+			"State": "running",
+			"Status": "Up About an hour (healthy)"
+		},
+		{
+			"Names": "supabase_auth_repute",
+			"Image": "public.ecr.aws/supabase/gotrue:v2.196.0",
+			"ID": "851369ff1d70",
+			"State": "running",
+			"Status": "Up About an hour (healthy)"
+		},
+		{
+			"Names": "supabase_kong_repute",
+			"Image": "public.ecr.aws/supabase/kong:2.8.1",
+			"ID": "d16d07f20518",
+			"State": "running",
+			"Status": "Up About an hour (healthy)"
+		},
+		{
+			"Names": "supabase_vector_repute",
+			"Image": "public.ecr.aws/supabase/vector:0.53.0-alpine",
+			"ID": "54c82ab52a5d",
+			"State": "restarting",
+			"Status": "Restarting (0) 31 seconds ago"
+		},
+		{
+			"Names": "supabase_analytics_repute",
+			"Image": "public.ecr.aws/supabase/logflare:1.50.4",
+			"ID": "14d4ccbe3c64",
+			"State": "running",
+			"Status": "Up About an hour (healthy)"
+		},
+		{
+			"Names": "supabase_db_repute",
+			"Image": "public.ecr.aws/supabase/postgres:17.6.1.166",
+			"ID": "4952a9ea502a",
+			"State": "running",
+			"Status": "Up About an hour (healthy)"
+		}
+	],
+	"hashes": [
+		{
+			"Hash": "B669CCE7E5F8738DA72E4B1BC6370D272FA1B254DEC16670B4F816F5A6FB8777",
+			"Path": "C:\\Users\\tgsmc\\.t3\\worktrees\\lambda\\t3-935cb90a-f5c3140fbaa00d14\\apps\\api\\internal\\durable\\bench_mixed_test.go"
+		},
+		{
+			"Hash": "5FFCC383654069CE9A15BA84224876B21E2694452346BE5FEF316844E1AAABB3",
+			"Path": "C:\\Users\\tgsmc\\.t3\\worktrees\\lambda\\t3-935cb90a-f5c3140fbaa00d14\\apps\\api\\internal\\durable\\bench_mixed_worker_test.go"
+		}
+	]
+}

@@ -1,0 +1,21 @@
+{
+	"cpus": 24,
+	"go": "go1.27.4",
+	"goarch": "amd64",
+	"goos": "windows",
+	"recorded_at": "2026-12-10T18:53:24.3003664Z",
+	"results": {
+		"chat_lanes": 30,
+		"control_seconds": 120,
+		"database": "lambda_test_4762c419f5f6",
+		"durable_lanes": 10,
+		"duration_seconds": 1800,
+		"lane_period_seconds": 5,
+		"model_delay_ms": 200,
+		"queue": "te34fc3e2-agent",
+		"request_lanes": 10,
+		"source": "30d6a69",
+		"users": 50,
+		"write_every_durable": 10
+	}
+}

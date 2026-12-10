@@ -1,0 +1,26 @@
+{
+	"cpus": 24,
+	"go": "go1.27.4",
+	"goarch": "amd64",
+	"goos": "windows",
+	"recorded_at": "2026-12-10T19:27:26.7415202Z",
+	"results": {
+		"approvals": {
+			"consumed": 120,
+			"denied": 120,
+			"expired": 120
+		},
+		"checks": {
+			"bad_chat_completions": 0,
+			"duplicate_completed_calls": 0,
+			"nonterminal_runs": 0,
+			"pending_approvals": 0,
+			"publication_violations": 0,
+			"tool_count_violations": 0
+		},
+		"statuses": {
+			"succeeded": 7200
+		},
+		"write_effects": 120
+	}
+}

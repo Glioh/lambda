@@ -1,0 +1,118 @@
+<!doctype html>
+<html>
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width" />
+		<title>AH8 measured mixed soak</title>
+		<style>
+			body {
+				margin: 0;
+				font: 14px var(--font-sans);
+				color: var(--foreground);
+			}
+			figure {
+				margin: 0 0 20px;
+			}
+			figcaption {
+				font-weight: 650;
+				margin: 0 0 12px;
+			}
+			.row {
+				display: grid;
+				grid-template-columns: 94px 1fr 60px;
+				gap: 12px;
+				align-items: center;
+				margin: 10px 0;
+				font-size: 12px;
+			}
+			.track {
+				height: 18px;
+				background: var(--secondary);
+				border-radius: 3px;
+				overflow: hidden;
+			}
+			.track > div {
+				height: 18px;
+			}
+			b {
+				text-align: right;
+				font: 12px var(--font-mono);
+			}
+			p {
+				font-size: 12px;
+				line-height: 1.5;
+				color: var(--muted-foreground);
+				margin: 4px 0 20px;
+			}
+			.fail {
+				color: var(--warning);
+			}
+			.pass {
+				color: var(--success);
+			}
+		</style>
+	</head>
+	<body>
+		<figure>
+			<figcaption>Chat completion latency · ms</figcaption>
+			<div class="row">
+				<span>p95 control</span>
+				<div class="track">
+					<div style="width: 77.71709800000001%; background: var(--chart-1)"></div>
+				</div>
+				<b>1942.9</b>
+			</div>
+			<div class="row">
+				<span>p95 mixed</span>
+				<div class="track"><div style="width: 78.45256%; background: var(--chart-2)"></div></div>
+				<b>1961.3</b>
+			</div>
+			<div class="row">
+				<span>p99 control</span>
+				<div class="track">
+					<div style="width: 88.33375199999999%; background: var(--chart-1)"></div>
+				</div>
+				<b>2208.3</b>
+			</div>
+			<div class="row">
+				<span>p99 mixed</span>
+				<div class="track"><div style="width: 82.336608%; background: var(--chart-2)"></div></div>
+				<b>2058.4</b>
+			</div>
+		</figure>
+		<p class="pass">
+			Mixed p95 +0.95%; p99 −6.79% versus mean of controls. Local +20% comparison gate passed.
+		</p>
+		<figure>
+			<figcaption>Open connections · early/late window medians</figcaption>
+			<div class="row">
+				<span>Parent early</span>
+				<div class="track"><div style="width: 28.125%; background: var(--chart-1)"></div></div>
+				<b>9.0</b>
+			</div>
+			<div class="row">
+				<span>Parent late</span>
+				<div class="track"><div style="width: 62.5%; background: var(--chart-3)"></div></div>
+				<b>20.0</b>
+			</div>
+			<div class="row">
+				<span>All DB early</span>
+				<div class="track"><div style="width: 50%; background: var(--chart-1)"></div></div>
+				<b>16.0</b>
+			</div>
+			<div class="row">
+				<span>All DB late</span>
+				<div class="track"><div style="width: 90.625%; background: var(--chart-3)"></div></div>
+				<b>29.0</b>
+			</div>
+		</figure>
+		<p class="fail">
+			Stability gate failed: parent +11 and all DB +13; budget +8. Idle pool expansion observed; no
+			production capacity claim.
+		</p>
+		<p>
+			30-minute mixed phase · 50 Users · 18,000 operations · 15 worker restarts · zero execution
+			errors. Shared local infrastructure and deterministic mocks.
+		</p>
+	</body>
+</html>

@@ -1,0 +1,6 @@
+2026-12-10T19:14Z read-only diagnosis during soak; one extra psql connection included as active.
+ state  | count |  oldest_state
+--------+-------+-----------------
+ active |     1 | 00:00:00.002303
+ idle   |    29 | 00:02:16.977779
+(2 rows)
