@@ -43,6 +43,11 @@ Stop new work at the ceiling; retain completed evidence and mark active unknown 
 
 ## Stage 2: paid product policy (separate decision)
 
+The [AH5.2 paid policy proposal](../research/agent-harness-ah52-paid-policy-proposal.md)
+was prepared for owner review on 2026-12-10. It is **not accepted** and does not amend this
+ADR's authorized scope. Its prices, holds, settlement and retention exception require
+explicit review; no paid activation or additional evaluation is authorized by preparation.
+
 Before paid agent availability, product/billing must define and approve a user-visible pricing
 model, admission reservation, per-run and account limits, Credit or currency relationship,
 price changes, cancellation, retries, refunds (if any), taxes/receipts as applicable, usage
