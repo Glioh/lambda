@@ -25,28 +25,37 @@
 "Real" means the real Temporal dev server and real PostgreSQL; "PG" means PostgreSQL with the
 activity functions called directly (the same code the workers run).
 
-| Fault                                                   | Expected outcome                                                                 | Test                                                            | Infra |
-| ------------------------------------------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------- | ----- |
-| Worker stops while the model call is in flight          | Attempt left `started` → `unknown`; one retry on another worker; one publication | `TestWorkerLossFailsOverWithoutDuplicatePublication`            | Real  |
-| Worker stops around the step's acknowledgement          | Retry replays the committed result: one model call, one publication              | `TestAcknowledgementLossReplaysCommittedStep`                   | Real  |
-| Provider answered, record never committed (twice)       | Second retry refused; `incomplete/invocation_unknown`; no third call             | `TestDurableUnknownAttemptIsBoundedNotSuccess`                  | PG    |
-| Duplicate start / start after completion                | Same workflow; no second execution or attempt                                    | `TestAgentRunWorkflowEndToEndKeepsContentOutOfHistory`          | Real  |
-| `StartWorkflow` lost after the durable record committed | Reconciler starts it                                                             | `TestReconcilerStartsLostWorkflowStart`                         | Real  |
-| Workflow vanished while the run is `running`            | Reconciler finalizes `incomplete/workflow_lost`                                  | `TestReconcilerFinalizesRunWhoseWorkflowVanished`               | Real  |
-| Stale workflow execution / epoch                        | `stale_epoch`, no model call                                                     | `TestDurableClaimFencesStaleEpochAndRequestOwner`               | PG    |
-| Request-owned and durable execution of one run          | Mutually exclusive                                                               | same                                                            | PG    |
-| Tool reservation committed, result lost (safe read)     | Reclaimed once, re-executed; a second loss is unknown                            | `TestDurableDispatchReservedWithoutResultIsUnknownEffect`       | PG    |
-| Approved write sent, result lost                        | Re-sent under the same key; backend deduplicates; one effect                     | `TestApprovedWriteLostResultIsResentUnderSameKey`               | PG    |
-| Approval wait, decision by signal                       | Workflow resumes, one write                                                      | `TestApprovalSignalResumesWaitingWorkflow`                      | Real  |
-| Approval denied / expired                               | Explicit tool result, no backend call                                            | `TestApprovalDenialAndExpiryAreExplicitResults`                 | PG    |
-| Changed digest / foreign user / second decision         | Rejected                                                                         | `TestApprovalGatesWriteAndConsumesOnce`                         | PG    |
-| Write without the durable approval path                 | Fails closed before the backend                                                  | `TestWriteToolUnavailableWithoutApprovalPath`                   | PG    |
-| User cancel during a model call                         | `cancelled`, at most one publication                                             | `TestCancelStopsDurableRun`                                     | Real  |
-| Workspace deleted during a run                          | Nothing published; rows cascade; workflow completes cleanly                      | `TestWorkspaceDeletionDuringDurableRunPublishesNothing`         | Real  |
-| Chat history change during a run                        | `superseded`; no stale publication                                               | `TestHistoryChangeSupersedesDurableRun`                         | Real  |
-| Content in a workflow input/result                      | Codec rejects payloads over 2 KiB; canary never in history                       | `TestPayloadLimitRejectsContent`, end-to-end canary             | Real  |
-| Browser closes and reopens                              | Observe resumes from `Last-Event-ID`; cursor past end returns nothing            | `TestDetachedRunIsObservableAfterReconnect`                     | PG    |
-| Random interleavings of the above                       | ≤1 publication, absorbing terminal, ≤2 calls per invocation, classified errors   | `TestDurableTransitionModel` (rapid stateful, 150 cases passed) | PG    |
+| Fault                                                    | Expected outcome                                                                 | Test                                                                    | Infra |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ----- |
+| Worker stops while the model call is in flight           | Attempt left `started` → `unknown`; one retry on another worker; one publication | `TestWorkerLossFailsOverWithoutDuplicatePublication`                    | Real  |
+| Worker stops around the step's acknowledgement           | Retry replays the committed result: one model call, one publication              | `TestAcknowledgementLossReplaysCommittedStep`                           | Real  |
+| Provider answered, record never committed (twice)        | Second retry refused; `incomplete/invocation_unknown`; no third call             | `TestDurableUnknownAttemptIsBoundedNotSuccess`                          | PG    |
+| Duplicate start / start after completion                 | Same workflow; no second execution or attempt                                    | `TestAgentRunWorkflowEndToEndKeepsContentOutOfHistory`                  | Real  |
+| `StartWorkflow` lost after the durable record committed  | Reconciler starts it                                                             | `TestReconcilerStartsLostWorkflowStart`                                 | Real  |
+| Workflow vanished while the run is `running`             | Reconciler finalizes `incomplete/workflow_lost`                                  | `TestReconcilerFinalizesRunWhoseWorkflowVanished`                       | Real  |
+| Stale workflow execution / epoch                         | `stale_epoch`, no model call                                                     | `TestDurableClaimFencesStaleEpochAndRequestOwner`                       | PG    |
+| Request-owned and durable execution of one run           | Mutually exclusive                                                               | same                                                                    | PG    |
+| Tool reservation committed, result lost (safe read)      | Reclaimed once, re-executed; a second loss is unknown                            | `TestDurableDispatchReservedWithoutResultIsUnknownEffect`               | PG    |
+| Approved write sent, result lost                         | Re-sent under the same key; backend deduplicates; one effect                     | `TestApprovedWriteLostResultIsResentUnderSameKey`                       | PG    |
+| Approval wait, decision by signal                        | Workflow resumes, one write                                                      | `TestApprovalSignalResumesWaitingWorkflow`                              | Real  |
+| Approval denied / expired                                | Explicit tool result, no backend call                                            | `TestApprovalDenialAndExpiryAreExplicitResults`                         | PG    |
+| Changed digest / foreign user / second decision          | Rejected                                                                         | `TestApprovalGatesWriteAndConsumesOnce`                                 | PG    |
+| Write without the durable approval path                  | Fails closed before the backend                                                  | `TestWriteToolUnavailableWithoutApprovalPath`                           | PG    |
+| User cancel during a model call                          | `cancelled`, at most one publication                                             | `TestCancelStopsDurableRun`                                             | Real  |
+| Workspace deleted during a run                           | Nothing published; rows cascade; workflow completes cleanly                      | `TestWorkspaceDeletionDuringDurableRunPublishesNothing`                 | Real  |
+| Chat history change during a run                         | `superseded`; no stale publication                                               | `TestHistoryChangeSupersedesDurableRun`                                 | Real  |
+| Content in a workflow input/result                       | Codec rejects payloads over 2 KiB; canary never in history                       | `TestPayloadLimitRejectsContent`, end-to-end canary                     | Real  |
+| Browser closes and reopens                               | Observe resumes from `Last-Event-ID`; cursor past end returns nothing            | `TestDetachedRunIsObservableAfterReconnect`                             | PG    |
+| PostgreSQL unreachable while a step's result is recorded | Activity retries after recovery; run never recorded `failed`; one publication    | `TestPostgresOutageDuringStepRetriesInsteadOfFailing` (TCP fault proxy) | Real  |
+| One transient database error while recording a step      | Retried, not finalized `failed/invalid_invocation` (fails without the fix)       | `TestDurableTransientRecordFailureRetries`                              | PG    |
+| Temporal frontend unreachable while a step completes     | Result commits in PostgreSQL; after recovery the workflow closes; one model call | `TestTemporalOutageDuringStepConverges` (TCP fault proxy)               | Real  |
+| Random interleavings of the above                        | ≤1 publication, absorbing terminal, ≤2 calls per invocation, classified errors   | `TestDurableTransitionModel` (rapid stateful, 150 cases passed)         | PG    |
+
+Outage testing found one real defect: inside a durable step, a transient database error while
+recording the model result (or during tool dispatch) fell through to the request-owned failure
+path and could finalize the run `failed/invalid_invocation` or `failed/tool_error` if the database
+answered again in time. Durable contexts now return such errors for an activity retry; definite
+refusals keep their terminal outcomes and request-owned behavior is unchanged.
 
 The transition-model property found one modelling error during development: injecting a "lost"
 tool result after the workflow had already moved to the next step makes history reconstruction
@@ -57,11 +66,11 @@ concurrently with its retry still invokes the model at most twice.
 
 ## Not proven here
 
-- **Temporal or PostgreSQL outage.** Not injected: both containers are shared by concurrent suites.
-  Expected behavior follows from the contract: with Temporal down, detach commits the durable
-  record and the reconciler starts it later; activities fail retryably on database errors. The
-  dev server is in-memory, so a Temporal restart loses history; production needs persistent
-  Temporal (Cloud or self-hosted) before durable mode is enabled.
+- **Long outages and server restarts.** Outages are injected with in-process TCP fault proxies
+  (seconds long), not by stopping shared containers. The dev server is in-memory, so a Temporal
+  restart loses history; production needs persistent Temporal before durable mode is enabled.
+  An outage longer than the activity retry budget ends the run `incomplete/durable_activity_failed`
+  once the database returns.
 - **Real model, connector or sandbox inside durable runs.** Durable mode is wired to the scripted
   model only. Durable steps refuse opaque continuation and do not offload context to artifacts.
   Sandbox/Code Mode activities are not wrapped; Code Mode stays disabled (#103).

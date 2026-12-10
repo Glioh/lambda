@@ -320,3 +320,41 @@ func TestDurablePrepareRejectsChangedRequest(t *testing.T) {
 		t.Fatalf("foreign prepare err=%v", err)
 	}
 }
+
+// A transient database error while recording a durable step must be retried, never recorded as a
+// terminal failure. A trigger fails the first attempt insert once (sequences are not rolled back).
+func TestDurableTransientRecordFailureRetries(t *testing.T) {
+	d := newDurable(t, "durable-transient")
+
+	if _, err := d.pool.Exec(t.Context(), `
+		CREATE SEQUENCE inject_attempt_failure;
+		CREATE FUNCTION inject_attempt_failure() RETURNS trigger LANGUAGE plpgsql AS $$
+		BEGIN
+			IF nextval('inject_attempt_failure') = 1 THEN RAISE EXCEPTION 'injected transient failure'; END IF;
+			RETURN NEW;
+		END $$;
+		CREATE TRIGGER inject_attempt_failure BEFORE INSERT ON agent_attempts
+			FOR EACH ROW EXECUTE FUNCTION inject_attempt_failure();`); err != nil {
+		t.Fatal(err)
+	}
+
+	claim, err := d.runs.ClaimDurable(t.Context(), d.run.ID, "wf")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	model := &countingModel{inner: result(ai.StopFinal, "answer")}
+
+	if _, err := d.runs.StepDurable(t.Context(), d.run.ID, claim.Epoch, 1, modelFor(model)); err == nil {
+		t.Fatal("injected failure was not surfaced for retry")
+	}
+
+	if got := d.status(t); got.Status != "running" {
+		t.Fatalf("transient failure recorded terminal %s", got.Status)
+	}
+
+	out, err := d.runs.StepDurable(t.Context(), d.run.ID, claim.Epoch, 1, modelFor(model))
+	if err != nil || !out.Terminal || d.status(t).Status != "succeeded" || model.calls.Load() != 2 {
+		t.Fatalf("retry=%+v status=%s calls=%d err=%v", out, d.status(t).Status, model.calls.Load(), err)
+	}
+}
