@@ -36,7 +36,8 @@ var (
 	ErrDurableEpoch = errors.New("durable run epoch is stale")
 	// ErrExecutorLost is the cancellation cause a durable worker sets on shutdown: the activity is
 	// abandoned for another worker, so no interrupted terminal outcome is recorded.
-	ErrExecutorLost = errors.New("durable executor lost")
+	ErrExecutorLost             = errors.New("durable executor lost")
+	errDurableAttemptsExhausted = errors.New("durable step attempts exhausted")
 	// ErrDurableNotPrepared means the run was never bound to durable execution.
 	ErrDurableNotPrepared = errors.New("agent run is not durable")
 )
@@ -421,6 +422,10 @@ func (s *Service) StepDurable(
 
 	attemptID := uuid.New()
 	if err := s.startDurableAttempt(ctx, d, step, attemptID); err != nil {
+		if errors.Is(err, errDurableAttemptsExhausted) {
+			return s.durableTerminal(ctx, d, "incomplete", "invocation_unknown")
+		}
+
 		return DurableStep{}, err
 	}
 
@@ -515,6 +520,19 @@ func (s *Service) startDurableAttempt(ctx context.Context, d durableRun, step in
 
 	if locked.Epoch != d.durable.Epoch {
 		return ErrDurableEpoch
+	}
+
+	// Recount under the durable row lock: concurrent deliveries of one step (a zombie attempt
+	// after a heartbeat timeout) together never exceed maxDurableStepAttempts invocations.
+	existing, err := q.ListAgentDurableAttempts(
+		ctx, agentdb.ListAgentDurableAttemptsParams{RunID: d.run.ID, StepNumber: step},
+	)
+	if err != nil {
+		return err
+	}
+
+	if len(existing) >= maxDurableStepAttempts {
+		return errDurableAttemptsExhausted
 	}
 
 	if err := q.CreateAgentDurableAttempt(ctx, agentdb.CreateAgentDurableAttemptParams{

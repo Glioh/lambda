@@ -33,13 +33,14 @@ type directory struct{}
 func (directory) LinkExternalID(context.Context, string, uuid.UUID) error { return nil }
 
 type env struct {
-	pool   *pgxpool.Pool
-	users  *user.Service
-	chats  *chat.Service
-	runs   *agent.Service
-	cfg    config.Temporal
-	client *durable.Client
-	raw    client.Client
+	pool     *pgxpool.Pool
+	users    *user.Service
+	chats    *chat.Service
+	projects *project.Service
+	runs     *agent.Service
+	cfg      config.Temporal
+	client   *durable.Client
+	raw      client.Client
 }
 
 // newEnv needs real PostgreSQL and a real Temporal frontend (apps/api/compose.yaml). Each test
@@ -79,7 +80,7 @@ func newEnv(t *testing.T) env {
 	t.Cleanup(raw.Close)
 
 	return env{
-		pool: pool, users: user.NewService(pool, directory{}, logger), chats: chats,
+		pool: pool, users: user.NewService(pool, directory{}, logger), chats: chats, projects: projects,
 		runs: agent.NewService(pool, chats), cfg: cfg, client: c, raw: raw,
 	}
 }
