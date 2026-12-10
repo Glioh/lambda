@@ -1,0 +1,28 @@
+{
+	"evaluation_id": "ah44-interface-public-v1",
+	"model": "gpt-4.1-2025-04-14",
+	"aggregate_model_cap_micro_usd": 20000000,
+	"prior_model_cost_upper_micro_usd": 378714,
+	"historical_sandbox_reserve_micro_usd": 9018600,
+	"max_vm_creates": 20,
+	"max_provider_calls": 152,
+	"prior_report_sha256": "eeaca4acf38a39533a890485042866c1a7facd0fd4ee4fd589900534ecd1c7b8",
+	"base_manifest_sha256": "757dec81ff92f56f1f48283142e8139d4ba8c62d8a1fa9e01becc3d0f3ab7063",
+	"authorization_source": "Owner continuation relayed from Durable thread on 2026-12-10, confirmed by thread read: finish and benchmark as needed; AH4.4 targeted interface correction offline then at most ONE further paired collection within existing aggregate $20 model and cumulative $10 E2B ceilings, no automatic reruns.",
+	"configuration_changes": [
+		"provider parallel_tool_calls=false for Code Mode only",
+		"authorized nested read contracts in Code Mode tool description",
+		"post-collection public find/cat composition fix retained"
+	],
+	"unchanged": [
+		"original corpus, user prompts and grader",
+		"public-derived tasks and grader",
+		"model snapshot, pricing, 1024 output tokens, four model invocations, 64KiB input bytes, 16384 input tokens",
+		"single parent Code Mode and three nested reads",
+		"twenty attempted creates including preflight control, thirty-second provider lifetime",
+		"fail closed, create-only claim and private captures"
+	],
+	"automatic_retries": 0,
+	"production_code_mode_enabled": false,
+	"thresholds_ratified": false
+}

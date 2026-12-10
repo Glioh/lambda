@@ -43,9 +43,12 @@ type InvocationRequest struct {
 	AttemptID    string
 	Messages     []InvocationMessage
 	Tools        []ToolDefinition
-	MaxTokens    int
-	Deadline     time.Time
-	Continuation *Continuation
+	// DisableParallelToolCalls asks the provider for at most one tool call per response.
+	// Trusted dispatch still enforces execution policy if a provider ignores it.
+	DisableParallelToolCalls bool `json:",omitempty"`
+	MaxTokens                int
+	Deadline                 time.Time
+	Continuation             *Continuation
 }
 
 // InvocationMessage is a typed model input, including tool results paired by call ID.
