@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"strconv"
 	"time"
 
@@ -576,18 +577,95 @@ func (s *Service) DispatchDurable(ctx context.Context, runID uuid.UUID, epoch in
 
 	request := ai.InvocationRequest{InvocationID: record.invocationID.String(), AttemptID: record.attemptID.String()}
 
-	_, terminal, _, err := s.dispatchCalls(
-		ctx, ctx, d.user, runID, d.scope, record.result.ToolCalls, request, h.seen, h.eventBytes,
-	)
-	if err != nil {
-		if errors.Is(err, ErrToolInProgress) {
-			return s.durableTerminal(ctx, d, "incomplete", "tool_effect_unknown")
+	for reclaimed := false; ; reclaimed = true {
+		seen := make(map[string]bool, len(h.seen))
+		maps.Copy(seen, h.seen)
+
+		_, terminal, _, err := s.dispatchCalls(
+			ctx, ctx, d.user, runID, d.scope, record.result.ToolCalls, request, seen, h.eventBytes,
+		)
+		if err == nil {
+			return DurableStep{Terminal: terminal != nil}, nil
 		}
 
-		return DurableStep{}, err
+		if !errors.Is(err, ErrToolInProgress) {
+			return DurableStep{}, err
+		}
+
+		if !reclaimed {
+			ok, reclaimErr := s.reclaimSafeReads(ctx, d, record.invocationID)
+			if reclaimErr != nil {
+				return DurableStep{}, reclaimErr
+			}
+
+			if ok {
+				continue
+			}
+		}
+
+		return s.durableTerminal(ctx, d, "incomplete", "tool_effect_unknown")
+	}
+}
+
+// reclaimSafeReads removes the result-less reservations of a step so their calls can run again,
+// but only when every such call is a safe_read tool that was never reclaimed before (AH7.2). Any
+// other effect class keeps its reservation and the run ends with an explicit unknown effect.
+func (s *Service) reclaimSafeReads(ctx context.Context, d durableRun, invocationID uuid.UUID) (bool, error) {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return false, err
 	}
 
-	return DurableStep{Terminal: terminal != nil}, nil
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	q := s.q.WithTx(tx)
+
+	locked, err := q.GetAgentDurableRunForUpdate(ctx, d.run.ID)
+	if err != nil {
+		return false, err
+	}
+
+	if locked.Epoch != d.durable.Epoch {
+		return false, ErrDurableEpoch
+	}
+
+	reserved, err := q.ListReservedAgentToolExecutions(
+		ctx, agentdb.ListReservedAgentToolExecutionsParams{RunID: d.run.ID, InvocationID: invocationID},
+	)
+	if err != nil || len(reserved) == 0 {
+		return false, err
+	}
+
+	for _, r := range reserved {
+		tool, ok := s.toolDescriptor(r.ToolName, d.run.ConfigVersion)
+		if !ok || tool.Version != r.ToolVersion || tool.Effect != "read" || tool.RetryClass != "safe_read" {
+			return false, nil
+		}
+
+		token, err := q.CreateAgentDurableToolReclaim(ctx, agentdb.CreateAgentDurableToolReclaimParams{
+			RunID: d.run.ID, InvocationID: invocationID, ProviderCallID: r.ProviderCallID,
+			Epoch: locked.Epoch, PreviousExecutionID: r.ExecutionID,
+		})
+		if err != nil {
+			return false, err
+		}
+
+		if token == 0 {
+			return false, nil
+		}
+
+		if _, err := q.DeleteReservedAgentToolExecution(ctx, agentdb.DeleteReservedAgentToolExecutionParams{
+			RunID: d.run.ID, InvocationID: invocationID, ProviderCallID: r.ProviderCallID, ExecutionID: r.ExecutionID,
+		}); err != nil {
+			return false, err
+		}
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return false, fmt.Errorf("%w: %w", ErrCommitUnconfirmed, err)
+	}
+
+	return true, nil
 }
 
 // FinishDurable records a terminal outcome decided by the workflow (deadline, step budget,

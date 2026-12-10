@@ -80,6 +80,62 @@ func (q *Queries) CreateAgentDurableRun(ctx context.Context, arg CreateAgentDura
 	return result.RowsAffected(), nil
 }
 
+const createAgentDurableToolReclaim = `-- name: CreateAgentDurableToolReclaim :execrows
+INSERT INTO agent_durable_tool_reclaims (run_id, invocation_id, provider_call_id, epoch, previous_execution_id)
+VALUES ($1, $2, $3, $4,
+    $5)
+ON CONFLICT DO NOTHING
+`
+
+type CreateAgentDurableToolReclaimParams struct {
+	RunID               uuid.UUID
+	InvocationID        uuid.UUID
+	ProviderCallID      string
+	Epoch               int64
+	PreviousExecutionID uuid.UUID
+}
+
+func (q *Queries) CreateAgentDurableToolReclaim(ctx context.Context, arg CreateAgentDurableToolReclaimParams) (int64, error) {
+	result, err := q.db.Exec(ctx, createAgentDurableToolReclaim,
+		arg.RunID,
+		arg.InvocationID,
+		arg.ProviderCallID,
+		arg.Epoch,
+		arg.PreviousExecutionID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteReservedAgentToolExecution = `-- name: DeleteReservedAgentToolExecution :execrows
+DELETE FROM agent_tool_executions
+WHERE run_id = $1 AND invocation_id = $2
+  AND provider_call_id = $3 AND execution_id = $4
+  AND state = 'reserved'
+`
+
+type DeleteReservedAgentToolExecutionParams struct {
+	RunID          uuid.UUID
+	InvocationID   uuid.UUID
+	ProviderCallID string
+	ExecutionID    uuid.UUID
+}
+
+func (q *Queries) DeleteReservedAgentToolExecution(ctx context.Context, arg DeleteReservedAgentToolExecutionParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteReservedAgentToolExecution,
+		arg.RunID,
+		arg.InvocationID,
+		arg.ProviderCallID,
+		arg.ExecutionID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const getAgentDurableRun = `-- name: GetAgentDurableRun :one
 SELECT run_id, user_id, request, epoch, workflow_run_id, deadline, cancel_requested_at, created_at, updated_at FROM agent_durable_runs WHERE run_id = $1
 `
@@ -343,6 +399,48 @@ func (q *Queries) ListOrphanedAgentDurableRuns(ctx context.Context, arg ListOrph
 			&i.UserID,
 			&i.Deadline,
 			&i.WorkflowRunID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listReservedAgentToolExecutions = `-- name: ListReservedAgentToolExecutions :many
+SELECT provider_call_id, tool_name, tool_version, execution_id FROM agent_tool_executions
+WHERE run_id = $1 AND invocation_id = $2 AND state = 'reserved'
+`
+
+type ListReservedAgentToolExecutionsParams struct {
+	RunID        uuid.UUID
+	InvocationID uuid.UUID
+}
+
+type ListReservedAgentToolExecutionsRow struct {
+	ProviderCallID string
+	ToolName       string
+	ToolVersion    string
+	ExecutionID    uuid.UUID
+}
+
+func (q *Queries) ListReservedAgentToolExecutions(ctx context.Context, arg ListReservedAgentToolExecutionsParams) ([]ListReservedAgentToolExecutionsRow, error) {
+	rows, err := q.db.Query(ctx, listReservedAgentToolExecutions, arg.RunID, arg.InvocationID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListReservedAgentToolExecutionsRow
+	for rows.Next() {
+		var i ListReservedAgentToolExecutionsRow
+		if err := rows.Scan(
+			&i.ProviderCallID,
+			&i.ToolName,
+			&i.ToolVersion,
+			&i.ExecutionID,
 		); err != nil {
 			return nil, err
 		}

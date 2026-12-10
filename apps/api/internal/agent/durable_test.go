@@ -272,7 +272,29 @@ func TestDurableDispatchReservedWithoutResultIsUnknownEffect(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// mock.v1.read is a safe_read: the lost reservation is reclaimed once and re-executed.
 	out, err := d.runs.DispatchDurable(t.Context(), d.run.ID, claim.Epoch, 1)
+	if err != nil || out.Terminal || d.status(t).Status != "running" {
+		t.Fatalf("reclaimed dispatch=%+v status=%s err=%v", out, d.status(t).Status, err)
+	}
+
+	var completed, reclaims int
+	_ = d.pool.QueryRow(t.Context(), `SELECT count(*) FROM agent_tool_executions
+		WHERE run_id = $1 AND state = 'completed'`, d.run.ID).Scan(&completed)
+	_ = d.pool.QueryRow(t.Context(), `SELECT count(*) FROM agent_durable_tool_reclaims WHERE run_id = $1`,
+		d.run.ID).Scan(&reclaims)
+
+	if completed != 1 || reclaims != 1 {
+		t.Fatalf("completed=%d reclaims=%d", completed, reclaims)
+	}
+
+	// A second loss of the same call is never reclaimed again: the effect stays unknown.
+	if _, err := d.pool.Exec(t.Context(),
+		`UPDATE agent_tool_executions SET state = 'reserved', result = NULL WHERE run_id = $1`, d.run.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	out, err = d.runs.DispatchDurable(t.Context(), d.run.ID, claim.Epoch, 1)
 	if err != nil || !out.Terminal || d.status(t).Status != "incomplete" {
 		t.Fatalf("dispatch=%+v status=%s err=%v", out, d.status(t).Status, err)
 	}

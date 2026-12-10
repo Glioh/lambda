@@ -30,6 +30,19 @@ CREATE TABLE agent_durable_attempts (
 
 CREATE INDEX agent_durable_attempts_step ON agent_durable_attempts (run_id, step_number);
 
+-- AH7.2: a reservation without a result may be re-executed only for a safe_read tool, at most
+-- once per logical call. The row is the single-use reclamation token.
+CREATE TABLE agent_durable_tool_reclaims (
+    run_id uuid NOT NULL REFERENCES agent_durable_runs (run_id) ON DELETE CASCADE,
+    invocation_id uuid NOT NULL,
+    provider_call_id text NOT NULL CHECK (octet_length(provider_call_id) BETWEEN 1 AND 256),
+    epoch bigint NOT NULL,
+    previous_execution_id uuid NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+    PRIMARY KEY (run_id, invocation_id, provider_call_id)
+);
+
 -- +goose Down
+DROP TABLE agent_durable_tool_reclaims;
 DROP TABLE agent_durable_attempts;
 DROP TABLE agent_durable_runs;

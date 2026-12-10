@@ -69,3 +69,19 @@ SELECT kind, ref, name, state, at FROM (
 ) facts
 ORDER BY at, ref
 LIMIT 64;
+
+-- name: CreateAgentDurableToolReclaim :execrows
+INSERT INTO agent_durable_tool_reclaims (run_id, invocation_id, provider_call_id, epoch, previous_execution_id)
+VALUES (sqlc.arg(run_id), sqlc.arg(invocation_id), sqlc.arg(provider_call_id), sqlc.arg(epoch),
+    sqlc.arg(previous_execution_id))
+ON CONFLICT DO NOTHING;
+
+-- name: DeleteReservedAgentToolExecution :execrows
+DELETE FROM agent_tool_executions
+WHERE run_id = sqlc.arg(run_id) AND invocation_id = sqlc.arg(invocation_id)
+  AND provider_call_id = sqlc.arg(provider_call_id) AND execution_id = sqlc.arg(execution_id)
+  AND state = 'reserved';
+
+-- name: ListReservedAgentToolExecutions :many
+SELECT provider_call_id, tool_name, tool_version, execution_id FROM agent_tool_executions
+WHERE run_id = sqlc.arg(run_id) AND invocation_id = sqlc.arg(invocation_id) AND state = 'reserved';
