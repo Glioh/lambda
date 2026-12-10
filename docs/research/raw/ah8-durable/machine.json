@@ -1,0 +1,47 @@
+{
+	"captured_at": "2026-12-10T18:10:08.5342824Z",
+	"source_commit": "6d16c091fd5c2101662c3c6a5a07a72dbb206bbb",
+	"branch": "bench/ah8-durable-v2",
+	"processor": {
+		"Name": "13th Gen Intel(R) Core(TM) i7-13700F",
+		"NumberOfCores": 16,
+		"NumberOfLogicalProcessors": 24
+	},
+	"memory_bytes": 34055766016,
+	"os": {
+		"Caption": "Microsoft Windows 11 Home",
+		"Version": "10.0.26200",
+		"BuildNumber": "26200"
+	},
+	"go": "go version go1.27.4 windows/amd64",
+	"node": "v24.13.0",
+	"docker": "linux x86_64 CPUs=24 RAM=16615895040",
+	"containers": [
+		"lambda-api-temporal-1 temporalio/temporal:1.10.2 Up 21 minutes (healthy)",
+		"lambda-api-postgres-1 postgres:17 Up 21 minutes (healthy)",
+		"supabase_studio_repute public.ecr.aws/supabase/studio:2026.08.17-sha-0c1da8f Up 21 minutes (healthy)",
+		"supabase_pg_meta_repute public.ecr.aws/supabase/postgres-meta:v0.98.0 Up 21 minutes (healthy)",
+		"supabase_storage_repute public.ecr.aws/supabase/storage-api:v1.71.0 Up 21 minutes (healthy)",
+		"supabase_rest_repute public.ecr.aws/supabase/postgrest:v14.5 Up 21 minutes",
+		"supabase_realtime_repute public.ecr.aws/supabase/realtime:v2.129.3 Up 21 minutes (healthy)",
+		"supabase_inbucket_repute public.ecr.aws/supabase/mailpit:v1.30.2 Up 21 minutes (healthy)",
+		"supabase_auth_repute public.ecr.aws/supabase/gotrue:v2.196.0 Up 21 minutes (healthy)",
+		"supabase_kong_repute public.ecr.aws/supabase/kong:2.8.1 Up 21 minutes (healthy)",
+		"supabase_vector_repute public.ecr.aws/supabase/vector:0.53.0-alpine Restarting (0) 44 seconds ago",
+		"supabase_analytics_repute public.ecr.aws/supabase/logflare:1.50.4 Up 21 minutes (healthy)",
+		"supabase_db_repute public.ecr.aws/supabase/postgres:17.6.1.166 Up 21 minutes (healthy)"
+	],
+	"bench_files": [
+		{
+			"Path": "C:\\Users\\tgsmc\\.t3\\worktrees\\lambda\\t3-9e3fa0b3-a5a95456ba80a797\\apps\\api\\internal\\durable\\bench_test.go",
+			"Hash": "C4950A6845B8081B5AD162EE0894CD43CFF72CCCA3157BC0AD2CEA97DD02835E"
+		},
+		{
+			"Path": "C:\\Users\\tgsmc\\.t3\\worktrees\\lambda\\t3-9e3fa0b3-a5a95456ba80a797\\apps\\api\\internal\\durable\\bench_recovery_test.go",
+			"Hash": "76E8772625745D912C6AA15ABBDEE5A9EE0E08D75B233917165DA61DB19BCB8E"
+		}
+	],
+	"postgres_version": "PostgreSQL 17.12 (Debian 17.12-1.pgdg13+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
+	"temporal_persistence": "sqlite in-memory (dev server without --db-filename)",
+	"docker_version": "29.1.3 / 29.1.3"
+}

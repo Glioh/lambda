@@ -1,0 +1,12 @@
+{
+	"cpus": 24,
+	"go": "go1.27.4",
+	"goarch": "amd64",
+	"goos": "windows",
+	"recorded_at": "2026-12-10T18:12:09.5234288Z",
+	"results": {
+		"run_id": "637087d2-cce9-4319-8c9d-1608d401effd",
+		"status": "incomplete",
+		"unknown_attempts_in_step_1": 2
+	}
+}
