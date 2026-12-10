@@ -22,6 +22,7 @@ import (
 type DurableRuns interface {
 	StartAgentRun(ctx context.Context, runID uuid.UUID) (string, error)
 	CancelAgentRun(ctx context.Context, runID uuid.UUID) error
+	SignalApproval(ctx context.Context, runID uuid.UUID) error
 }
 
 const (
@@ -54,6 +55,135 @@ func (s *Server) durableRoutes(api huma.API) {
 		}},
 		Errors: []int{404},
 	}), s.observeAgent)
+	s.approvalRoutes(api)
+}
+
+type agentApprovalPath struct {
+	RunID      string `path:"runId" format:"uuid"`
+	ApprovalID string `path:"approvalId" format:"uuid"`
+	Body       struct {
+		Decision       string `json:"decision" enum:"approve,deny"`
+		ArgumentDigest string `json:"argumentDigest" pattern:"^[0-9a-f]{64}$"`
+	}
+}
+
+// AgentApproval describes one exact gated tool call awaiting or carrying an owner decision.
+type AgentApproval struct {
+	ID             string    `json:"id" format:"uuid"`
+	ToolName       string    `json:"toolName" maxLength:"128"`
+	ToolVersion    string    `json:"toolVersion" maxLength:"64"`
+	ArgumentDigest string    `json:"argumentDigest" pattern:"^[0-9a-f]{64}$"`
+	Action         string    `json:"action" maxLength:"256"`
+	Target         string    `json:"target" maxLength:"256"`
+	Impact         string    `json:"impact" maxLength:"256"`
+	State          string    `json:"state" enum:"pending,approved,denied,expired,consumed"`
+	ExpiresAt      time.Time `json:"expiresAt"`
+}
+
+type agentApprovalsOutput struct {
+	Body struct {
+		Approvals []AgentApproval `json:"approvals" maxItems:"16"`
+	}
+}
+
+type agentApprovalOutput struct{ Body AgentApproval }
+
+func publicApproval(a agent.Approval) AgentApproval {
+	return AgentApproval{
+		ID: a.ID.String(), ToolName: a.ToolName, ToolVersion: a.ToolVersion, ArgumentDigest: a.ArgumentDigest,
+		Action: a.Action, Target: a.Target, Impact: a.Impact, State: a.State, ExpiresAt: a.ExpiresAt,
+	}
+}
+
+func (s *Server) approvalRoutes(api huma.API) {
+	huma.Register(api, s.protected(api, huma.Operation{
+		OperationID: "listAgentApprovals", Method: http.MethodGet, Path: "/api/agent-runs/{runId}/approvals",
+		Summary: "List an owned run's approval requests", Tags: []string{"agent"}, Errors: []int{404},
+	}), s.listApprovals)
+	huma.Register(api, s.protected(api, huma.Operation{
+		OperationID: "decideAgentApproval", Method: http.MethodPost,
+		Path:    "/api/agent-runs/{runId}/approvals/{approvalId}",
+		Summary: "Approve or deny one exact pending tool call", Tags: []string{"agent"},
+		Errors: []int{404, 409, 422},
+	}), s.decideApproval)
+}
+
+func (s *Server) listApprovals(ctx context.Context, in *agentRunPath) (*agentApprovalsOutput, error) {
+	u, err := requestUser(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	if !s.agentEnabled(u.WorkOSUserID) {
+		return nil, huma.Error404NotFound("Not found.")
+	}
+
+	id, err := parseID(in.RunID)
+	if err != nil {
+		return nil, err
+	}
+
+	approvals, err := s.agentRuns.ListApprovals(ctx, u, id)
+	if err != nil {
+		return nil, s.agentFailure(ctx, err)
+	}
+
+	out := &agentApprovalsOutput{}
+	out.Body.Approvals = make([]AgentApproval, 0, len(approvals))
+
+	for _, a := range approvals {
+		out.Body.Approvals = append(out.Body.Approvals, publicApproval(a))
+	}
+
+	return out, nil
+}
+
+func (s *Server) decideApproval(ctx context.Context, in *agentApprovalPath) (*agentApprovalOutput, error) {
+	u, err := requestUser(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	if !s.agentEnabled(u.WorkOSUserID) {
+		return nil, huma.Error404NotFound("Not found.")
+	}
+
+	runID, err := parseID(in.RunID)
+	if err != nil {
+		return nil, err
+	}
+
+	approvalID, err := parseID(in.ApprovalID)
+	if err != nil {
+		return nil, err
+	}
+
+	a, err := s.agentRuns.DecideApproval(
+		ctx,
+		u,
+		runID,
+		approvalID,
+		in.Body.Decision == "approve",
+		in.Body.ArgumentDigest,
+	)
+
+	switch {
+	case errors.Is(err, agent.ErrApprovalUnavailable), errors.Is(err, agent.ErrRunTerminal):
+		return nil, huma.Error409Conflict("Approval is no longer pending.")
+	case errors.Is(err, agent.ErrApprovalMismatch):
+		return nil, huma.Error422UnprocessableEntity("Approval does not match the pending call.")
+	case err != nil:
+		return nil, s.agentFailure(ctx, err)
+	}
+
+	// The decision is committed; the workflow also re-reads it when its approval timer fires.
+	if s.durable != nil {
+		if err := s.durable.SignalApproval(ctx, runID); err != nil {
+			telemetry.Logger(ctx).WarnContext(ctx, "approval signal deferred to timer", "error_class", "workflow")
+		}
+	}
+
+	return &agentApprovalOutput{Body: publicApproval(a)}, nil
 }
 
 func (s *Server) detachAgent(ctx context.Context, in *agentExecuteInput) (*agentRunOutput, error) {

@@ -3,6 +3,10 @@ export {
 	cancelAgentRunMutationOptions,
 } from "./agent/useCancelAgentRun";
 export {
+	decideAgentApprovalMutationKey,
+	decideAgentApprovalMutationOptions,
+} from "./agent/useDecideAgentApproval";
+export {
 	detachAgentRunMutationKey,
 	detachAgentRunMutationOptions,
 } from "./agent/useDetachAgentRun";
@@ -20,6 +24,10 @@ export {
 } from "./agent/useGetAgentOperations";
 export { getAgentRunQueryKey, getAgentRunQueryOptions } from "./agent/useGetAgentRun";
 export { getAgentSummaryQueryKey, getAgentSummaryQueryOptions } from "./agent/useGetAgentSummary";
+export {
+	listAgentApprovalsQueryKey,
+	listAgentApprovalsQueryOptions,
+} from "./agent/useListAgentApprovals";
 export { startAgentRunMutationKey, startAgentRunMutationOptions } from "./agent/useStartAgentRun";
 export {
 	completeAttachmentMutationKey,

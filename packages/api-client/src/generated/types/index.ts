@@ -1,3 +1,9 @@
+export type { AgentApproval, AgentApprovalStateEnumKey } from "./AgentApproval";
+export type {
+	AgentApprovalPathBody,
+	AgentApprovalPathBodyDecisionEnumKey,
+} from "./AgentApprovalPathBody";
+export type { AgentApprovalsOutputBody } from "./AgentApprovalsOutputBody";
 export type { AgentCapabilitiesOutputBody } from "./AgentCapabilitiesOutputBody";
 export type {
 	AgentExecuteRequest,
@@ -59,6 +65,19 @@ export type {
 	CreateProjectStatus500,
 } from "./CreateProject";
 export type { CreateProjectRequest } from "./CreateProjectRequest";
+export type {
+	DecideAgentApprovalBody,
+	DecideAgentApprovalOptions,
+	DecideAgentApprovalPath,
+	DecideAgentApprovalResponse,
+	DecideAgentApprovalResponses,
+	DecideAgentApprovalStatus200,
+	DecideAgentApprovalStatus401,
+	DecideAgentApprovalStatus404,
+	DecideAgentApprovalStatus409,
+	DecideAgentApprovalStatus422,
+	DecideAgentApprovalStatus500,
+} from "./DecideAgentApproval";
 export type {
 	DeleteAttachmentOptions,
 	DeleteAttachmentPath,
@@ -222,6 +241,17 @@ export type {
 } from "./GetUsage";
 export type { Health } from "./Health";
 export type {
+	ListAgentApprovalsOptions,
+	ListAgentApprovalsPath,
+	ListAgentApprovalsResponse,
+	ListAgentApprovalsResponses,
+	ListAgentApprovalsStatus200,
+	ListAgentApprovalsStatus401,
+	ListAgentApprovalsStatus404,
+	ListAgentApprovalsStatus422,
+	ListAgentApprovalsStatus500,
+} from "./ListAgentApprovals";
+export type {
 	ListMessagesOptions,
 	ListMessagesPath,
 	ListMessagesResponse,
@@ -351,6 +381,8 @@ export type {
 export type { StorageHealth } from "./StorageHealth";
 export type { Upload } from "./Upload";
 export type { Usage, UsagePlanEnumKey } from "./Usage";
+export { agentApprovalStateEnum } from "./AgentApproval";
+export { agentApprovalPathBodyDecisionEnum } from "./AgentApprovalPathBody";
 export { agentExecuteRequestScenarioEnum } from "./AgentExecuteRequest";
 export { agentRunStatusEnum } from "./AgentRun";
 export { agentRunRequestScenarioEnum } from "./AgentRunRequest";

@@ -32,6 +32,60 @@ func (q *Queries) AdvanceAgentDurableEpoch(ctx context.Context, arg AdvanceAgent
 	return epoch, err
 }
 
+const consumeAgentApproval = `-- name: ConsumeAgentApproval :execrows
+UPDATE agent_approvals SET state = 'consumed', consumed_at = clock_timestamp()
+WHERE id = $1 AND state = 'approved'
+`
+
+func (q *Queries) ConsumeAgentApproval(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, consumeAgentApproval, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const createAgentApproval = `-- name: CreateAgentApproval :execrows
+INSERT INTO agent_approvals (run_id, invocation_id, provider_call_id, tool_name, tool_version, argument_digest,
+    action, target, impact, state, expires_at)
+VALUES ($1, $2, $3, $4,
+    $5, $6, $7, $8, $9,
+    'pending', $10)
+ON CONFLICT DO NOTHING
+`
+
+type CreateAgentApprovalParams struct {
+	RunID          uuid.UUID
+	InvocationID   uuid.UUID
+	ProviderCallID string
+	ToolName       string
+	ToolVersion    string
+	ArgumentDigest []byte
+	Action         string
+	Target         string
+	Impact         string
+	ExpiresAt      time.Time
+}
+
+func (q *Queries) CreateAgentApproval(ctx context.Context, arg CreateAgentApprovalParams) (int64, error) {
+	result, err := q.db.Exec(ctx, createAgentApproval,
+		arg.RunID,
+		arg.InvocationID,
+		arg.ProviderCallID,
+		arg.ToolName,
+		arg.ToolVersion,
+		arg.ArgumentDigest,
+		arg.Action,
+		arg.Target,
+		arg.Impact,
+		arg.ExpiresAt,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const createAgentDurableAttempt = `-- name: CreateAgentDurableAttempt :exec
 INSERT INTO agent_durable_attempts (run_id, attempt_id, step_number, epoch, state)
 VALUES ($1, $2, $3, $4, 'started')
@@ -109,6 +163,25 @@ func (q *Queries) CreateAgentDurableToolReclaim(ctx context.Context, arg CreateA
 	return result.RowsAffected(), nil
 }
 
+const decideAgentApproval = `-- name: DecideAgentApproval :execrows
+UPDATE agent_approvals SET state = $1, decided_by = $2, decided_at = clock_timestamp()
+WHERE id = $3 AND state = 'pending' AND expires_at > clock_timestamp()
+`
+
+type DecideAgentApprovalParams struct {
+	State     string
+	DecidedBy uuid.NullUUID
+	ID        uuid.UUID
+}
+
+func (q *Queries) DecideAgentApproval(ctx context.Context, arg DecideAgentApprovalParams) (int64, error) {
+	result, err := q.db.Exec(ctx, decideAgentApproval, arg.State, arg.DecidedBy, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const deleteReservedAgentToolExecution = `-- name: DeleteReservedAgentToolExecution :execrows
 DELETE FROM agent_tool_executions
 WHERE run_id = $1 AND invocation_id = $2
@@ -134,6 +207,87 @@ func (q *Queries) DeleteReservedAgentToolExecution(ctx context.Context, arg Dele
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const expireAgentApproval = `-- name: ExpireAgentApproval :execrows
+UPDATE agent_approvals SET state = 'expired', decided_at = clock_timestamp()
+WHERE id = $1 AND state = 'pending' AND expires_at <= clock_timestamp()
+`
+
+func (q *Queries) ExpireAgentApproval(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, expireAgentApproval, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const getAgentApprovalForCall = `-- name: GetAgentApprovalForCall :one
+SELECT id, run_id, invocation_id, provider_call_id, tool_name, tool_version, argument_digest, action, target, impact, state, decided_by, expires_at, decided_at, consumed_at, created_at FROM agent_approvals
+WHERE run_id = $1 AND invocation_id = $2 AND provider_call_id = $3
+`
+
+type GetAgentApprovalForCallParams struct {
+	RunID          uuid.UUID
+	InvocationID   uuid.UUID
+	ProviderCallID string
+}
+
+func (q *Queries) GetAgentApprovalForCall(ctx context.Context, arg GetAgentApprovalForCallParams) (AgentApproval, error) {
+	row := q.db.QueryRow(ctx, getAgentApprovalForCall, arg.RunID, arg.InvocationID, arg.ProviderCallID)
+	var i AgentApproval
+	err := row.Scan(
+		&i.ID,
+		&i.RunID,
+		&i.InvocationID,
+		&i.ProviderCallID,
+		&i.ToolName,
+		&i.ToolVersion,
+		&i.ArgumentDigest,
+		&i.Action,
+		&i.Target,
+		&i.Impact,
+		&i.State,
+		&i.DecidedBy,
+		&i.ExpiresAt,
+		&i.DecidedAt,
+		&i.ConsumedAt,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const getAgentApprovalForUpdate = `-- name: GetAgentApprovalForUpdate :one
+SELECT id, run_id, invocation_id, provider_call_id, tool_name, tool_version, argument_digest, action, target, impact, state, decided_by, expires_at, decided_at, consumed_at, created_at FROM agent_approvals WHERE id = $1 AND run_id = $2 FOR UPDATE
+`
+
+type GetAgentApprovalForUpdateParams struct {
+	ID    uuid.UUID
+	RunID uuid.UUID
+}
+
+func (q *Queries) GetAgentApprovalForUpdate(ctx context.Context, arg GetAgentApprovalForUpdateParams) (AgentApproval, error) {
+	row := q.db.QueryRow(ctx, getAgentApprovalForUpdate, arg.ID, arg.RunID)
+	var i AgentApproval
+	err := row.Scan(
+		&i.ID,
+		&i.RunID,
+		&i.InvocationID,
+		&i.ProviderCallID,
+		&i.ToolName,
+		&i.ToolVersion,
+		&i.ArgumentDigest,
+		&i.Action,
+		&i.Target,
+		&i.Impact,
+		&i.State,
+		&i.DecidedBy,
+		&i.ExpiresAt,
+		&i.DecidedAt,
+		&i.ConsumedAt,
+		&i.CreatedAt,
+	)
+	return i, err
 }
 
 const getAgentDurableRun = `-- name: GetAgentDurableRun :one
@@ -200,6 +354,47 @@ func (q *Queries) GetAgentRunByID(ctx context.Context, id uuid.UUID) (AgentRun, 
 		&i.ExecutionClaimed,
 	)
 	return i, err
+}
+
+const listAgentApprovals = `-- name: ListAgentApprovals :many
+SELECT id, run_id, invocation_id, provider_call_id, tool_name, tool_version, argument_digest, action, target, impact, state, decided_by, expires_at, decided_at, consumed_at, created_at FROM agent_approvals WHERE run_id = $1 ORDER BY created_at, id LIMIT 16
+`
+
+func (q *Queries) ListAgentApprovals(ctx context.Context, runID uuid.UUID) ([]AgentApproval, error) {
+	rows, err := q.db.Query(ctx, listAgentApprovals, runID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AgentApproval
+	for rows.Next() {
+		var i AgentApproval
+		if err := rows.Scan(
+			&i.ID,
+			&i.RunID,
+			&i.InvocationID,
+			&i.ProviderCallID,
+			&i.ToolName,
+			&i.ToolVersion,
+			&i.ArgumentDigest,
+			&i.Action,
+			&i.Target,
+			&i.Impact,
+			&i.State,
+			&i.DecidedBy,
+			&i.ExpiresAt,
+			&i.DecidedAt,
+			&i.ConsumedAt,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listAgentCompletedToolResults = `-- name: ListAgentCompletedToolResults :many
@@ -280,6 +475,9 @@ SELECT kind, ref, name, state, at FROM (
     UNION ALL
     SELECT 'tool'::text, t.execution_id, t.tool_name, t.state, t.created_at
     FROM agent_tool_executions t WHERE t.run_id = $1
+    UNION ALL
+    SELECT 'approval'::text, p.id, p.tool_name, p.state, p.created_at
+    FROM agent_approvals p WHERE p.run_id = $1
 ) facts
 ORDER BY at, ref
 LIMIT 64

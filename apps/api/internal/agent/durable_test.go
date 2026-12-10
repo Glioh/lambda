@@ -279,6 +279,7 @@ func TestDurableDispatchReservedWithoutResultIsUnknownEffect(t *testing.T) {
 	}
 
 	var completed, reclaims int
+
 	_ = d.pool.QueryRow(t.Context(), `SELECT count(*) FROM agent_tool_executions
 		WHERE run_id = $1 AND state = 'completed'`, d.run.ID).Scan(&completed)
 	_ = d.pool.QueryRow(t.Context(), `SELECT count(*) FROM agent_durable_tool_reclaims WHERE run_id = $1`,

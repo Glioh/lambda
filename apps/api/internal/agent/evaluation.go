@@ -34,8 +34,8 @@ func limitsFor(config string) invocationLimits {
 }
 
 func (s *Service) enabledConfig(config string) bool {
-	return s.Available() &&
-		(config == "mock-v1" || config == evaluationConfig && s.evaluationTools || config == publicEvaluationConfig && s.publicEvaluationTools)
+	return s.Available() && (config == "mock-v1" || config == evaluationConfig && s.evaluationTools ||
+		config == publicEvaluationConfig && s.publicEvaluationTools || config == WriteConfig && s.writeBackend != nil)
 }
 
 type fixtureRecord struct {

@@ -85,6 +85,10 @@ func (s *Service) toolCatalog() []toolDescriptor {
 		catalog = append(catalog, contextReadDescriptor())
 	}
 
+	if s.writeBackend != nil {
+		catalog = append(catalog, writeDescriptor())
+	}
+
 	filtered := catalog[:0]
 	for _, tool := range catalog {
 		if s.toolAllowed(tool.Name) {

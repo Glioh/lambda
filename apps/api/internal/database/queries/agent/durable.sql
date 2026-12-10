@@ -66,6 +66,9 @@ SELECT kind, ref, name, state, at FROM (
     UNION ALL
     SELECT 'tool'::text, t.execution_id, t.tool_name, t.state, t.created_at
     FROM agent_tool_executions t WHERE t.run_id = sqlc.arg(run_id)
+    UNION ALL
+    SELECT 'approval'::text, p.id, p.tool_name, p.state, p.created_at
+    FROM agent_approvals p WHERE p.run_id = sqlc.arg(run_id)
 ) facts
 ORDER BY at, ref
 LIMIT 64;
@@ -85,3 +88,33 @@ WHERE run_id = sqlc.arg(run_id) AND invocation_id = sqlc.arg(invocation_id)
 -- name: ListReservedAgentToolExecutions :many
 SELECT provider_call_id, tool_name, tool_version, execution_id FROM agent_tool_executions
 WHERE run_id = sqlc.arg(run_id) AND invocation_id = sqlc.arg(invocation_id) AND state = 'reserved';
+
+-- name: CreateAgentApproval :execrows
+INSERT INTO agent_approvals (run_id, invocation_id, provider_call_id, tool_name, tool_version, argument_digest,
+    action, target, impact, state, expires_at)
+VALUES (sqlc.arg(run_id), sqlc.arg(invocation_id), sqlc.arg(provider_call_id), sqlc.arg(tool_name),
+    sqlc.arg(tool_version), sqlc.arg(argument_digest), sqlc.arg(action), sqlc.arg(target), sqlc.arg(impact),
+    'pending', sqlc.arg(expires_at))
+ON CONFLICT DO NOTHING;
+
+-- name: GetAgentApprovalForCall :one
+SELECT * FROM agent_approvals
+WHERE run_id = sqlc.arg(run_id) AND invocation_id = sqlc.arg(invocation_id) AND provider_call_id = sqlc.arg(provider_call_id);
+
+-- name: GetAgentApprovalForUpdate :one
+SELECT * FROM agent_approvals WHERE id = sqlc.arg(id) AND run_id = sqlc.arg(run_id) FOR UPDATE;
+
+-- name: ListAgentApprovals :many
+SELECT * FROM agent_approvals WHERE run_id = sqlc.arg(run_id) ORDER BY created_at, id LIMIT 16;
+
+-- name: DecideAgentApproval :execrows
+UPDATE agent_approvals SET state = sqlc.arg(state), decided_by = sqlc.arg(decided_by), decided_at = clock_timestamp()
+WHERE id = sqlc.arg(id) AND state = 'pending' AND expires_at > clock_timestamp();
+
+-- name: ExpireAgentApproval :execrows
+UPDATE agent_approvals SET state = 'expired', decided_at = clock_timestamp()
+WHERE id = sqlc.arg(id) AND state = 'pending' AND expires_at <= clock_timestamp();
+
+-- name: ConsumeAgentApproval :execrows
+UPDATE agent_approvals SET state = 'consumed', consumed_at = clock_timestamp()
+WHERE id = sqlc.arg(id) AND state = 'approved';

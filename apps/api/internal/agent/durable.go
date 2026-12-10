@@ -52,6 +52,8 @@ type DurableClaim struct {
 type DurableStep struct {
 	// Terminal reports that the run reached a terminal state in this step.
 	Terminal bool
+	// AwaitApproval is the expiry of a pending approval the step's dispatch is waiting for.
+	AwaitApproval time.Time
 	// Calls is the number of tool calls the step's committed result requests.
 	Calls int
 }
@@ -577,25 +579,65 @@ func (s *Service) DispatchDurable(ctx context.Context, runID uuid.UUID, epoch in
 
 	request := ai.InvocationRequest{InvocationID: record.invocationID.String(), AttemptID: record.attemptID.String()}
 
-	for reclaimed := false; ; reclaimed = true {
-		seen := make(map[string]bool, len(h.seen))
-		maps.Copy(seen, h.seen)
+	// Calls dispatch in order. An approval-gated write stops the step until its approval is
+	// decided or expires; earlier calls replay their committed results on the next attempt.
+	seen := make(map[string]bool, len(h.seen))
+	maps.Copy(seen, h.seen)
 
-		_, terminal, _, err := s.dispatchCalls(
-			ctx, ctx, d.user, runID, d.scope, record.result.ToolCalls, request, seen, h.eventBytes,
+	eventBytes := h.eventBytes
+
+	for _, call := range record.result.ToolCalls {
+		callCtx := ctx
+
+		if call.Name == writeToolName && d.run.ConfigVersion == WriteConfig {
+			granted, wait, err := s.gateWrite(ctx, d, record.invocationID, call)
+			if err != nil {
+				return DurableStep{}, err
+			}
+
+			if granted == nil {
+				return DurableStep{AwaitApproval: wait}, nil
+			}
+
+			callCtx = granted
+		}
+
+		out, added, err := s.dispatchDurableCall(callCtx, d, record, request, call, seen, eventBytes)
+		if err != nil || out.Terminal {
+			return out, err
+		}
+
+		eventBytes += added
+	}
+
+	return DurableStep{}, nil
+}
+
+func (s *Service) dispatchDurableCall(
+	ctx context.Context, d durableRun, record durableStepRecord, request ai.InvocationRequest,
+	call ai.ToolCall, seen map[string]bool, eventBytes int,
+) (DurableStep, int, error) {
+	for reclaimed := false; ; reclaimed = true {
+		attemptSeen := make(map[string]bool, len(seen))
+		maps.Copy(attemptSeen, seen)
+
+		_, terminal, added, err := s.dispatchCalls(
+			ctx, ctx, d.user, d.run.ID, d.scope, []ai.ToolCall{call}, request, attemptSeen, eventBytes,
 		)
 		if err == nil {
-			return DurableStep{Terminal: terminal != nil}, nil
+			maps.Copy(seen, attemptSeen)
+
+			return DurableStep{Terminal: terminal != nil}, added, nil
 		}
 
 		if !errors.Is(err, ErrToolInProgress) {
-			return DurableStep{}, err
+			return DurableStep{}, 0, err
 		}
 
 		if !reclaimed {
 			ok, reclaimErr := s.reclaimSafeReads(ctx, d, record.invocationID)
 			if reclaimErr != nil {
-				return DurableStep{}, reclaimErr
+				return DurableStep{}, 0, reclaimErr
 			}
 
 			if ok {
@@ -603,7 +645,9 @@ func (s *Service) DispatchDurable(ctx context.Context, runID uuid.UUID, epoch in
 			}
 		}
 
-		return s.durableTerminal(ctx, d, "incomplete", "tool_effect_unknown")
+		out, err := s.durableTerminal(ctx, d, "incomplete", "tool_effect_unknown")
+
+		return out, 0, err
 	}
 }
 
@@ -638,7 +682,11 @@ func (s *Service) reclaimSafeReads(ctx context.Context, d durableRun, invocation
 
 	for _, r := range reserved {
 		tool, ok := s.toolDescriptor(r.ToolName, d.run.ConfigVersion)
-		if !ok || tool.Version != r.ToolVersion || tool.Effect != "read" || tool.RetryClass != "safe_read" {
+		// A safe read may run again; an idempotent write may be re-sent only under its original
+		// execution key, which its backend deduplicates. Every other class stays unknown.
+		safe := tool.Effect == "read" && tool.RetryClass == "safe_read" ||
+			tool.Effect == "external_write" && tool.RetryClass == "idempotent"
+		if !ok || tool.Version != r.ToolVersion || !safe {
 			return false, nil
 		}
 

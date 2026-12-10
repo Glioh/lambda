@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"os"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -432,5 +433,119 @@ func TestMaintenanceScheduleRunsJobOnce(t *testing.T) {
 
 	if runs.Load() == 0 {
 		t.Fatal("scheduled maintenance job never ran")
+	}
+}
+
+type tickets struct {
+	mu   sync.Mutex
+	keys map[uuid.UUID]bool
+}
+
+func (b *tickets) Write(_ context.Context, key, _ uuid.UUID, _ json.RawMessage) (json.RawMessage, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+
+	b.keys[key] = true
+
+	return json.RawMessage(`{"id":"T-1"}`), nil
+}
+
+// writeThenFinish requests one gated write, then answers once a tool result is present.
+type writeThenFinish struct{}
+
+func (writeThenFinish) Invoke(_ context.Context, r ai.InvocationRequest) (ai.InvocationResult, error) {
+	out := ai.InvocationResult{
+		InvocationID: r.InvocationID,
+		AttemptID:    r.AttemptID,
+		Usage:        ai.Usage{Certainty: ai.UsageFinal},
+	}
+
+	if r.Messages[len(r.Messages)-1].ToolResult == nil {
+		out.Stop = ai.StopToolCalls
+		out.ToolCalls = []ai.ToolCall{
+			{ID: "w1", Name: "mock.v1.write", Arguments: json.RawMessage(`{"title":"Disk full"}`)},
+		}
+
+		return out, nil
+	}
+
+	out.Stop = ai.StopFinal
+	out.Content = []ai.ContentBlock{{Text: "filed"}}
+
+	return out, nil
+}
+
+func TestApprovalSignalResumesWaitingWorkflow(t *testing.T) {
+	e := newEnv(t)
+	backend := &tickets{keys: map[uuid.UUID]bool{}}
+	e.runs.SetWriteBackend(backend)
+
+	u, err := e.users.Provision(t.Context(), "durable_"+uuid.NewString())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	w, err := e.chats.Start(t.Context(), u, "prompt", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := e.pool.Exec(
+		t.Context(),
+		`UPDATE chats SET pending_generation_id = NULL WHERE id = $1`,
+		w.ChatID,
+	); err != nil {
+		t.Fatal(err)
+	}
+
+	request := json.RawMessage(`{"task":"file a ticket"}`)
+
+	run, _, err := e.runs.Start(t.Context(), u, w.ChatID, "approval", agent.WriteConfig, request)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := e.runs.PrepareDurable(t.Context(), u, run.ID, "approval", request); err != nil {
+		t.Fatal(err)
+	}
+
+	e.worker(t, durable.WorkerOptions{}, nil, &durable.AgentActivities{
+		Runs: e.runs, ModelFor: func([]byte) (ai.InvocationModel, error) { return writeThenFinish{}, nil },
+	})
+
+	if _, err := e.client.StartAgentRun(t.Context(), run.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	var pending agent.Approval
+
+	for deadline := time.Now().Add(30 * time.Second); time.Now().Before(deadline); time.Sleep(100 * time.Millisecond) {
+		approvals, err := e.runs.ListApprovals(t.Context(), u, run.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if len(approvals) == 1 {
+			pending = approvals[0]
+			break
+		}
+	}
+
+	if pending.State != "pending" || len(backend.keys) != 0 {
+		t.Fatalf("approval=%+v writes=%d", pending, len(backend.keys))
+	}
+
+	if _, err := e.runs.DecideApproval(t.Context(), u, run.ID, pending.ID, true, pending.ArgumentDigest); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := e.client.SignalApproval(t.Context(), run.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	e.wait(t, run.ID)
+
+	if got := e.status(t, u, run.ID); got != "succeeded" || len(backend.keys) != 1 {
+		t.Fatalf("status=%s writes=%d", got, len(backend.keys))
 	}
 }

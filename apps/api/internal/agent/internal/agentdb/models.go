@@ -11,6 +11,25 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type AgentApproval struct {
+	ID             uuid.UUID
+	RunID          uuid.UUID
+	InvocationID   uuid.UUID
+	ProviderCallID string
+	ToolName       string
+	ToolVersion    string
+	ArgumentDigest []byte
+	Action         string
+	Target         string
+	Impact         string
+	State          string
+	DecidedBy      uuid.NullUUID
+	ExpiresAt      time.Time
+	DecidedAt      pgtype.Timestamptz
+	ConsumedAt     pgtype.Timestamptz
+	CreatedAt      time.Time
+}
+
 type AgentAttempt struct {
 	ID             uuid.UUID
 	RunID          uuid.UUID

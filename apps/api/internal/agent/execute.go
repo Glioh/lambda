@@ -954,6 +954,8 @@ func (s *Service) dispatchTrusted(
 		encoded, err = s.executeCode(toolCtx, scope, invocationID, attemptID, call)
 	case "native_mock":
 		encoded, err = s.mockBackend(toolCtx, scope, call)
+	case "native_write":
+		encoded, err = s.approvedWrite(toolCtx, scope, invocationID, call, executionID)
 	case "mcp_stdio":
 		if s.connector == nil {
 			return nil, "", "", ErrInvalidRequest
@@ -1285,6 +1287,14 @@ func (s *Service) toolDescriptor(name, configVersion string) (toolDescriptor, bo
 		return mockToolDescriptor(name)
 	}
 
+	if configVersion == WriteConfig && s.writeBackend != nil {
+		if name == writeToolName {
+			return writeDescriptor(), true
+		}
+
+		return mockToolDescriptor(name)
+	}
+
 	if configVersion != "github-mcp-v1" || s.connector == nil {
 		return toolDescriptor{}, false
 	}
@@ -1353,6 +1363,10 @@ func authorizedToolDescriptor(tool toolDescriptor, inputBytes int) bool {
 		return authorizedMockDescriptor(tool, inputBytes)
 	}
 
+	if tool.Backend == "native_write" {
+		return authorizedWriteDescriptor(tool, inputBytes)
+	}
+
 	return tool.Backend == "mcp_stdio" && tool.Version == "1" && tool.Effect == "read" &&
 		tool.RetryClass == "no_retry" && tool.TimeoutMillis == 10_000 &&
 		tool.MaxInputBytes == 8<<10 && inputBytes <= tool.MaxInputBytes &&
@@ -1388,6 +1402,10 @@ func canonicalToolArgumentDigest(call ai.ToolCall) (string, error) {
 		}
 	case mockToolName:
 		if _, err := parseMockKey(call.Arguments); err != nil {
+			return "", err
+		}
+	case writeToolName:
+		if _, err := parseWriteTitle(call.Arguments); err != nil {
 			return "", err
 		}
 	default:
@@ -1500,6 +1518,10 @@ func validateToolOutput(tool toolDescriptor, scope runScope, value, arguments []
 
 	if tool.Backend == "native_context" {
 		return validateContextReadOutput(scope, value, arguments)
+	}
+
+	if tool.Backend == "native_write" {
+		return validateWriteOutput(value)
 	}
 
 	if tool.Backend == "native_fixture" {

@@ -57,6 +57,8 @@ func (d *inlineDurable) StartAgentRun(ctx context.Context, runID uuid.UUID) (str
 	return "inline", d.runs.FinishDurable(ctx, runID, "budget_exhausted", "model_invocations")
 }
 
+func (*inlineDurable) SignalApproval(context.Context, uuid.UUID) error { return nil }
+
 func (d *inlineDurable) CancelAgentRun(_ context.Context, runID uuid.UUID) error {
 	d.mu.Lock()
 	d.cancelled = append(d.cancelled, runID)

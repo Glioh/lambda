@@ -114,6 +114,7 @@ type Service struct {
 	activeMu              sync.Mutex
 	activeRuns            map[uuid.UUID]*activeExecution
 	releaser              RunReleaser
+	writeBackend          WriteBackend
 }
 
 // RunReleaser frees run-owned external resources, such as a sandbox, once a run is terminal.

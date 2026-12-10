@@ -45,13 +45,23 @@ type AgentClaim struct {
 
 // AgentStep is the step and dispatch activities' history-safe result.
 type AgentStep struct {
-	Terminal bool
-	Calls    int
+	Terminal      bool
+	Calls         int
+	AwaitApproval time.Time
 }
+
+// ApprovalSignal is the signal that wakes a run waiting for an approval decision. It carries no
+// payload: the dispatch activity re-reads the decision from PostgreSQL.
+const ApprovalSignal = "approval.v1"
+
+// maxApprovalWaits bounds how often one step can wait for approvals.
+const maxApprovalWaits = 4
 
 // AgentRunWorkflow sequences one durable agent run (ADR 0017). It holds no business state: each
 // activity re-reads PostgreSQL, so a replayed or rescheduled workflow converges on the committed
 // outcome. The run deadline is a durable timer; cancellation finalizes through an activity.
+//
+//nolint:gocognit // One linear protocol: claim, steps, approval waits, cancellation and deadline.
 func AgentRunWorkflow(ctx workflow.Context, in AgentRunInput) error {
 	if _, err := uuid.Parse(in.RunID); err != nil {
 		return temporal.NewNonRetryableApplicationError(ClassInvalid, ClassInvalid, nil)
@@ -106,12 +116,32 @@ func AgentRunWorkflow(ctx workflow.Context, in AgentRunInput) error {
 		},
 	})
 
+	approvals := workflow.GetSignalChannel(ctx, ApprovalSignal)
+
 	for step := int16(1); step <= claim.MaxSteps; step++ {
 		var out AgentStep
 
 		err := workflow.ExecuteActivity(work, activityStep, in.RunID, claim.Epoch, step).Get(work, &out)
 		if err == nil && !out.Terminal && out.Calls > 0 {
 			err = workflow.ExecuteActivity(work, activityDispatch, in.RunID, claim.Epoch, step).Get(work, &out)
+
+			// Waiting holds no worker slot: the workflow sleeps until a decision signal or the
+			// approval's expiry, then dispatch re-reads the decision.
+			for waits := 0; err == nil && !out.AwaitApproval.IsZero() && waits < maxApprovalWaits; waits++ {
+				waitForApproval(runCtx, approvals, out.AwaitApproval)
+
+				if runCtx.Err() != nil {
+					err = runCtx.Err()
+					break
+				}
+
+				out = AgentStep{}
+				err = workflow.ExecuteActivity(work, activityDispatch, in.RunID, claim.Epoch, step).Get(work, &out)
+			}
+
+			if err == nil && !out.AwaitApproval.IsZero() {
+				return finish(ctx, in.RunID, "incomplete", "approval_wait_exhausted")
+			}
 		}
 
 		switch {
@@ -131,6 +161,19 @@ func AgentRunWorkflow(ctx workflow.Context, in AgentRunInput) error {
 	}
 
 	return finish(ctx, in.RunID, "budget_exhausted", "model_invocations")
+}
+
+func waitForApproval(ctx workflow.Context, approvals workflow.ReceiveChannel, expires time.Time) {
+	timerCtx, cancelTimer := workflow.WithCancel(ctx)
+	defer cancelTimer()
+
+	selector := workflow.NewSelector(ctx)
+	selector.AddReceive(approvals, func(c workflow.ReceiveChannel, _ bool) { c.Receive(ctx, nil) })
+	selector.AddFuture(
+		workflow.NewTimer(timerCtx, expires.Sub(workflow.Now(ctx))+time.Second),
+		func(workflow.Future) {},
+	)
+	selector.Select(ctx)
 }
 
 // stopped reports an activity refusal meaning another actor already decided the run.
@@ -220,7 +263,7 @@ func (a *AgentActivities) dispatch(ctx context.Context, runID string, epoch int6
 		return AgentStep{}, sanitize(ctx, classifyAgent(err))
 	}
 
-	return AgentStep{Terminal: out.Terminal}, nil
+	return AgentStep{Terminal: out.Terminal, AwaitApproval: out.AwaitApproval}, nil
 }
 
 func (a *AgentActivities) finish(ctx context.Context, runID, status, reason string) error {
@@ -323,6 +366,16 @@ func (c *Client) StartAgentRun(ctx context.Context, runID uuid.UUID) (string, er
 	}
 
 	return run.GetRunID(), nil
+}
+
+// SignalApproval wakes the run's workflow after an approval decision committed.
+func (c *Client) SignalApproval(ctx context.Context, runID uuid.UUID) error {
+	err := c.c.SignalWorkflow(ctx, agentWorkflowID(runID), "", ApprovalSignal, nil)
+	if _, ok := errors.AsType[*serviceerror.NotFound](err); ok {
+		return nil
+	}
+
+	return err
 }
 
 // CancelAgentRun asks the run's workflow to stop. A missing or closed workflow is not an error.

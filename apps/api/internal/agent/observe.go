@@ -14,7 +14,7 @@ import (
 // sees the same sequence; Seq is a stable 1-based cursor. Events carry no tool payloads.
 type RunEvent struct {
 	Seq  int    `json:"seq"`
-	Type string `json:"type" enum:"model.recorded,tool.started,tool.completed,run.terminal"`
+	Type string `json:"type" enum:"model.recorded,approval.requested,approval.decided,tool.started,tool.completed,run.terminal"`
 	// Name is the model outcome, the tool name or the terminal status.
 	Name string `json:"name" maxLength:"128"`
 	// Detail is a failure code or terminal reason, never content.
@@ -40,8 +40,22 @@ func (s *Service) RunEvents(ctx context.Context, u user.User, runID uuid.UUID, a
 	}
 
 	for _, f := range facts {
-		if f.Kind == "model" {
+		switch f.Kind {
+		case "model":
 			add("model.recorded", f.Name, f.State)
+			continue
+		case "approval":
+			add("approval.requested", f.Name, "")
+
+			// Consumption follows approval; report the decision, which never changes afterwards.
+			switch f.State {
+			case "pending":
+			case "consumed":
+				add("approval.decided", f.Name, "approved")
+			default:
+				add("approval.decided", f.Name, f.State)
+			}
+
 			continue
 		}
 

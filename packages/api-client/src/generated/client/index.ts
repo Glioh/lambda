@@ -1,4 +1,5 @@
 export { cancelAgentRun } from "./agent/cancelAgentRun";
+export { decideAgentApproval } from "./agent/decideAgentApproval";
 export { detachAgentRun } from "./agent/detachAgentRun";
 export { executeAgentRun } from "./agent/executeAgentRun";
 export { getAgentArtifact } from "./agent/getAgentArtifact";
@@ -6,6 +7,7 @@ export { getAgentCapabilities } from "./agent/getAgentCapabilities";
 export { getAgentOperations } from "./agent/getAgentOperations";
 export { getAgentRun } from "./agent/getAgentRun";
 export { getAgentSummary } from "./agent/getAgentSummary";
+export { listAgentApprovals } from "./agent/listAgentApprovals";
 export { observeAgentRun } from "./agent/observeAgentRun";
 export { startAgentRun } from "./agent/startAgentRun";
 export { completeAttachment } from "./attachments/completeAttachment";
