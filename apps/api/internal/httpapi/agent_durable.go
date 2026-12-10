@@ -258,7 +258,7 @@ func (s *Server) observeAgent(ctx context.Context, in *agentObserveInput) (*huma
 		after, _ = strconv.Atoi(in.LastEventID)
 	}
 
-	if _, _, err := s.agentRuns.RunEvents(ctx, u, id, after); err != nil {
+	if _, _, err := s.agentRuns.RunEvents(ctx, u, id, after); err != nil && !errors.Is(err, agent.ErrCursorReset) {
 		return nil, s.agentFailure(ctx, err)
 	}
 
@@ -294,6 +294,16 @@ func (s *Server) streamRunEvents(
 
 	for {
 		events, run, err := s.agentRuns.RunEvents(ctx, u, runID, after)
+		if errors.Is(err, agent.ErrCursorReset) {
+			if !writeAgentEvent(w, controller, "agent.cursor_reset.v1", struct {
+				Version int `json:"version"`
+			}{1}) {
+				return
+			}
+
+			err = nil
+		}
+
 		if err != nil {
 			if !errors.Is(err, context.Canceled) && !errors.Is(err, context.DeadlineExceeded) {
 				_ = writeAgentEvent(w, controller, "agent.error.v1", struct {

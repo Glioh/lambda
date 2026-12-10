@@ -9,6 +9,7 @@ export type AgentCapabilitiesOutputBody = {
 	 * @type string | undefined
 	 */
 	readonly $schema?: string;
+	durable: boolean;
 	enabled: boolean;
 	paid: boolean;
 	requestOwned: boolean;

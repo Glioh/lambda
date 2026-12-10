@@ -130,6 +130,11 @@ export function DurableAgentPanel({
 		void observeDurableAgentRun(
 			runId,
 			{
+				onReset: () => {
+					cursor.current = { runId, value: "0" };
+					rememberEventId(runId, "0");
+					setEvents([]);
+				},
 				onEvent: (event, eventId) => {
 					cursor.current = { runId, value: eventId };
 					if (!rememberEventId(runId, eventId))

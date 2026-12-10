@@ -24,6 +24,8 @@ export interface AgentObserveHandlers {
 	onEvent?: (event: AgentRunEvent, lastEventId: string) => void;
 	onState?: (run: AgentRun) => void;
 	onReconnect?: (attempt: number) => void;
+	/** The server could not honor the cursor and replays from the first event. */
+	onReset?: () => void;
 }
 
 export function isAgentEventId(value: string): boolean {
@@ -121,6 +123,9 @@ export async function observeDurableAgentRun(
 					handlers.onState?.(data.run);
 					terminal = data.run.status !== "running" && data.run.status !== "created";
 					if (terminal) break;
+				} else if (frame.event === "agent.cursor_reset.v1" && onlyKeys(data, ["version"])) {
+					lastEventId = "0";
+					handlers.onReset?.();
 				} else if (frame.event === "agent.error.v1" && data.code === "observation_unavailable") {
 					break;
 				} else {

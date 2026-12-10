@@ -154,3 +154,29 @@ it("passes abort to the transport so leaving closes an in-flight observer withou
 	});
 	assert.equal(fetcher.mock.callCount(), 1);
 });
+
+it("restarts from the first event when the server resets an unusable cursor", async t => {
+	t.mock.method(
+		globalThis,
+		"fetch",
+		async () =>
+			new Response(
+				'event: agent.cursor_reset.v1\ndata: {"version":1}\n\n' +
+					event(1) +
+					event(2) +
+					state() +
+					done,
+			),
+	);
+	const seen: number[] = [];
+	let resets = 0;
+	const result = await observeDurableAgentRun(
+		"run-1",
+		{ onEvent: item => seen.push(item.seq), onReset: () => resets++ },
+		undefined,
+		"99",
+	);
+	assert.equal(resets, 1);
+	assert.deepEqual(seen, [1, 2]);
+	assert.equal(result.lastEventId, "2");
+});
