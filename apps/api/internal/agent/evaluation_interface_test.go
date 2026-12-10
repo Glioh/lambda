@@ -6,7 +6,9 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/Glioh/lambda/apps/api/internal/ai"
@@ -14,6 +16,63 @@ import (
 
 //go:embed testdata/interface-model-evaluation-v1.json
 var interfaceEvaluationManifest []byte
+
+//go:embed testdata/ah44-interface-replay-v1.json
+var interfaceReplayData []byte
+
+func interfaceReplays(t *testing.T) []diagnosticReplay {
+	t.Helper()
+
+	var fixture struct{ Observations []diagnosticReplay }
+	if json.Unmarshal(interfaceReplayData, &fixture) != nil || len(fixture.Observations) != 38 {
+		t.Fatal("interface replay coverage changed")
+	}
+
+	return fixture.Observations
+}
+
+func TestInterfaceCapturedDirectReplay(t *testing.T) {
+	assertCapturedOriginalDirectReplay(t, interfaceReplays(t))
+}
+
+// Parse only; the captured body is never executed on the host.
+func TestInterfaceCapturedPublicFailures(t *testing.T) {
+	for _, replay := range interfaceReplays(t) {
+		if replay.Task == "bfcl-ro-code-search" && replay.Arm == "code" {
+			code, err := parseCode(replay.Invocations[0].Calls[0].Arguments)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			check := func(body string) bool {
+				cmd := exec.CommandContext(t.Context(), "node", "--check", "--input-type=commonjs", "-")
+				cmd.Stdin = strings.NewReader("async function body(tools) {\n" + body + "\n}\n")
+
+				return cmd.Run() == nil
+			}
+			if check(code) {
+				t.Fatal("captured TypeScript parsed as JavaScript")
+			}
+
+			withoutTypes := strings.ReplaceAll(
+				strings.Replace(code, "type Extract = (line: string) => string;", "", 1),
+				": Extract",
+				"",
+			)
+			if !check(withoutTypes) {
+				t.Fatal("minimal TypeScript removal did not parse")
+			}
+		}
+
+		if replay.Task == "bfcl-ro-student-stats" && replay.Arm == "direct" {
+			answer := replay.Invocations[len(replay.Invocations)-1].Content
+			if publicAnswerMatches(publicCases()[1], answer) ||
+				!publicAnswerMatches(publicCases()[1], string(publicCases()[1].Answer)) {
+				t.Fatal("public statistics grading failed its negative/positive control")
+			}
+		}
+	}
+}
 
 func assertInterfaceManifest(t *testing.T) {
 	t.Helper()
