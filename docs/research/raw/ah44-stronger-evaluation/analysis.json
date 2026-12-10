@@ -1,0 +1,443 @@
+{
+	"candidate": "0f894e6bd4bbd86587877f3bab283651f79b8170",
+	"context_dataset_appearances_verified": 50,
+	"context_records_per_dataset": 48,
+	"original_evidence_unchanged": true,
+	"raw_sha256": {
+		"collection.log": "b51dbf109d91ebb63afb2b8efb38d5b8c622020f16e4856bc478bf8d59b4d05a",
+		"ah44-stronger-public-v1.claim.json": "f0d7a241f4e05d6e7ad9410e6e841cc54d8a08d3d308aa820fc89fd485881fbc",
+		"ah44-stronger-public-v1.report.json": "eeaca4acf38a39533a890485042866c1a7facd0fd4ee4fd589900534ecd1c7b8",
+		"private-capture-sha256.json": "bdb77c2be0d90d7dc4b4fbb7cf60d42464c745c64db2d550b245e65d51468724"
+	},
+	"production_code_mode_enabled": false,
+	"paid_reruns": 0,
+	"post_collection_correction": "public find returns basename accepted by cat; original paid grades preserved",
+	"offline_checks": [
+		"TestPublicBenchmarkFindResultCanBeRead red before fix and green after",
+		"TestStrongerCapturedDirectReplay original15 responses",
+		"TestStrongerCapturedSyntaxAndArguments parse only"
+	],
+	"failure_classification": [
+		{
+			"task": "filter-01",
+			"arm": "direct",
+			"success": true,
+			"grade": "pass",
+			"terminal_reason": null,
+			"invocation_ids": [
+				"08425070-297b-4bc9-bdfa-5c9f56daa054",
+				"29a47c9e-30fd-4930-9c8a-a05349bc8e43"
+			]
+		},
+		{
+			"task": "filter-01",
+			"arm": "code",
+			"success": true,
+			"grade": "pass",
+			"terminal_reason": null,
+			"invocation_ids": [
+				"19668bd6-6f1f-4a83-bbc0-bd8e05e92e0b",
+				"7ceb2693-2f07-4b00-9d62-cf3cfb38d82f"
+			]
+		},
+		{
+			"task": "filter-02",
+			"arm": "code",
+			"success": true,
+			"grade": "pass",
+			"terminal_reason": null,
+			"invocation_ids": [
+				"a7a0122a-0d60-4fca-8a25-5e2322505755",
+				"296215a9-9cc0-4d44-bfab-5b450e899c61"
+			]
+		},
+		{
+			"task": "filter-02",
+			"arm": "direct",
+			"success": true,
+			"grade": "pass",
+			"terminal_reason": null,
+			"invocation_ids": [
+				"c0d6bd9e-a015-40ee-8926-32d5c0c638c3",
+				"3aaeb52b-dea0-4c00-b9ef-f1ab658410b7"
+			]
+		},
+		{
+			"task": "filter-03",
+			"arm": "direct",
+			"success": true,
+			"grade": "pass",
+			"terminal_reason": null,
+			"invocation_ids": [
+				"c58868e3-3a4d-4825-befe-510a65957cb0",
+				"aa249a92-7ed2-4452-99fd-e825e47c08c3"
+			]
+		},
+		{
+			"task": "filter-03",
+			"arm": "code",
+			"success": true,
+			"grade": "pass",
+			"terminal_reason": null,
+			"invocation_ids": [
+				"ad8d525e-a115-455f-9003-df6b7e73eedd",
+				"285b1d8f-e94d-47c9-8947-8a33654a0264"
+			]
+		},
+		{
+			"task": "filter-04",
+			"arm": "code",
+			"success": true,
+			"grade": "pass",
+			"terminal_reason": null,
+			"invocation_ids": [
+				"e57f93dd-d885-4f40-b7a6-8c6191270093",
+				"5ca8f596-004e-4b0b-b421-2f3f6f80c6d7"
+			]
+		},
+		{
+			"task": "filter-04",
+			"arm": "direct",
+			"success": true,
+			"grade": "pass",
+			"terminal_reason": null,
+			"invocation_ids": [
+				"f2df02ae-f65d-4e05-8f49-5aa44239af77",
+				"97ff110a-3cf3-4b6a-9788-9fd37c4ff4ee"
+			]
+		},
+		{
+			"task": "filter-05",
+			"arm": "direct",
+			"success": true,
+			"grade": "pass",
+			"terminal_reason": null,
+			"invocation_ids": [
+				"1f06221a-7ea0-417f-8456-5b16af73ce34",
+				"0b883b1a-46cc-4326-9dc4-adac199a3acb"
+			]
+		},
+		{
+			"task": "filter-05",
+			"arm": "code",
+			"success": true,
+			"grade": "pass",
+			"terminal_reason": null,
+			"invocation_ids": [
+				"7c0fb509-bec3-42df-86cb-28e7c940344a",
+				"804f3abc-ad30-4c3b-8234-61d408815d74"
+			]
+		},
+		{
+			"task": "chain-06",
+			"arm": "code",
+			"success": true,
+			"grade": "pass",
+			"terminal_reason": null,
+			"invocation_ids": [
+				"b3f491a0-79e2-468e-9d0e-1f5a08c27056",
+				"4319260a-813b-4491-b53d-a7b73b2cfa2e"
+			]
+		},
+		{
+			"task": "chain-06",
+			"arm": "direct",
+			"success": false,
+			"grade": "wrong_answer",
+			"terminal_reason": null,
+			"invocation_ids": [
+				"c64170c8-f2bd-4686-8f93-d6d87e213551",
+				"25d71c80-01e8-4a88-8fb6-a2302c5d1aab",
+				"dfc8488a-ed39-4ea1-ac65-0e49e356db1e",
+				"da89dea1-0950-49fa-acc9-9d6f38cc8cb1"
+			]
+		},
+		{
+			"task": "chain-07",
+			"arm": "direct",
+			"success": true,
+			"grade": "pass",
+			"terminal_reason": null,
+			"invocation_ids": [
+				"2192ee94-f973-4c34-a2f6-c2d2e5c67ca6",
+				"6a381e2a-b675-4ea5-87dc-6c9165a47432",
+				"6dd133e6-4618-4131-ba9c-fc85e3eb20b8",
+				"e14b70c4-82fa-4936-98c6-2989878eb5e9"
+			]
+		},
+		{
+			"task": "chain-07",
+			"arm": "code",
+			"success": true,
+			"grade": "pass",
+			"terminal_reason": null,
+			"invocation_ids": [
+				"13264eb5-9b41-4cb9-956c-a00ef280ecb0",
+				"5a63f6ad-a3b4-4287-89a4-46234d2baba2"
+			]
+		},
+		{
+			"task": "chain-08",
+			"arm": "code",
+			"success": true,
+			"grade": "pass",
+			"terminal_reason": null,
+			"invocation_ids": [
+				"9e155f1f-4131-4d5d-b4e0-de2bb8fba2ab",
+				"716c20bb-1f31-4b12-ac1f-8de0daa7bc7d"
+			]
+		},
+		{
+			"task": "chain-08",
+			"arm": "direct",
+			"success": false,
+			"grade": "wrong_answer",
+			"terminal_reason": null,
+			"invocation_ids": [
+				"c11c6d6a-be45-4595-9cc7-fa5f06a41f53",
+				"200bc3e8-1d5e-4893-9895-ad0d334efbe1",
+				"cbc9c000-fe9e-4052-914e-a0807a58ec8e",
+				"da4d5ebf-e68d-47a1-8e69-25dcd208090c"
+			]
+		},
+		{
+			"task": "chain-09",
+			"arm": "direct",
+			"success": true,
+			"grade": "pass",
+			"terminal_reason": null,
+			"invocation_ids": [
+				"9167ec5d-bfac-4476-95c3-46be476c2374",
+				"d5642455-40ce-4a6a-95a3-74af30eb87eb",
+				"a2492b2e-f9a5-4c1a-ac88-2e8440c0d806",
+				"1613b58c-c250-4543-b938-e5856334c917"
+			]
+		},
+		{
+			"task": "chain-09",
+			"arm": "code",
+			"success": true,
+			"grade": "pass",
+			"terminal_reason": null,
+			"invocation_ids": [
+				"d15d9b87-7977-4dbd-a083-92d2d1cc9960",
+				"81eb7e21-9109-4639-84d4-17bb5e15adf8"
+			]
+		},
+		{
+			"task": "chain-10",
+			"arm": "code",
+			"success": true,
+			"grade": "pass",
+			"terminal_reason": null,
+			"invocation_ids": [
+				"ccd6487b-4604-4c87-bc49-90ffe17ff8d3",
+				"c164a8db-bc66-4eae-b9f2-59b06e862f9a"
+			]
+		},
+		{
+			"task": "chain-10",
+			"arm": "direct",
+			"success": true,
+			"grade": "pass",
+			"terminal_reason": null,
+			"invocation_ids": [
+				"4d335be7-2e7f-4144-baee-f5749f048a04",
+				"c39b6995-20c9-4868-9b9a-23db2afd3135",
+				"884b8302-74bc-4aeb-bf79-1a3707781368",
+				"e81c0bf5-dac4-4c4d-9d5a-7854c54cbe19"
+			]
+		},
+		{
+			"task": "fanout-11",
+			"arm": "direct",
+			"success": true,
+			"grade": "pass",
+			"terminal_reason": null,
+			"invocation_ids": [
+				"4daeeadf-b2ea-432a-bf99-caff8b2cbf04",
+				"af6e3fb6-bbe1-4ada-bc05-8c7e65a747e9"
+			]
+		},
+		{
+			"task": "fanout-11",
+			"arm": "code",
+			"success": false,
+			"grade": "failed",
+			"terminal_reason": "tool_admission_budget",
+			"invocation_ids": [
+				"ee4d6352-c4f1-4b81-a215-0e98001352fc"
+			]
+		},
+		{
+			"task": "fanout-12",
+			"arm": "code",
+			"success": false,
+			"grade": "failed",
+			"terminal_reason": "tool_admission_budget",
+			"invocation_ids": [
+				"73e5a3cc-9f5d-4657-9e1b-48db4c9de1d9"
+			]
+		},
+		{
+			"task": "fanout-12",
+			"arm": "direct",
+			"success": true,
+			"grade": "pass",
+			"terminal_reason": null,
+			"invocation_ids": [
+				"7c7a9cf6-8ae7-4372-bc5c-3c1899758d04",
+				"354e7c68-7135-42c7-8f22-8a51032f5357"
+			]
+		},
+		{
+			"task": "fanout-13",
+			"arm": "direct",
+			"success": true,
+			"grade": "pass",
+			"terminal_reason": null,
+			"invocation_ids": [
+				"a397d099-59f1-4259-bfac-167ca74caab9",
+				"5473f060-199a-4827-a0f9-8176304d10aa"
+			]
+		},
+		{
+			"task": "fanout-13",
+			"arm": "code",
+			"success": false,
+			"grade": "failed",
+			"terminal_reason": "tool_admission_budget",
+			"invocation_ids": [
+				"f2de4eff-5221-40ac-a7c8-e476b5aefe3e"
+			]
+		},
+		{
+			"task": "fanout-14",
+			"arm": "code",
+			"success": false,
+			"grade": "failed",
+			"terminal_reason": "tool_admission_budget",
+			"invocation_ids": [
+				"f721afb0-544b-4564-a76a-bdf751097504"
+			]
+		},
+		{
+			"task": "fanout-14",
+			"arm": "direct",
+			"success": true,
+			"grade": "pass",
+			"terminal_reason": null,
+			"invocation_ids": [
+				"49961395-23ea-4f5f-8ee6-fe2a0c54c05a",
+				"46ca4ba4-f41a-48e1-91ff-28213b74aa06"
+			]
+		},
+		{
+			"task": "fanout-15",
+			"arm": "direct",
+			"success": true,
+			"grade": "pass",
+			"terminal_reason": null,
+			"invocation_ids": [
+				"9c18d5f8-4199-4fd9-910f-f2de667830e2",
+				"f094b8e7-7309-4ecb-9e4c-05cdb5fc39e1"
+			]
+		},
+		{
+			"task": "fanout-15",
+			"arm": "code",
+			"success": false,
+			"grade": "failed",
+			"terminal_reason": "tool_admission_budget",
+			"invocation_ids": [
+				"8bc03006-d547-439f-84a2-3a2aa4084c0d"
+			]
+		},
+		{
+			"task": "bfcl-ro-code-search",
+			"arm": "code",
+			"success": false,
+			"grade": "failed",
+			"terminal_reason": "code_runtime_SyntaxError",
+			"invocation_ids": [
+				"1fbf998e-ac3d-408c-b593-eaf03406b0a5"
+			]
+		},
+		{
+			"task": "bfcl-ro-code-search",
+			"arm": "direct",
+			"success": true,
+			"grade": "pass",
+			"terminal_reason": null,
+			"invocation_ids": [
+				"2e0277fd-24d0-43f1-a0b6-813ab5272099",
+				"c0aef224-81af-4f24-aac4-f943cea90d2f",
+				"3b2495b0-2bb4-4c66-b586-b9e3eaf18632"
+			]
+		},
+		{
+			"task": "bfcl-ro-student-stats",
+			"arm": "direct",
+			"success": false,
+			"grade": "failed",
+			"terminal_reason": "tool_error",
+			"invocation_ids": [
+				"77ef3f09-6194-4270-ba9a-94bd3faeac6f",
+				"3779b6d9-9a4b-4624-8579-915cbef5598f"
+			]
+		},
+		{
+			"task": "bfcl-ro-student-stats",
+			"arm": "code",
+			"success": false,
+			"grade": "failed",
+			"terminal_reason": "code_bridge_internal",
+			"invocation_ids": [
+				"b27d71ce-7e07-4d21-ad0a-39c163aca0c1"
+			]
+		},
+		{
+			"task": "bfcl-ro-city-distance",
+			"arm": "code",
+			"success": false,
+			"grade": "failed",
+			"terminal_reason": "code_bridge_internal",
+			"invocation_ids": [
+				"e1224bf4-36c8-4986-903a-8a5cbff66b41"
+			]
+		},
+		{
+			"task": "bfcl-ro-city-distance",
+			"arm": "direct",
+			"success": true,
+			"grade": "pass",
+			"terminal_reason": null,
+			"invocation_ids": [
+				"610548f7-58dc-4d24-81c2-f9b8f2d67853",
+				"13095749-301e-49f0-a3c5-b6f6abe8f03d",
+				"12559452-9978-4f4e-a449-a28d34c77951"
+			]
+		},
+		{
+			"task": "bfcl-ro-log-compare",
+			"arm": "direct",
+			"success": true,
+			"grade": "pass",
+			"terminal_reason": null,
+			"invocation_ids": [
+				"2099cb18-c8de-4d1c-8907-27c164410639",
+				"3d243875-702a-4116-9383-a9f3a6f1069c"
+			]
+		},
+		{
+			"task": "bfcl-ro-log-compare",
+			"arm": "code",
+			"success": false,
+			"grade": "failed",
+			"terminal_reason": "code_runtime_Error",
+			"invocation_ids": [
+				"f6d22c04-acad-4f16-9bb2-62240996ddd5"
+			]
+		}
+	]
+}

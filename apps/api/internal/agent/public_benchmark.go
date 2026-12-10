@@ -94,7 +94,7 @@ func publicReadValue(args publicReadArguments) (json.RawMessage, error) {
 	case "ls":
 		result = map[string]any{"entries": []string{"deploy.py"}}
 	case "find":
-		result = map[string]any{"paths": []string{"./student_record.txt"}}
+		result = map[string]any{"paths": []string{"student_record.txt"}}
 	case "cat":
 		allowed.File = "student_record.txt"
 		result = map[string]string{"content": publicStudents}
