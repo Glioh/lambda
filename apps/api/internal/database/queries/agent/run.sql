@@ -67,9 +67,9 @@ SELECT * FROM agent_steps WHERE run_id = sqlc.arg(run_id) AND step_number = sqlc
 
 -- name: CreateAgentAttempt :execrows
 INSERT INTO agent_attempts (id, run_id, generation_id, step_id, outcome, result, failure_code,
-    usage_certainty, usage_input, usage_output)
+    usage_certainty, usage_input, usage_output, usage_detail)
 VALUES (sqlc.arg(id), sqlc.arg(run_id), sqlc.arg(generation_id), sqlc.arg(step_id),
-    sqlc.arg(outcome), sqlc.arg(result), sqlc.arg(failure_code), sqlc.arg(usage_certainty), sqlc.arg(usage_input), sqlc.arg(usage_output))
+    sqlc.arg(outcome), sqlc.arg(result), sqlc.arg(failure_code), sqlc.arg(usage_certainty), sqlc.arg(usage_input), sqlc.arg(usage_output), sqlc.arg(usage_detail))
 ON CONFLICT DO NOTHING;
 
 -- name: GetAgentAttempt :one
@@ -77,6 +77,15 @@ SELECT * FROM agent_attempts WHERE run_id = sqlc.arg(run_id) AND id = sqlc.arg(i
 
 -- name: CountAgentAttempts :one
 SELECT count(*)::int FROM agent_attempts WHERE run_id = sqlc.arg(run_id);
+
+-- name: ListAgentAttempts :many
+SELECT * FROM agent_attempts WHERE run_id=$1 ORDER BY created_at,id LIMIT 4;
+
+-- name: ListAgentExecutions :many
+SELECT tool_name,state,result FROM agent_tool_executions WHERE run_id=$1 ORDER BY created_at LIMIT 4;
+
+-- name: CountStuckAgentRuns :one
+SELECT count(*)::bigint FROM agent_runs WHERE status='running' AND execution_claimed AND updated_at<now()-interval '70 seconds';
 
 -- name: CountAgentToolCalls :one
 SELECT coalesce(sum(CASE WHEN jsonb_typeof(result->'tool_calls') = 'array'

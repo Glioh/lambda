@@ -1,0 +1,366 @@
+
+> lambda@0.1.0 check:api-generated
+> npm run generate:api && npm run typecheck --workspace @lambda/api && npm run test:api-client && npm run typecheck:api-client
+
+
+> lambda@0.1.0 generate:api
+> npm run generate:openapi && npm run lint:openapi && npm run generate --workspace @lambda/api-client
+
+
+> lambda@0.1.0 generate:openapi
+> npm run generate --workspace @lambda/api
+
+
+> @lambda/api@0.1.0 generate
+> go run ./cmd/openapi
+
+
+> lambda@0.1.0 lint:openapi
+> redocly lint lambda
+
+
+    ╔═══════════════════════════════════════════════════════╗
+    ║                                                       ║
+    ║  A new version of Redocly CLI (2.89.0) is available.  ║
+    ║  Update now: `npm i -g @redocly/cli@latest`.          ║
+    ║  Changelog: https://redocly.com/docs/cli/changelog/   ║
+    ║                                                       ║
+    ╚═══════════════════════════════════════════════════════╝
+
+validating apps\api\openapi.json using lint rules for api 'lambda'...
+apps\api\openapi.json: validated in 30ms
+
+Woohoo! Your API description is valid. 🎉
+
+
+> @lambda/api-client@0.1.0 generate
+> kubb generate --config ./kubb.config.ts && npx --no-install prettier --config ../../.prettierrc src/generated --write
+
+Notice: Kubb collects anonymous telemetry data to help improve the tool. No personal data or file contents are collected. 
+To disable, set KUBB_DISABLE_TELEMETRY=1.
+
+Generate TypeScript types, API clients, React Query hooks, Zod schemas, and more from an OpenAPI specification. Reads kubb.config.ts by default. Pass an OpenAPI file path as the first argument to override the input without editing the config. (kubb v5.0.0-beta.110)
+
+Kubb CLI v5.0.0-beta.110
+[KUBB_UPDATE_AVAILABLE]: Update available: v5.0.0-beta.110 → v5.40.0. Run `npm install -g @kubb/cli` to update.
+  see: https://kubb.dev/docs/5.x/reference/diagnostics/kubb-update-available
+ℹ Config loaded kubb.config.ts
+✓ Config loaded successfully kubb.config.ts
+Generation started ../../apps/api/openapi.json
+Generating plugin-ts
+Generating plugin-fetch
+Generating plugin-react-query
+Generating plugin-barrel
+plugin-barrel completed in 0ms
+plugin-ts completed in 45ms
+plugin-fetch completed in 45ms
+plugin-react-query completed in 45ms
+Writing 118 files
+Writing src\generated\types\Usage.ts
+Writing src\generated\types\index.ts
+Writing src\generated\query\index.ts
+Writing src\generated\.kubb\client.ts
+Writing src\generated\types\Health.ts
+Writing src\generated\types\Prompt.ts
+Writing src\generated\types\Upload.ts
+Writing src\generated\client\index.ts
+Writing src\generated\types\Message.ts
+Writing src\generated\types\AgentRun.ts
+Writing src\generated\types\Metadata.ts
+Writing src\generated\types\Quantity.ts
+Writing src\generated\types\GetUsage.ts
+Writing src\generated\types\RunAction.ts
+Writing src\generated\types\GetHealth.ts
+Writing src\generated\types\ErrorModel.ts
+Writing src\generated\types\RunSummary.ts
+Writing src\generated\types\GetProject.ts
+Writing src\generated\.kubb\serializers.ts
+Writing src\generated\types\ErrorDetail.ts
+Writing src\generated\types\RunArtifact.ts
+Writing src\generated\types\GetAgentRun.ts
+Writing src\generated\types\SendMessage.ts
+Writing src\generated\query\agent\index.ts
+Writing src\generated\query\usage\index.ts
+Writing src\generated\types\CompleteChat.ts
+Writing src\generated\types\ListMessages.ts
+Writing src\generated\types\RetryMessage.ts
+Writing src\generated\types\ListProjects.ts
+Writing src\generated\client\agent\index.ts
+Writing src\generated\client\usage\index.ts
+Writing src\generated\query\health\index.ts
+Writing src\generated\types\StorageHealth.ts
+Writing src\generated\types\ReleaseHealth.ts
+Writing src\generated\types\StartAgentRun.ts
+Writing src\generated\types\CreateProject.ts
+Writing src\generated\types\DeleteProject.ts
+Writing src\generated\types\RenameProject.ts
+Writing src\generated\client\health\index.ts
+Writing src\generated\.kubb\standardSchema.ts
+Writing src\generated\types\MessageRequest.ts
+Writing src\generated\types\CancelAgentRun.ts
+Writing src\generated\query\messages\index.ts
+Writing src\generated\query\projects\index.ts
+Writing src\generated\types\AgentRunRequest.ts
+Writing src\generated\types\ExecuteAgentRun.ts
+Writing src\generated\types\GetAgentSummary.ts
+Writing src\generated\client\usage\getUsage.ts
+Writing src\generated\client\messages\index.ts
+Writing src\generated\client\projects\index.ts
+Writing src\generated\types\AllocationHealth.ts
+Writing src\generated\types\ProjectWorkspace.ts
+Writing src\generated\types\GetAgentArtifact.ts
+Writing src\generated\types\DeleteAttachment.ts
+Writing src\generated\types\GetAttachmentURL.ts
+Writing src\generated\types\ExecutionCounters.ts
+Writing src\generated\types\MessageAttachment.ts
+Writing src\generated\client\health\getHealth.ts
+Writing src\generated\query\usage\useGetUsage.ts
+Writing src\generated\query\attachments\index.ts
+Writing src\generated\types\GetAgentOperations.ts
+Writing src\generated\client\agent\getAgentRun.ts
+Writing src\generated\types\CompleteAttachment.ts
+Writing src\generated\client\attachments\index.ts
+Writing src\generated\types\AgentExecuteRequest.ts
+Writing src\generated\query\health\useGetHealth.ts
+Writing src\generated\types\CreateProjectRequest.ts
+Writing src\generated\types\EditMessageInputBody.ts
+Writing src\generated\types\ProjectWorkspacePage.ts
+Writing src\generated\types\RenameProjectRequest.ts
+Writing src\generated\types\GetAgentCapabilities.ts
+Writing src\generated\client\agent\startAgentRun.ts
+Writing src\generated\query\agent\useGetAgentRun.ts
+Writing src\generated\types\EditAndResendMessage.ts
+Writing src\generated\client\projects\getProject.ts
+Writing src\generated\client\agent\cancelAgentRun.ts
+Writing src\generated\client\messages\sendMessage.ts
+Writing src\generated\query\agent\useStartAgentRun.ts
+Writing src\generated\client\agent\executeAgentRun.ts
+Writing src\generated\client\agent\getAgentSummary.ts
+Writing src\generated\client\messages\completeChat.ts
+Writing src\generated\client\messages\listMessages.ts
+Writing src\generated\client\messages\retryMessage.ts
+Writing src\generated\client\projects\listProjects.ts
+Writing src\generated\query\projects\useGetProject.ts
+Writing src\generated\types\RenamedProjectWorkspace.ts
+Writing src\generated\client\agent\getAgentArtifact.ts
+Writing src\generated\query\agent\useCancelAgentRun.ts
+Writing src\generated\types\RequestAttachmentUpload.ts
+Writing src\generated\query\messages\useSendMessage.ts
+Writing src\generated\client\projects\createProject.ts
+Writing src\generated\client\projects\deleteProject.ts
+Writing src\generated\client\projects\renameProject.ts
+Writing src\generated\types\AttachmentReadOutputBody.ts
+Writing src\generated\query\agent\useGetAgentSummary.ts
+Writing src\generated\query\messages\useListMessages.ts
+Writing src\generated\query\messages\useRetryMessage.ts
+Writing src\generated\query\projects\useListProjects.ts
+Writing src\generated\client\agent\getAgentOperations.ts
+Writing src\generated\query\agent\useGetAgentArtifact.ts
+Writing src\generated\query\projects\useCreateProject.ts
+Writing src\generated\query\projects\useDeleteProject.ts
+Writing src\generated\query\projects\useRenameProject.ts
+Writing src\generated\types\RequestAttachmentInputBody.ts
+Writing src\generated\types\AgentCapabilitiesOutputBody.ts
+Writing src\generated\client\agent\getAgentCapabilities.ts
+Writing src\generated\query\agent\useGetAgentOperations.ts
+Writing src\generated\query\agent\useGetAgentCapabilities.ts
+Writing src\generated\client\attachments\deleteAttachment.ts
+Writing src\generated\client\attachments\getAttachmentURL.ts
+Writing src\generated\client\messages\editAndResendMessage.ts
+Writing src\generated\query\attachments\useDeleteAttachment.ts
+Writing src\generated\query\attachments\useGetAttachmentURL.ts
+Writing src\generated\client\attachments\completeAttachment.ts
+Writing src\generated\query\messages\useEditAndResendMessage.ts
+Writing src\generated\query\attachments\useCompleteAttachment.ts
+Writing src\generated\client\attachments\requestAttachmentUpload.ts
+Writing src\generated\query\attachments\useRequestAttachmentUpload.ts
+Files written successfully
+Generation completed for lambda-go-api-client
+
+lambda-go-api-client
+ Plugins  4 passed (4)
+   Files  118 generated
+Duration  266ms
+  Output  C:\Users\tgsmc\Desktop\Projects\Lambda Stuff\lambda\packages\api-client\src\generated
+✓ Generation succeeded ../../apps/api/openapi.json
+src/generated/.kubb/client.ts 133ms
+src/generated/.kubb/serializers.ts 33ms
+src/generated/.kubb/standardSchema.ts 5ms
+src/generated/client/agent/cancelAgentRun.ts 3ms
+src/generated/client/agent/executeAgentRun.ts 3ms
+src/generated/client/agent/getAgentArtifact.ts 3ms
+src/generated/client/agent/getAgentCapabilities.ts 2ms
+src/generated/client/agent/getAgentOperations.ts 2ms
+src/generated/client/agent/getAgentRun.ts 2ms
+src/generated/client/agent/getAgentSummary.ts 3ms
+src/generated/client/agent/index.ts 1ms
+src/generated/client/agent/startAgentRun.ts 2ms
+src/generated/client/attachments/completeAttachment.ts 2ms
+src/generated/client/attachments/deleteAttachment.ts 2ms
+src/generated/client/attachments/getAttachmentURL.ts 2ms
+src/generated/client/attachments/index.ts 1ms
+src/generated/client/attachments/requestAttachmentUpload.ts 2ms
+src/generated/client/health/getHealth.ts 2ms
+src/generated/client/health/index.ts 1ms
+src/generated/client/index.ts 1ms
+src/generated/client/messages/completeChat.ts 2ms
+src/generated/client/messages/editAndResendMessage.ts 2ms
+src/generated/client/messages/index.ts 1ms
+src/generated/client/messages/listMessages.ts 2ms
+src/generated/client/messages/retryMessage.ts 2ms
+src/generated/client/messages/sendMessage.ts 2ms
+src/generated/client/projects/createProject.ts 2ms
+src/generated/client/projects/deleteProject.ts 1ms
+src/generated/client/projects/getProject.ts 2ms
+src/generated/client/projects/index.ts 1ms
+src/generated/client/projects/listProjects.ts 2ms
+src/generated/client/projects/renameProject.ts 2ms
+src/generated/client/usage/getUsage.ts 2ms
+src/generated/client/usage/index.ts 1ms
+src/generated/query/agent/index.ts 1ms
+src/generated/query/agent/useCancelAgentRun.ts 2ms
+src/generated/query/agent/useGetAgentArtifact.ts 3ms
+src/generated/query/agent/useGetAgentCapabilities.ts 2ms
+src/generated/query/agent/useGetAgentOperations.ts 2ms
+src/generated/query/agent/useGetAgentRun.ts 2ms
+src/generated/query/agent/useGetAgentSummary.ts 2ms
+src/generated/query/agent/useStartAgentRun.ts 2ms
+src/generated/query/attachments/index.ts 1ms
+src/generated/query/attachments/useCompleteAttachment.ts 2ms
+src/generated/query/attachments/useDeleteAttachment.ts 2ms
+src/generated/query/attachments/useGetAttachmentURL.ts 3ms
+src/generated/query/attachments/useRequestAttachmentUpload.ts 2ms
+src/generated/query/health/index.ts 1ms
+src/generated/query/health/useGetHealth.ts 2ms
+src/generated/query/index.ts 2ms
+src/generated/query/messages/index.ts 1ms
+src/generated/query/messages/useEditAndResendMessage.ts 2ms
+src/generated/query/messages/useListMessages.ts 2ms
+src/generated/query/messages/useRetryMessage.ts 3ms
+src/generated/query/messages/useSendMessage.ts 2ms
+src/generated/query/projects/index.ts 1ms
+src/generated/query/projects/useCreateProject.ts 2ms
+src/generated/query/projects/useDeleteProject.ts 2ms
+src/generated/query/projects/useGetProject.ts 2ms
+src/generated/query/projects/useListProjects.ts 3ms
+src/generated/query/projects/useRenameProject.ts 2ms
+src/generated/query/usage/index.ts 1ms
+src/generated/query/usage/useGetUsage.ts 2ms
+src/generated/types/AgentCapabilitiesOutputBody.ts 1ms
+src/generated/types/AgentExecuteRequest.ts 1ms
+src/generated/types/AgentRun.ts 1ms
+src/generated/types/AgentRunRequest.ts 1ms
+src/generated/types/AllocationHealth.ts 1ms
+src/generated/types/AttachmentReadOutputBody.ts 1ms
+src/generated/types/CancelAgentRun.ts 2ms
+src/generated/types/CompleteAttachment.ts 2ms
+src/generated/types/CompleteChat.ts 1ms
+src/generated/types/CreateProject.ts 2ms
+src/generated/types/CreateProjectRequest.ts 1ms
+src/generated/types/DeleteAttachment.ts 1ms
+src/generated/types/DeleteProject.ts 1ms
+src/generated/types/EditAndResendMessage.ts 2ms
+src/generated/types/EditMessageInputBody.ts 1ms
+src/generated/types/ErrorDetail.ts 1ms
+src/generated/types/ErrorModel.ts 1ms
+src/generated/types/ExecuteAgentRun.ts 2ms
+src/generated/types/ExecutionCounters.ts 1ms
+src/generated/types/GetAgentArtifact.ts 2ms
+src/generated/types/GetAgentCapabilities.ts 1ms
+src/generated/types/GetAgentOperations.ts 1ms
+src/generated/types/GetAgentRun.ts 2ms
+src/generated/types/GetAgentSummary.ts 1ms
+src/generated/types/GetAttachmentURL.ts 2ms
+src/generated/types/GetHealth.ts 2ms
+src/generated/types/GetProject.ts 2ms
+src/generated/types/GetUsage.ts 2ms
+src/generated/types/Health.ts 1ms
+src/generated/types/index.ts 4ms
+src/generated/types/ListMessages.ts 2ms
+src/generated/types/ListProjects.ts 2ms
+src/generated/types/Message.ts 2ms
+src/generated/types/MessageAttachment.ts 2ms
+src/generated/types/MessageRequest.ts 1ms
+src/generated/types/Metadata.ts 1ms
+src/generated/types/ProjectWorkspace.ts 1ms
+src/generated/types/ProjectWorkspacePage.ts 1ms
+src/generated/types/Prompt.ts 1ms
+src/generated/types/Quantity.ts 1ms
+src/generated/types/ReleaseHealth.ts 1ms
+src/generated/types/RenamedProjectWorkspace.ts 1ms
+src/generated/types/RenameProject.ts 2ms
+src/generated/types/RenameProjectRequest.ts 1ms
+src/generated/types/RequestAttachmentInputBody.ts 1ms
+src/generated/types/RequestAttachmentUpload.ts 2ms
+src/generated/types/RetryMessage.ts 2ms
+src/generated/types/RunAction.ts 1ms
+src/generated/types/RunArtifact.ts 1ms
+src/generated/types/RunSummary.ts 2ms
+src/generated/types/SendMessage.ts 2ms
+src/generated/types/StartAgentRun.ts 2ms
+src/generated/types/StorageHealth.ts 1ms
+src/generated/types/Upload.ts 1ms
+src/generated/types/Usage.ts 1ms
+
+> @lambda/api@0.1.0 typecheck
+> go vet ./... && go build ./...
+
+
+> lambda@0.1.0 test:api-client
+> npm run test --workspace @lambda/api-client
+
+
+> @lambda/api-client@0.1.0 test
+> node --experimental-test-module-mocks --import tsx --test "test/**/*.test.ts"
+
+✔ executes through the generated API client and parses versioned run state (14.15ms)
+✔ does not treat a closed observer stream as proof the run finished (0.8077ms)
+✔ requires a v1 terminal state for DONE and rejects malformed or foreign events as unconfirmed (3.5632ms)
+✔ preserves a known terminal result when the transport closes after state (0.9236ms)
+✔ keeps persistence_unconfirmed uncertain even when DONE follows (0.7327ms)
+✔ returns a stopped but unconfirmed result when abort happens before terminal state (0.5395ms)
+✔ validates bounded progress and rejects private fields, malformed counts and absent final usage (0.6392ms)
+▶ Kubb package boundaries
+  ✔ keeps the generic client factory out of UI runtimes (0.6782ms)
+  ✔ keeps the core generated client free of UI runtimes (0.2236ms)
+  ✔ generates query options and keys without hook runtime (0.1988ms)
+✔ Kubb package boundaries (1.6331ms)
+✔ streams the canonical Chat through the authenticated Go proxy and closes at DONE (11.692ms)
+✔ reports a consumed generation 409 without resubmitting any request (0.3219ms)
+✔ keeps delivered tokens when persistence cannot be confirmed (0.8945ms)
+✔ treats premature EOF as unconfirmed and user abort as stopped (0.8215ms)
+▶ Kubb Fetch errors
+  ✔ preserves Go problem details on normal non-2xx calls (15.1901ms)
+✔ Kubb Fetch errors (15.766ms)
+▶ generated Kubb query options
+  ✔ prefetches in RSC, dehydrates, hydrates, and reads in a Client Component (13.8638ms)
+✔ generated Kubb query options (14.3033ms)
+▶ Kubb Fetch runtime SSE semantics against a live HTTP server
+  ✔ preserves SSE event order on normal completion (25.9379ms)
+  ✔ surfaces mid-stream disconnect (6.9685ms)
+  ✔ preserves JSON handshake error status 400 (5.2992ms)
+  ✔ preserves JSON handshake error status 429 (4.4649ms)
+  ✔ preserves JSON handshake error status 500 (2.9888ms)
+✔ Kubb Fetch runtime SSE semantics against a live HTTP server (46.3952ms)
+▶ Kubb query identity
+  ✔ excludes transport origin and differentiates path params (0.6881ms)
+✔ Kubb query identity (1.1711ms)
+▶ TanStack query hashing
+  ✔ hashes omitted query and nested undefined identically (0.1814ms)
+✔ TanStack query hashing (0.2403ms)
+ℹ tests 23
+ℹ suites 6
+ℹ pass 23
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 520.4659
+
+> lambda@0.1.0 typecheck:api-client
+> npm run typecheck --workspace @lambda/api-client
+
+
+> @lambda/api-client@0.1.0 typecheck
+> tsc --noEmit
+

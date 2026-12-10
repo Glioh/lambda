@@ -1,11 +1,13 @@
 # ADR 0013: Staged Agent Billing and Test Budget (AH-ADR6)
 
-- Status: Accepted for internal mock-only AH1; live services and later releases remain gated
+- Status: Accepted for internal mock-only AH1; Stage 2 policy accepted for implementation on 2026-12-10, activation requirements remain
 - Date: 2026-12-09
 - Related: PRD §§3, 11.3, 14; proposed AH-ADR8 in ADR 0012; accepted ADR 0008
 
-This is a staged proposal for safe engineering and future billing decisions. It grants no
-spend authority and defines no price, Credit charge or paid agent availability.
+The original stages below preserve the historical authorization boundary. The owner accepted
+the linked Stage 2 tariff and authorized implementation and future paid policy decisions on
+2026-12-10. That acceptance supersedes earlier unresolved-pricing wording for AH5; operational
+configuration, finite budgets and qualification requirements still apply.
 
 ## Stage 0: current authorized default
 
@@ -44,9 +46,12 @@ Stop new work at the ceiling; retain completed evidence and mark active unknown 
 ## Stage 2: paid product policy (separate decision)
 
 The [AH5.2 paid policy proposal](../research/agent-harness-ah52-paid-policy-proposal.md)
-was prepared for owner review on 2026-12-10. It is **not accepted** and does not amend this
-ADR's authorized scope. Its prices, holds, settlement and retention exception require
-explicit review; no paid activation or additional evaluation is authorized by preparation.
+was explicitly accepted by the repository owner on 2026-12-10 for implementation, including
+its prices, holds, settlement and proposed financial-retention scope. The owner also granted
+standing authorization to apply future policy proposals, including paid policies, without
+another policy-permission question. Apply recorded limits; absent numerical rate cards,
+payment integration or required operational/security evidence still fails closed. This
+acceptance does not qualify production Code Mode or supply a new evaluation manifest.
 
 Before paid agent availability, product/billing must define and approve a user-visible pricing
 model, admission reservation, per-run and account limits, Credit or currency relationship,

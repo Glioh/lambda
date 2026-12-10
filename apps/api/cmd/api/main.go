@@ -85,6 +85,11 @@ func run(logger *slog.Logger, level *slog.LevelVar) error {
 	projects := project.NewService(pool, attachments)
 	chats := chat.NewService(pool, projects, credits, attachments)
 	agentRuns := agent.NewService(pool, chats)
+	agentRuns.SetControls(agent.Controls{
+		Disabled: cfg.AgentDisabled, ToolsDisabled: cfg.AgentToolsDisabled,
+		ConnectorsDisabled: cfg.AgentConnectorsDisabled, CodeDisabled: cfg.AgentCodeDisabled,
+		SandboxDisabled: cfg.AgentSandboxDisabled, BlockedTools: cfg.AgentBlockedTools,
+	})
 
 	// The sandbox boundary is service-level only: it is wired so a terminal run releases its
 	// sandbox, but no tool, route or model-facing path can create one yet.
@@ -104,6 +109,7 @@ func run(logger *slog.Logger, level *slog.LevelVar) error {
 		}
 
 		agentRuns.SetRunReleaser(sandboxes)
+		sandboxes.SetAdmissionDisabled(cfg.AgentSandboxDisabled)
 	}
 
 	model := openai.NewModel(http.DefaultClient, cfg.OpenAIKey, cfg.OpenAIBaseURL, cfg.ChatModel)
@@ -178,6 +184,12 @@ func run(logger *slog.Logger, level *slog.LevelVar) error {
 	}
 
 	handler, _ := server.Routes()
+	billingCtx, stopBilling := context.WithCancel(ctx)
+
+	billingDone := make(chan struct{})
+	go func() { defer close(billingDone); credits.RunAgentReconciliation(billingCtx, logger) }()
+
+	defer func() { stopBilling(); <-billingDone }()
 
 	return httpapi.Serve(ctx, listener, handler, logger)
 }

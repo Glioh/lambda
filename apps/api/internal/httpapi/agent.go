@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"mime"
 	"net/http"
 	"strings"
 	"time"
@@ -16,6 +17,115 @@ import (
 	"github.com/Glioh/lambda/apps/api/internal/ai"
 	"github.com/Glioh/lambda/apps/api/internal/user"
 )
+
+type (
+	agentSummaryOutput    struct{ Body agent.RunSummary }
+	agentOperationsOutput struct{ Body agent.ReleaseHealth }
+)
+
+func (s *Server) agentOperations(ctx context.Context, _ *struct{}) (*agentOperationsOutput, error) {
+	u, err := requestUser(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	if !s.agentEnabled(u.WorkOSUserID) {
+		return nil, huma.Error404NotFound("Not found.")
+	}
+
+	health, err := s.agentRuns.Health(ctx)
+	if err != nil {
+		return nil, s.agentFailure(ctx, err)
+	}
+
+	return &agentOperationsOutput{Body: health}, nil
+}
+
+type agentCapabilitiesOutput struct {
+	Body struct {
+		Enabled      bool `json:"enabled"`
+		Paid         bool `json:"paid"`
+		RequestOwned bool `json:"requestOwned"`
+	}
+}
+
+func (s *Server) agentCapabilities(ctx context.Context, _ *struct{}) (*agentCapabilitiesOutput, error) {
+	u, err := requestUser(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	out := &agentCapabilitiesOutput{}
+	out.Body.Enabled = s.agentEnabled(u.WorkOSUserID) && s.agentRuns.Available()
+	out.Body.RequestOwned = true
+
+	return out, nil
+}
+
+func (s *Server) agentSummary(ctx context.Context, in *agentRunPath) (*agentSummaryOutput, error) {
+	u, err := requestUser(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	if !s.agentEnabled(u.WorkOSUserID) {
+		return nil, huma.Error404NotFound("Not found.")
+	}
+
+	id, err := parseID(in.RunID)
+	if err != nil {
+		return nil, err
+	}
+
+	summary, err := s.agentRuns.Summary(ctx, u, id)
+	if err != nil {
+		return nil, s.agentFailure(ctx, err)
+	}
+
+	return &agentSummaryOutput{Body: summary}, nil
+}
+
+type agentArtifactInput struct {
+	RunID      string `path:"runId" format:"uuid"`
+	ArtifactID string `path:"artifactId" format:"uuid"`
+}
+
+func (s *Server) agentArtifact(ctx context.Context, in *agentArtifactInput) (*huma.StreamResponse, error) {
+	u, err := requestUser(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	if !s.agentEnabled(u.WorkOSUserID) {
+		return nil, huma.Error404NotFound("Not found.")
+	}
+
+	runID, err := parseID(in.RunID)
+	if err != nil {
+		return nil, err
+	}
+
+	id, err := parseID(in.ArtifactID)
+	if err != nil {
+		return nil, err
+	}
+
+	content, err := s.agentRuns.ReadArtifact(ctx, u, runID, id)
+	if err != nil {
+		return nil, huma.Error404NotFound("Artifact unavailable.")
+	}
+
+	return &huma.StreamResponse{Body: func(hctx huma.Context) {
+		hctx.SetHeader("Content-Type", "application/octet-stream")
+		hctx.SetHeader(
+			"Content-Disposition",
+			mime.FormatMediaType("attachment", map[string]string{"filename": content.Name}),
+		)
+		hctx.SetHeader("Cache-Control", "private, no-store")
+		hctx.SetHeader("X-Content-Type-Options", "nosniff")
+		_, _ = hctx.BodyWriter().Write(content.Data)
+	}}, nil
+}
 
 type agentRunRequest struct {
 	ChatID   string `json:"chatId" format:"uuid"`
@@ -234,13 +344,20 @@ func (s *Server) agentEventStream(
 			return
 		}
 
-		result, executeErr := s.agentRuns.Execute(
+		result, executeErr := s.agentRuns.ExecuteObserved(
 			ctx,
 			u,
 			run.ID,
 			key,
 			request,
 			s.agentModel(scenario),
+			func(summary agent.RunSummary) bool {
+				return emit("agent.progress.v1", struct {
+					Version int              `json:"version"`
+					RunID   string           `json:"runId"`
+					Summary agent.RunSummary `json:"summary"`
+				}{1, run.ID.String(), summary})
+			},
 		)
 		if executeErr != nil {
 			if !emit("agent.error.v1", struct {

@@ -1,6 +1,29 @@
 {
 	"components": {
 		"schemas": {
+			"AgentCapabilitiesOutputBody": {
+				"additionalProperties": false,
+				"properties": {
+					"$schema": {
+						"description": "A URL to the JSON Schema for this object.",
+						"examples": ["https://example.com/schemas/AgentCapabilitiesOutputBody.json"],
+						"format": "uri",
+						"readOnly": true,
+						"type": "string"
+					},
+					"enabled": {
+						"type": "boolean"
+					},
+					"paid": {
+						"type": "boolean"
+					},
+					"requestOwned": {
+						"type": "boolean"
+					}
+				},
+				"required": ["enabled", "paid", "requestOwned"],
+				"type": "object"
+			},
 			"AgentExecuteRequest": {
 				"additionalProperties": false,
 				"properties": {
@@ -95,6 +118,25 @@
 					}
 				},
 				"required": ["chatId", "task", "scenario"],
+				"type": "object"
+			},
+			"AllocationHealth": {
+				"additionalProperties": false,
+				"properties": {
+					"cleanupPending": {
+						"format": "int64",
+						"type": "integer"
+					},
+					"overdue": {
+						"format": "int64",
+						"type": "integer"
+					},
+					"provisioningFailed": {
+						"format": "int64",
+						"type": "integer"
+					}
+				},
+				"required": ["cleanupPending", "provisioningFailed", "overdue"],
 				"type": "object"
 			},
 			"AttachmentReadOutputBody": {
@@ -222,6 +264,54 @@
 						"type": "string"
 					}
 				},
+				"type": "object"
+			},
+			"ExecutionCounters": {
+				"additionalProperties": false,
+				"properties": {
+					"active": {
+						"format": "int64",
+						"type": "integer"
+					},
+					"budgetExhausted": {
+						"format": "int64",
+						"type": "integer"
+					},
+					"completed": {
+						"format": "int64",
+						"type": "integer"
+					},
+					"denied": {
+						"format": "int64",
+						"type": "integer"
+					},
+					"failed": {
+						"format": "int64",
+						"type": "integer"
+					},
+					"providerFailed": {
+						"format": "int64",
+						"type": "integer"
+					},
+					"stuck": {
+						"format": "int64",
+						"type": "integer"
+					},
+					"uncertain": {
+						"format": "int64",
+						"type": "integer"
+					}
+				},
+				"required": [
+					"active",
+					"stuck",
+					"completed",
+					"failed",
+					"denied",
+					"budgetExhausted",
+					"uncertain",
+					"providerFailed"
+				],
 				"type": "object"
 			},
 			"Health": {
@@ -471,6 +561,48 @@
 				"required": ["content", "hasAttachments"],
 				"type": "object"
 			},
+			"Quantity": {
+				"additionalProperties": false,
+				"properties": {
+					"certainty": {
+						"enum": ["final", "partial", "unknown"],
+						"type": "string"
+					},
+					"observed": {
+						"format": "int64",
+						"type": "integer"
+					}
+				},
+				"required": ["certainty"],
+				"type": "object"
+			},
+			"ReleaseHealth": {
+				"additionalProperties": false,
+				"properties": {
+					"$schema": {
+						"description": "A URL to the JSON Schema for this object.",
+						"examples": ["https://example.com/schemas/ReleaseHealth.json"],
+						"format": "uri",
+						"readOnly": true,
+						"type": "string"
+					},
+					"execution": {
+						"$ref": "#/components/schemas/ExecutionCounters"
+					},
+					"sandbox": {
+						"$ref": "#/components/schemas/AllocationHealth"
+					},
+					"storage": {
+						"$ref": "#/components/schemas/StorageHealth"
+					},
+					"stuckPersisted": {
+						"format": "int64",
+						"type": "integer"
+					}
+				},
+				"required": ["execution", "stuckPersisted"],
+				"type": "object"
+			},
 			"RenameProjectRequest": {
 				"additionalProperties": false,
 				"properties": {
@@ -532,6 +664,178 @@
 					}
 				},
 				"required": ["mimeType", "byteSize"],
+				"type": "object"
+			},
+			"RunAction": {
+				"additionalProperties": false,
+				"properties": {
+					"name": {
+						"maxLength": 128,
+						"type": "string"
+					},
+					"result": {
+						"maxLength": 1024,
+						"type": "string"
+					},
+					"state": {
+						"enum": ["reserved", "completed"],
+						"type": "string"
+					},
+					"truncated": {
+						"type": "boolean"
+					}
+				},
+				"required": ["name", "state", "truncated"],
+				"type": "object"
+			},
+			"RunArtifact": {
+				"additionalProperties": false,
+				"properties": {
+					"byteSize": {
+						"format": "int64",
+						"type": "integer"
+					},
+					"contentType": {
+						"type": "string"
+					},
+					"id": {
+						"format": "uuid",
+						"type": "string"
+					},
+					"name": {
+						"type": "string"
+					}
+				},
+				"required": ["id", "name", "contentType", "byteSize"],
+				"type": "object"
+			},
+			"RunSummary": {
+				"additionalProperties": false,
+				"properties": {
+					"$schema": {
+						"description": "A URL to the JSON Schema for this object.",
+						"examples": ["https://example.com/schemas/RunSummary.json"],
+						"format": "uri",
+						"readOnly": true,
+						"type": "string"
+					},
+					"actions": {
+						"items": {
+							"$ref": "#/components/schemas/RunAction"
+						},
+						"type": ["array", "null"]
+					},
+					"artifacts": {
+						"items": {
+							"$ref": "#/components/schemas/RunArtifact"
+						},
+						"type": ["array", "null"]
+					},
+					"billingStatus": {
+						"enum": ["free", "pending", "settled"],
+						"type": "string"
+					},
+					"cachedInputTokens": {
+						"$ref": "#/components/schemas/Quantity"
+					},
+					"ceilingMicroUsd": {
+						"format": "int64",
+						"type": "integer"
+					},
+					"chargeMicroUsd": {
+						"format": "int64",
+						"type": "integer"
+					},
+					"inputTokens": {
+						"$ref": "#/components/schemas/Quantity"
+					},
+					"maxModelCalls": {
+						"format": "int64",
+						"type": "integer"
+					},
+					"maxSeconds": {
+						"format": "int64",
+						"type": "integer"
+					},
+					"maxToolCalls": {
+						"format": "int64",
+						"type": "integer"
+					},
+					"modelCalls": {
+						"format": "int64",
+						"type": "integer"
+					},
+					"modelCostMicroUsd": {
+						"$ref": "#/components/schemas/Quantity"
+					},
+					"outputTokens": {
+						"$ref": "#/components/schemas/Quantity"
+					},
+					"sandboxCostMicroUsd": {
+						"$ref": "#/components/schemas/Quantity"
+					},
+					"sandboxMilliseconds": {
+						"$ref": "#/components/schemas/Quantity"
+					},
+					"storageBytes": {
+						"$ref": "#/components/schemas/Quantity"
+					},
+					"storageCostMicroUsd": {
+						"$ref": "#/components/schemas/Quantity"
+					},
+					"supplierCostMicroUsd": {
+						"$ref": "#/components/schemas/Quantity"
+					},
+					"toolCalls": {
+						"format": "int64",
+						"type": "integer"
+					},
+					"toolCostMicroUsd": {
+						"$ref": "#/components/schemas/Quantity"
+					},
+					"toolsCompleted": {
+						"format": "int64",
+						"type": "integer"
+					}
+				},
+				"required": [
+					"actions",
+					"modelCalls",
+					"toolCalls",
+					"toolsCompleted",
+					"inputTokens",
+					"outputTokens",
+					"cachedInputTokens",
+					"sandboxMilliseconds",
+					"storageBytes",
+					"supplierCostMicroUsd",
+					"modelCostMicroUsd",
+					"toolCostMicroUsd",
+					"sandboxCostMicroUsd",
+					"storageCostMicroUsd",
+					"chargeMicroUsd",
+					"ceilingMicroUsd",
+					"billingStatus",
+					"maxModelCalls",
+					"maxToolCalls",
+					"maxSeconds",
+					"artifacts"
+				],
+				"type": "object"
+			},
+			"StorageHealth": {
+				"additionalProperties": false,
+				"properties": {
+					"failed": {
+						"format": "int64",
+						"type": "integer"
+					},
+					"overdue": {
+						"format": "int64",
+						"type": "integer"
+					}
+				},
+				"required": ["failed", "overdue"],
 				"type": "object"
 			},
 			"Upload": {
@@ -611,6 +915,104 @@
 	},
 	"openapi": "3.1.0",
 	"paths": {
+		"/api/agent-capabilities": {
+			"get": {
+				"operationId": "getAgentCapabilities",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/AgentCapabilitiesOutputBody"
+								}
+							}
+						},
+						"description": "OK"
+					},
+					"401": {
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorModel"
+								}
+							}
+						},
+						"description": "Unauthorized"
+					},
+					"500": {
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorModel"
+								}
+							}
+						},
+						"description": "Internal Server Error"
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"summary": "Get agent preview availability",
+				"tags": ["agent"]
+			}
+		},
+		"/api/agent-operations": {
+			"get": {
+				"operationId": "getAgentOperations",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ReleaseHealth"
+								}
+							}
+						},
+						"description": "OK"
+					},
+					"401": {
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorModel"
+								}
+							}
+						},
+						"description": "Unauthorized"
+					},
+					"404": {
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorModel"
+								}
+							}
+						},
+						"description": "Not Found"
+					},
+					"500": {
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorModel"
+								}
+							}
+						},
+						"description": "Internal Server Error"
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"summary": "Get allowlisted process-local agent diagnostics",
+				"tags": ["agent"]
+			}
+		},
 		"/api/agent-runs": {
 			"post": {
 				"operationId": "startAgentRun",
@@ -789,6 +1191,92 @@
 					}
 				],
 				"summary": "Get an owned agent run state",
+				"tags": ["agent"]
+			}
+		},
+		"/api/agent-runs/{runId}/artifacts/{artifactId}": {
+			"get": {
+				"operationId": "getAgentArtifact",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "runId",
+						"required": true,
+						"schema": {
+							"format": "uuid",
+							"type": "string"
+						}
+					},
+					{
+						"in": "path",
+						"name": "artifactId",
+						"required": true,
+						"schema": {
+							"format": "uuid",
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"content": {
+							"application/octet-stream": {
+								"schema": {
+									"contentMediaType": "application/octet-stream",
+									"format": "binary",
+									"type": "string"
+								}
+							}
+						},
+						"description": "Private bounded artifact bytes"
+					},
+					"401": {
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorModel"
+								}
+							}
+						},
+						"description": "Unauthorized"
+					},
+					"404": {
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorModel"
+								}
+							}
+						},
+						"description": "Not Found"
+					},
+					"422": {
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorModel"
+								}
+							}
+						},
+						"description": "Unprocessable Entity"
+					},
+					"500": {
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorModel"
+								}
+							}
+						},
+						"description": "Internal Server Error"
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"summary": "Download an owned bounded artifact",
 				"tags": ["agent"]
 			}
 		},
@@ -989,6 +1477,81 @@
 					}
 				],
 				"summary": "Execute an agent run while streaming its terminal outcome",
+				"tags": ["agent"]
+			}
+		},
+		"/api/agent-runs/{runId}/summary": {
+			"get": {
+				"operationId": "getAgentSummary",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "runId",
+						"required": true,
+						"schema": {
+							"format": "uuid",
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/RunSummary"
+								}
+							}
+						},
+						"description": "OK"
+					},
+					"401": {
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorModel"
+								}
+							}
+						},
+						"description": "Unauthorized"
+					},
+					"404": {
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorModel"
+								}
+							}
+						},
+						"description": "Not Found"
+					},
+					"422": {
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorModel"
+								}
+							}
+						},
+						"description": "Unprocessable Entity"
+					},
+					"500": {
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorModel"
+								}
+							}
+						},
+						"description": "Internal Server Error"
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"summary": "Get retained progress and accounting",
 				"tags": ["agent"]
 			}
 		},

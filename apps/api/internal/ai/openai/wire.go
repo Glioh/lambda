@@ -16,6 +16,9 @@ import (
 type openAIUsage struct {
 	Prompt     *int64 `json:"prompt_tokens"`
 	Completion *int64 `json:"completion_tokens"`
+	Details    *struct {
+		Cached *int64 `json:"cached_tokens"`
+	} `json:"prompt_tokens_details"`
 }
 
 const maxOpenAIStreamBytes = 8 << 20
@@ -301,7 +304,23 @@ func recordOpenAIUsage(
 		certainty = ai.UsageFinal
 	}
 
-	result.Usage = ai.Usage{Certainty: certainty, Provider: "openai", Raw: raw}
+	previousCache, err := mergeOpenAICache(usage, result.Usage.CachedInput, *input, conflict)
+	if err != nil {
+		return err
+	}
+
+	if *conflict {
+		certainty = ai.UsageUnknown
+	}
+
+	result.Usage = ai.Usage{
+		Certainty:   certainty,
+		Provider:    "openai",
+		Raw:         raw,
+		CachedInput: previousCache,
+		InputKnown:  *input != nil,
+		OutputKnown: *output != nil,
+	}
 	if *input != nil {
 		result.Usage.Input = **input
 	}
@@ -332,6 +351,23 @@ func appendOpenAIUsageEvidence(previous json.RawMessage, event string) json.RawM
 	evidence = append(evidence, event...)
 
 	return append(evidence, ']')
+}
+
+func mergeOpenAICache(usage *openAIUsage, previous, input *int64, conflict *bool) (*int64, error) {
+	if usage.Details == nil || usage.Details.Cached == nil {
+		return previous, nil
+	}
+
+	cached := usage.Details.Cached
+	if *cached < 0 || (input != nil && *cached > *input) {
+		return nil, errors.New("invalid cached counter")
+	}
+
+	if previous != nil && *previous != *cached {
+		*conflict = true
+	}
+
+	return cached, nil
 }
 
 func openAIStop(reason string) ai.StopReason {

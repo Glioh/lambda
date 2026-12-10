@@ -350,3 +350,23 @@ func (q *Queries) MarkSandboxDestroyed(ctx context.Context, arg MarkSandboxDestr
 	}
 	return result.RowsAffected(), nil
 }
+
+const sandboxOperations = `-- name: SandboxOperations :one
+SELECT count(*) FILTER (WHERE state='cleanup_pending')::bigint AS cleanup_pending,
+ count(*) FILTER (WHERE state='create_failed')::bigint AS provisioning_failed,
+ count(*) FILTER (WHERE state='active' AND expires_at<now())::bigint AS overdue
+FROM sandbox_allocations
+`
+
+type SandboxOperationsRow struct {
+	CleanupPending     int64
+	ProvisioningFailed int64
+	Overdue            int64
+}
+
+func (q *Queries) SandboxOperations(ctx context.Context) (SandboxOperationsRow, error) {
+	row := q.db.QueryRow(ctx, sandboxOperations)
+	var i SandboxOperationsRow
+	err := row.Scan(&i.CleanupPending, &i.ProvisioningFailed, &i.Overdue)
+	return i, err
+}

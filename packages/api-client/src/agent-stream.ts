@@ -1,5 +1,7 @@
 import type { AgentRun } from "./generated/types/AgentRun";
 import type { ExecuteAgentRunBody } from "./generated/types/ExecuteAgentRun";
+import type { RunSummary } from "./generated/types/RunSummary";
+import { isRunSummary } from "./agent-summary";
 import { createClient } from "./generated/.kubb/client";
 import { executeAgentRun } from "./generated/client/agent/executeAgentRun";
 import { agentRunStatusEnum } from "./generated/types/AgentRun";
@@ -19,6 +21,7 @@ function hasOnlyKeys(value: Record<string, unknown>, allowed: string[]): boolean
 
 export interface AgentStreamHandlers {
 	onState?: (run: AgentRun) => void;
+	onProgress?: (summary: RunSummary) => void;
 	onError?: (code: string) => void;
 }
 
@@ -44,7 +47,11 @@ export async function streamAgentRun(
 			if (event.event === "agent.done.v1" && event.data === "[DONE]") {
 				break;
 			}
-			if (event.event !== "agent.state.v1" && event.event !== "agent.error.v1") {
+			if (
+				event.event !== "agent.state.v1" &&
+				event.event !== "agent.error.v1" &&
+				event.event !== "agent.progress.v1"
+			) {
 				unconfirmed = true;
 				handlers.onError?.("invalid_agent_stream");
 				break;
@@ -67,7 +74,19 @@ export async function streamAgentRun(
 				handlers.onError?.("invalid_agent_stream");
 				break;
 			}
-			if (event.event === "agent.state.v1") {
+			if (event.event === "agent.progress.v1") {
+				const progress = data as Record<string, unknown>;
+				if (
+					!hasOnlyKeys(progress, ["version", "runId", "summary"]) ||
+					progress.runId !== runId ||
+					!isRunSummary(progress.summary)
+				) {
+					unconfirmed = true;
+					handlers.onError?.("invalid_agent_stream");
+					break;
+				}
+				handlers.onProgress?.(progress.summary);
+			} else if (event.event === "agent.state.v1") {
 				const eventData = data as Record<string, unknown>;
 				const run = eventData.run as AgentRun | undefined;
 				const runData = run as Record<string, unknown> | undefined;

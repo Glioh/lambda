@@ -173,11 +173,12 @@ type ExecRequest struct {
 // is created on first Exec and destroyed by ReleaseRun, cancellation of a running command, or
 // a failed command.
 type Service struct {
-	pool     *pgxpool.Pool
-	q        *sandboxdb.Queries
-	provider Provider
-	cfg      Config
-	logger   *slog.Logger
+	admissionDisabled atomic.Bool
+	pool              *pgxpool.Pool
+	q                 *sandboxdb.Queries
+	provider          Provider
+	cfg               Config
+	logger            *slog.Logger
 
 	mu      sync.Mutex
 	runs    map[uuid.UUID]*runState
@@ -239,8 +240,11 @@ func (s *Service) releaseState(runID uuid.UUID, rs *runState) {
 // cancelled context signals the process and then destroys the sandbox; if destroying fails the
 // error wraps ErrDestroyFailed even though the command outcome is reported.
 func (s *Service) Exec(ctx context.Context, runID uuid.UUID, req ExecRequest) (ExecResult, error) {
-	if runID == uuid.Nil || req.Command == "" || len(req.Command) > maxCommandBytes || !utf8.ValidString(req.Command) ||
-		req.Timeout < 0 || req.MaxOutputBytes < 0 || req.MaxOutputBytes > s.cfg.MaxOutputBytes {
+	if s.admissionDisabled.Load() {
+		return ExecResult{}, ErrSandboxUnavailable
+	}
+
+	if !s.validExecRequest(runID, req) {
 		return ExecResult{}, ErrInvalidRequest
 	}
 
@@ -346,6 +350,14 @@ func (s *Service) Exec(ctx context.Context, runID uuid.UUID, req ExecRequest) (E
 	}
 
 	return res, errors.Join(append(errs, destroyErr)...)
+}
+
+func (s *Service) validExecRequest(runID uuid.UUID, req ExecRequest) bool {
+	return runID != uuid.Nil && req.Command != "" && len(req.Command) <= maxCommandBytes &&
+		utf8.ValidString(req.Command) &&
+		req.Timeout >= 0 &&
+		req.MaxOutputBytes >= 0 &&
+		req.MaxOutputBytes <= s.cfg.MaxOutputBytes
 }
 
 // classifyLoss reports whether a failed command means the sandbox is gone or unusable. A caller

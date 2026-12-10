@@ -12,27 +12,39 @@ import (
 
 // Config is the API process's runtime configuration. Build it with Load.
 type Config struct {
-	R2                    R2
-	E2B                   E2B
-	TitleModel            string
-	ChatTimeout           time.Duration
-	VisionTimeout         time.Duration
-	OpenAIKey             string
-	OpenAIBaseURL         string
-	ChatModel             string
-	Address               string
-	LogLevel              slog.Level
-	DatabaseURL           string
-	WorkOSClientID        string
-	WorkOSAPIKey          string
-	AgentEngineeringUsers []string
+	R2                      R2
+	E2B                     E2B
+	TitleModel              string
+	ChatTimeout             time.Duration
+	VisionTimeout           time.Duration
+	OpenAIKey               string
+	OpenAIBaseURL           string
+	ChatModel               string
+	Address                 string
+	LogLevel                slog.Level
+	DatabaseURL             string
+	WorkOSClientID          string
+	WorkOSAPIKey            string
+	AgentEngineeringUsers   []string
+	AgentDisabled           bool
+	AgentToolsDisabled      bool
+	AgentConnectorsDisabled bool
+	AgentCodeDisabled       bool
+	AgentSandboxDisabled    bool
+	AgentBlockedTools       []string
 }
 
 // Load reads the configuration from getenv (os.Getenv in production) and validates it.
 // DATABASE_URL, WORKOS_CLIENT_ID and WORKOS_API_KEY are required. The address comes from
 // API_HOST/API_PORT, falling back to HOST/PORT and then localhost:4000; LOG_LEVEL
 // defaults to info.
+//
+//nolint:gocognit // Keep ordered environment validation and explicit defaults in one place.
 func Load(getenv func(string) string) (Config, error) {
+	if denyFlag(getenv, "AGENT_DURABLE_ENABLED", false) {
+		return Config{}, errors.New("durable agent execution is unavailable")
+	}
+
 	databaseURL := getenv("DATABASE_URL")
 	if databaseURL == "" {
 		return Config{}, errors.New("DATABASE_URL is required")
@@ -122,16 +134,26 @@ func Load(getenv func(string) string) (Config, error) {
 	agentEngineeringUsers := engineeringUsers(getenv("AGENT_ENGINEERING_USERS"))
 
 	return Config{
-		R2:         r2,
-		E2B:        e2b,
-		TitleModel: titleModel, ChatTimeout: timeout, VisionTimeout: visionTimeout,
-		OpenAIKey: getenv("OPENAI_API_KEY"), OpenAIBaseURL: baseURL, ChatModel: model,
-		Address:               net.JoinHostPort(host, port),
-		LogLevel:              level,
-		DatabaseURL:           databaseURL,
-		WorkOSClientID:        workosClientID,
-		WorkOSAPIKey:          workosAPIKey,
-		AgentEngineeringUsers: agentEngineeringUsers,
+		AgentDisabled:           denyFlag(getenv, "AGENT_DISABLED", false),
+		AgentToolsDisabled:      denyFlag(getenv, "AGENT_TOOLS_DISABLED", false),
+		AgentConnectorsDisabled: denyFlag(getenv, "AGENT_CONNECTORS_DISABLED", false),
+		AgentCodeDisabled:       denyFlag(getenv, "AGENT_CODE_DISABLED", true),
+		AgentSandboxDisabled:    denyFlag(getenv, "AGENT_SANDBOX_DISABLED", true),
+		AgentBlockedTools:       engineeringUsers(getenv("AGENT_BLOCKED_TOOLS")),
+		R2:                      r2,
+		E2B:                     e2b,
+		TitleModel:              titleModel,
+		ChatTimeout:             timeout,
+		VisionTimeout:           visionTimeout,
+		OpenAIKey:               getenv("OPENAI_API_KEY"),
+		OpenAIBaseURL:           baseURL,
+		ChatModel:               model,
+		Address:                 net.JoinHostPort(host, port),
+		LogLevel:                level,
+		DatabaseURL:             databaseURL,
+		WorkOSClientID:          workosClientID,
+		WorkOSAPIKey:            workosAPIKey,
+		AgentEngineeringUsers:   agentEngineeringUsers,
 	}, nil
 }
 
@@ -159,4 +181,13 @@ func duration(getenv func(string) string, name string, fallback int) (time.Durat
 	}
 
 	return time.Duration(n) * time.Millisecond, nil
+}
+
+func denyFlag(getenv func(string) string, name string, fallback bool) bool {
+	value := getenv(name)
+	if value == "" {
+		return fallback
+	}
+
+	return value != "false"
 }

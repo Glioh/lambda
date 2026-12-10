@@ -1,0 +1,71 @@
+
+> @lambda/web@0.1.0 test
+> npm run test:default
+
+
+> @lambda/web@0.1.0 test:default
+> node --experimental-test-module-mocks --import tsx --test "test/api/**/*.test.ts" "test/lib/**/*.test.ts" "test/modules/**/*.test.{ts,tsx}"
+
+▶ Go API rewrites
+  ✔ routes projects, Chats, attachments and usage to Go (0.8485ms)
+✔ Go API rewrites (1.3294ms)
+✔ loads every sidebar page from Go using the server's cursor and credentials (15.1512ms)
+(node:82508) ExperimentalWarning: Module mocking is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+▶ createServerApiClient request isolation
+  ✔ sends the request-scoped access token as a Bearer header, never cookies (37.0609ms)
+✔ createServerApiClient request isolation (37.671ms)
+▶ validateAttachments
+  ✔ accepts a well-formed PNG and reports its decoded size (0.7197ms)
+  ✔ accepts an empty list (0.4294ms)
+  ✔ accepts each allowlisted type's real signature (0.2071ms)
+  ✔ rejects a mime type outside the allowlist (0.3216ms)
+  ✔ rejects contents that don't match the declared mime type (0.1241ms)
+  ✔ rejects data that is not valid base64 (0.1047ms)
+  ✔ rejects a single image over the per-image cap (3.2331ms)
+  ✔ rejects a set over the total cap even when each image passes (5.8718ms)
+  ✔ rejects more than the per-message attachment count (0.2009ms)
+  ✔ rejects non-positive or non-integer dimensions (0.1874ms)
+  ✔ rejects a payload too short to carry a signature (0.1559ms)
+✔ validateAttachments (12.3795ms)
+✔ uploads R2 bytes before finalizing canonical Attachment IDs (15.6788ms)
+✔ does not finalize failed uploads or request unsupported formats (1.0365ms)
+✔ renders an empty incomplete outcome and treats generated text as text (5.9399ms)
+(node:52524) ExperimentalWarning: Module mocking is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ reconciles a broken execution connection without re-executing or retrying start (1.2782ms)
+✔ Stop during admission still cancels the admitted identity before any execution (0.2197ms)
+✔ keeps a still-running outcome explicitly unconfirmed (0.5074ms)
+▶ shouldAutoStartResponse
+  ✔ starts a response for the home-page handoff (0.9082ms)
+  ✔ does NOT restart after the user stops generation (0.1257ms)
+  ✔ does NOT restart when a stop happened via the composer (0.1014ms)
+  ✔ does not start while a response is already on screen (0.0989ms)
+  ✔ does not start twice on the same mount (0.0987ms)
+  ✔ does not start when the chat already ends on an answer (0.1139ms)
+  ✔ starts again once a stop is cleared by a new send (0.0966ms)
+✔ shouldAutoStartResponse (2.5889ms)
+▶ scheduleAutoStartResponse
+  ✔ does not start a Strict Mode probe cleaned up in the same task (0.2257ms)
+  ✔ starts once when the effect lifecycle survives cleanup (0.1523ms)
+✔ scheduleAutoStartResponse (0.5562ms)
+(node:59020) ExperimentalWarning: Module mocking is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ header and sidebar preserve the full title and enable rename (generated: false) (1963.7051ms)
+✔ header and sidebar preserve the full title and enable rename (generated: true) (2.4139ms)
+✔ does not request automatic titles from the browser (1.6686ms)
+✔ groupChatsByRecency returns no groups for an empty list (0.8977ms)
+✔ groupChatsByRecency preserves full titles and rename availability (0.3216ms)
+✔ groupChatsByRecency buckets by calendar recency (0.5878ms)
+✔ groupChatsByRecency keeps groups in newest-first input order (0.1599ms)
+✔ groupChatsByRecency omits empty buckets entirely (0.1ms)
+✔ groupChatsByRecency uses calendar days, not elapsed hours (0.079ms)
+✔ groupChatsByRecency puts the 7-day boundary in Previous 7 Days (0.1012ms)
+ℹ tests 39
+ℹ suites 5
+ℹ pass 39
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2763.6036

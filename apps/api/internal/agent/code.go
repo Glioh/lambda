@@ -81,7 +81,14 @@ func (s *Service) toolCatalog() []toolDescriptor {
 		catalog = append(catalog, contextReadDescriptor())
 	}
 
-	return catalog
+	filtered := catalog[:0]
+	for _, tool := range catalog {
+		if s.toolAllowed(tool.Name) {
+			filtered = append(filtered, tool)
+		}
+	}
+
+	return filtered
 }
 
 // strictCodeJSON rejects ambiguous top-level envelopes before authorization.

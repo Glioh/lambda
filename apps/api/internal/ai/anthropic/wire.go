@@ -335,7 +335,13 @@ func anthropicUsage(input, output *int64, conflict bool, raw json.RawMessage) ai
 		certainty = ai.UsageFinal
 	}
 
-	usage := ai.Usage{Certainty: certainty, Provider: "anthropic", Raw: raw}
+	usage := ai.Usage{
+		Certainty:   certainty,
+		Provider:    "anthropic",
+		Raw:         raw,
+		InputKnown:  input != nil,
+		OutputKnown: output != nil,
+	}
 	if input != nil {
 		usage.Input = *input
 	}

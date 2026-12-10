@@ -3,3 +3,43 @@
 //   sqlc v1.31.1
 
 package usagedb
+
+import (
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
+)
+
+type AgentBill struct {
+	RunID            uuid.UUID
+	UserID           uuid.UUID
+	Fingerprint      []byte
+	RateVersion      string
+	RateCard         []byte
+	Ceiling          int64
+	SupplierCeiling  int64
+	Charge           pgtype.Int8
+	SettlementDigest []byte
+	SettlementFacts  []byte
+	Certainty        string
+	Waived           bool
+	CreatedAt        time.Time
+	ReconcileBy      time.Time
+	SettledAt        pgtype.Timestamptz
+}
+
+type AgentCostOperation struct {
+	RunID       uuid.UUID
+	OperationID uuid.UUID
+	Digest      []byte
+	CustomerMax int64
+	SupplierMax int64
+}
+
+type AgentFunding struct {
+	PaymentID string
+	UserID    uuid.UUID
+	Amount    int64
+	CreatedAt time.Time
+}

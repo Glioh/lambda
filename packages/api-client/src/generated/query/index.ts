@@ -2,7 +2,20 @@ export {
 	cancelAgentRunMutationKey,
 	cancelAgentRunMutationOptions,
 } from "./agent/useCancelAgentRun";
+export {
+	getAgentArtifactQueryKey,
+	getAgentArtifactQueryOptions,
+} from "./agent/useGetAgentArtifact";
+export {
+	getAgentCapabilitiesQueryKey,
+	getAgentCapabilitiesQueryOptions,
+} from "./agent/useGetAgentCapabilities";
+export {
+	getAgentOperationsQueryKey,
+	getAgentOperationsQueryOptions,
+} from "./agent/useGetAgentOperations";
 export { getAgentRunQueryKey, getAgentRunQueryOptions } from "./agent/useGetAgentRun";
+export { getAgentSummaryQueryKey, getAgentSummaryQueryOptions } from "./agent/useGetAgentSummary";
 export { startAgentRunMutationKey, startAgentRunMutationOptions } from "./agent/useStartAgentRun";
 export {
 	completeAttachmentMutationKey,

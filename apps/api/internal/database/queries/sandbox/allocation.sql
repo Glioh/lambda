@@ -6,6 +6,12 @@ JOIN chats c ON c.id = r.chat_id
 JOIN project_workspaces p ON p.id = r.project_workspace_id
 WHERE r.id = sqlc.arg(run_id) AND c.project_workspace_id = r.project_workspace_id AND p.user_id = r.user_id;
 
+-- name: SandboxOperations :one
+SELECT count(*) FILTER (WHERE state='cleanup_pending')::bigint AS cleanup_pending,
+ count(*) FILTER (WHERE state='create_failed')::bigint AS provisioning_failed,
+ count(*) FILTER (WHERE state='active' AND expires_at<now())::bigint AS overdue
+FROM sandbox_allocations;
+
 -- name: CreateSandboxAllocation :one
 INSERT INTO sandbox_allocations (id, run_id, user_id, provider, template_id, config_version, state, expires_at)
 VALUES (sqlc.arg(id), sqlc.arg(run_id), sqlc.arg(user_id), sqlc.arg(provider), sqlc.arg(template_id),

@@ -3,6 +3,11 @@
 -- running. Held only for the short count-and-insert transaction.
 SELECT id, user_id, chat_id FROM agent_runs WHERE id = sqlc.arg(run_id) AND status = 'running' FOR NO KEY UPDATE;
 
+-- name: ArtifactOperations :one
+SELECT count(*) FILTER (WHERE status='incomplete')::bigint AS failed,
+ count(*) FILTER (WHERE status='pending' AND updated_at<now()-interval '1 hour')::bigint AS overdue
+FROM artifacts;
+
 -- name: GetArtifactRunScope :one
 SELECT r.id AS run_id, r.user_id, r.chat_id, r.status
 FROM agent_runs r

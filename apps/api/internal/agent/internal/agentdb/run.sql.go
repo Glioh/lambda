@@ -153,11 +153,22 @@ func (q *Queries) CountAgentToolExecutions(ctx context.Context, runID uuid.UUID)
 	return column_1, err
 }
 
+const countStuckAgentRuns = `-- name: CountStuckAgentRuns :one
+SELECT count(*)::bigint FROM agent_runs WHERE status='running' AND execution_claimed AND updated_at<now()-interval '70 seconds'
+`
+
+func (q *Queries) CountStuckAgentRuns(ctx context.Context) (int64, error) {
+	row := q.db.QueryRow(ctx, countStuckAgentRuns)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const createAgentAttempt = `-- name: CreateAgentAttempt :execrows
 INSERT INTO agent_attempts (id, run_id, generation_id, step_id, outcome, result, failure_code,
-    usage_certainty, usage_input, usage_output)
+    usage_certainty, usage_input, usage_output, usage_detail)
 VALUES ($1, $2, $3, $4,
-    $5, $6, $7, $8, $9, $10)
+    $5, $6, $7, $8, $9, $10, $11)
 ON CONFLICT DO NOTHING
 `
 
@@ -172,6 +183,7 @@ type CreateAgentAttemptParams struct {
 	UsageCertainty string
 	UsageInput     int64
 	UsageOutput    int64
+	UsageDetail    []byte
 }
 
 func (q *Queries) CreateAgentAttempt(ctx context.Context, arg CreateAgentAttemptParams) (int64, error) {
@@ -186,6 +198,7 @@ func (q *Queries) CreateAgentAttempt(ctx context.Context, arg CreateAgentAttempt
 		arg.UsageCertainty,
 		arg.UsageInput,
 		arg.UsageOutput,
+		arg.UsageDetail,
 	)
 	if err != nil {
 		return 0, err
@@ -385,7 +398,7 @@ func (q *Queries) FinishAgentRun(ctx context.Context, arg FinishAgentRunParams) 
 }
 
 const getAgentAttempt = `-- name: GetAgentAttempt :one
-SELECT id, run_id, generation_id, step_id, outcome, result, failure_code, usage_certainty, usage_input, usage_output, created_at FROM agent_attempts WHERE run_id = $1 AND id = $2
+SELECT id, run_id, generation_id, step_id, outcome, result, failure_code, usage_certainty, usage_input, usage_output, created_at, usage_detail FROM agent_attempts WHERE run_id = $1 AND id = $2
 `
 
 type GetAgentAttemptParams struct {
@@ -408,6 +421,7 @@ func (q *Queries) GetAgentAttempt(ctx context.Context, arg GetAgentAttemptParams
 		&i.UsageInput,
 		&i.UsageOutput,
 		&i.CreatedAt,
+		&i.UsageDetail,
 	)
 	return i, err
 }
@@ -617,4 +631,71 @@ func (q *Queries) GetAgentToolExecution(ctx context.Context, arg GetAgentToolExe
 		&i.CreatedAt,
 	)
 	return i, err
+}
+
+const listAgentAttempts = `-- name: ListAgentAttempts :many
+SELECT id, run_id, generation_id, step_id, outcome, result, failure_code, usage_certainty, usage_input, usage_output, created_at, usage_detail FROM agent_attempts WHERE run_id=$1 ORDER BY created_at,id LIMIT 4
+`
+
+func (q *Queries) ListAgentAttempts(ctx context.Context, runID uuid.UUID) ([]AgentAttempt, error) {
+	rows, err := q.db.Query(ctx, listAgentAttempts, runID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AgentAttempt
+	for rows.Next() {
+		var i AgentAttempt
+		if err := rows.Scan(
+			&i.ID,
+			&i.RunID,
+			&i.GenerationID,
+			&i.StepID,
+			&i.Outcome,
+			&i.Result,
+			&i.FailureCode,
+			&i.UsageCertainty,
+			&i.UsageInput,
+			&i.UsageOutput,
+			&i.CreatedAt,
+			&i.UsageDetail,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listAgentExecutions = `-- name: ListAgentExecutions :many
+SELECT tool_name,state,result FROM agent_tool_executions WHERE run_id=$1 ORDER BY created_at LIMIT 4
+`
+
+type ListAgentExecutionsRow struct {
+	ToolName string
+	State    string
+	Result   []byte
+}
+
+func (q *Queries) ListAgentExecutions(ctx context.Context, runID uuid.UUID) ([]ListAgentExecutionsRow, error) {
+	rows, err := q.db.Query(ctx, listAgentExecutions, runID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListAgentExecutionsRow
+	for rows.Next() {
+		var i ListAgentExecutionsRow
+		if err := rows.Scan(&i.ToolName, &i.State, &i.Result); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }

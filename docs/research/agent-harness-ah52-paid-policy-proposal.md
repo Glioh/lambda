@@ -1,11 +1,14 @@
 # AH5.2 paid agent policy — proposal for review
 
-Status: **Proposed, not approved or implemented.** Prepared 2026-12-10 for
+Status: **Accepted for implementation by the repository owner on 2026-12-10; activation
+requirements below still apply.** Prepared 2026-12-10 for
 [#105](https://github.com/Glioh/lambda/issues/105), under
 [ADR 0013, Stage 2](../adr/0013-agent-billing-and-test-budget.md#stage-2-paid-product-policy-separate-decision).
-The owner requested a paid policy for review. That request does not accept these prices,
-authorize paid operations or close AH5.2. Existing mock runs remain $0. Production Code Mode
-stays disabled and AH4.4 qualification stays open.
+The owner explicitly approved these terms and directed completion of AH5, with standing
+authorization to apply future policy proposals, including paid policies, without another
+policy-permission question. This supersedes the proposal's pending-acceptance wording below;
+it does not supply missing model/rate/payment configuration or evidence. Existing mock runs
+remain $0. Production Code Mode stays disabled and AH4.4 qualification stays open.
 
 ## Recommended decision
 
@@ -180,25 +183,28 @@ and $0.00003 per billable sandbox second; no tax in these examples.
 
 ## Acceptance and activation are separate
 
-**Requested now:** approve or amend this policy's 25% markup, separate USD balance, limits,
-included services, failure/72-hour waiver rules, refund terms and financial-retention
-proposal. Explicit recorded acceptance would allow AH5.2 reservation/settlement design and
-implementation under ADR 0013. Until then, those paths remain disabled.
+**Accepted 2026-12-10:** the owner approved this policy's 25% markup, separate USD balance,
+limits, included services, failure/72-hour waiver rules, refund terms and financial-retention
+proposal, and authorized AH5 completion. Reservation/settlement implementation is authorized.
+The owner also granted standing authorization to apply future policy proposals, including
+paid policies, without another policy-permission question. Keep the selected finite budgets;
+do not interpret standing authorization as an unlimited balance or a missing rate card.
 
 **Required before any paid activation:**
 
 - Record product/billing acceptance and security/privacy review, including lawful tax,
   payment/refund and financial-retention treatment for supported jurisdictions.
-- Approve numerical rate cards and exact model snapshots, payment integration, eligible
-  Users, operator budget, dated rollout window and named support/stop contact. Policy
-  acceptance alone grants no experimental or production spend authorization.
+- Record verified numerical rate cards and exact model snapshots, payment integration,
+  eligible Users, operator budget, dated rollout window and support/stop contact. The owner
+  authorized paid policy decisions; missing configuration/evidence still blocks activation.
 - Pass real PostgreSQL tests for concurrent starts, duplicate funding/reports/settlement,
   retries, cancel/complete races, unknown commits, UTC boundaries, ceiling exhaustion,
   Chat deletion and restart reconciliation; prove no negative available balance or
   duplicate charge. Check the arithmetic examples against implementation.
 - Prove worst-case supplier admission, cancellation/teardown exposure, durable billing
   reconciliation, alerts and independent kill switches with mock failure injection first.
-  Any real-provider verification requires separate bounded authorization.
+  Any real-provider verification must stay within a recorded finite test budget; the owner
+  has supplied standing policy authorization, not an unlimited test allowance.
 - Complete AH5 API/UI/operational evidence. Preserve ordinary Chat's one-Credit committed
   history-change behavior and free titles. Keep production Code Mode disabled while AH4.4
   is unqualified. Do not close AH5 based only on acceptance of this proposal.

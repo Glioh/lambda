@@ -612,6 +612,41 @@ hour starts. Responses containing those capabilities are private and not API-cac
 
 ## Request logging
 
+### AH5 accounting and request-owned preview
+
+`usage` owns the separate micro-USD Agent Balance, verified-payment deduplication, bounded
+run holds, operation-liability admissions and idempotent settlement. `agent_bills` and its
+content-free rate/usage evidence deliberately have no Chat/run foreign key: deleting a Chat
+cannot erase a debit or release uncertain liability. These transactions lock the User's
+Agent Balance first, then the singleton operator-admission row when reserving; they never
+lock Chat/run rows or perform external I/O. No caller may enter billing while holding a
+Chat/run lock. A paid operation requires confirmed hold and operation admission commits;
+an uncertain commit must reconcile its stable identity before I/O. Duplicate operation
+admission is a reconciliation/replay instruction, never permission to repeat paid work.
+
+The approved [policy](../../docs/research/agent-harness-ah52-paid-policy-proposal.md) selects
+the tariff and caps. The financial core freezes rate/quantity evidence and checks exact
+arithmetic; it is not a payment processor or a verified provider invoice feed. Current
+public agent routes still use deterministic mocks and charge $0. They cannot accept funds,
+arbitrary prices, continuation or provider selection. Paid activation still requires the
+payment/tax/refund integration and real metering configuration described in the release
+packet. Ordinary Chat continues to spend one Credit only through `chat.commitChange`.
+
+Retained progress is derived from bounded committed invocation/tool/artifact rows. The
+execution POST emits `agent.state.v1` and `agent.progress.v1`; deltas are not a replay
+journal. GET run/summary reconciles state without starting execution. The web owns one
+AbortController per execution and stops on unmount; cancellation and state reads remain
+available when admission is disabled. Artifact downloads call both owning services, return
+private attachments and expose no object-store capability. There is no detached execution,
+lease takeover or restart recovery claim. Billing reconciliation is separate process-owned
+maintenance, cancelled and joined before the pool closes.
+
+Independent deny controls apply to agent admission, tools, named tools, connectors, Code
+Mode and sandbox admission. Production does not register Code Mode; a flag cannot enable
+it. Durable mode is explicitly rejected. The allowlisted operations API combines fixed
+process counters with owner-derived persisted health; no User/run/model identifiers are
+metric labels. Prompts, tool arguments, response text and continuation are never metrics.
+
 `telemetry` carries an immutable scoped slog logger in context; it owns no product state.
 HTTP creates `request_id` and returns it as `X-Request-ID`. Authentication adds the canonical
 `user_id`; completion preparation adds owned `project_id` and `chat_id`. The OpenAI adapter

@@ -23,6 +23,24 @@ func (q *Queries) ArtifactObjectReferenced(ctx context.Context, objectKey pgtype
 	return exists, err
 }
 
+const artifactOperations = `-- name: ArtifactOperations :one
+SELECT count(*) FILTER (WHERE status='incomplete')::bigint AS failed,
+ count(*) FILTER (WHERE status='pending' AND updated_at<now()-interval '1 hour')::bigint AS overdue
+FROM artifacts
+`
+
+type ArtifactOperationsRow struct {
+	Failed  int64
+	Overdue int64
+}
+
+func (q *Queries) ArtifactOperations(ctx context.Context) (ArtifactOperationsRow, error) {
+	row := q.db.QueryRow(ctx, artifactOperations)
+	var i ArtifactOperationsRow
+	err := row.Scan(&i.Failed, &i.Overdue)
+	return i, err
+}
+
 const clearArtifactObject = `-- name: ClearArtifactObject :execrows
 UPDATE artifacts SET object_key = NULL, updated_at = clock_timestamp()
 WHERE id = $1 AND status = 'incomplete' AND object_key = $2

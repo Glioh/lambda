@@ -1,9 +1,11 @@
+export type { AgentCapabilitiesOutputBody } from "./AgentCapabilitiesOutputBody";
 export type {
 	AgentExecuteRequest,
 	AgentExecuteRequestScenarioEnumKey,
 } from "./AgentExecuteRequest";
 export type { AgentRun, AgentRunStatusEnumKey } from "./AgentRun";
 export type { AgentRunRequest, AgentRunRequestScenarioEnumKey } from "./AgentRunRequest";
+export type { AllocationHealth } from "./AllocationHealth";
 export type { AttachmentReadOutputBody } from "./AttachmentReadOutputBody";
 export type {
 	CancelAgentRunOptions,
@@ -115,6 +117,35 @@ export type {
 	ExecuteAgentRunStatus500,
 	ExecuteAgentRunStatus503,
 } from "./ExecuteAgentRun";
+export type { ExecutionCounters } from "./ExecutionCounters";
+export type {
+	GetAgentArtifactOptions,
+	GetAgentArtifactPath,
+	GetAgentArtifactResponse,
+	GetAgentArtifactResponses,
+	GetAgentArtifactStatus200,
+	GetAgentArtifactStatus401,
+	GetAgentArtifactStatus404,
+	GetAgentArtifactStatus422,
+	GetAgentArtifactStatus500,
+} from "./GetAgentArtifact";
+export type {
+	GetAgentCapabilitiesOptions,
+	GetAgentCapabilitiesResponse,
+	GetAgentCapabilitiesResponses,
+	GetAgentCapabilitiesStatus200,
+	GetAgentCapabilitiesStatus401,
+	GetAgentCapabilitiesStatus500,
+} from "./GetAgentCapabilities";
+export type {
+	GetAgentOperationsOptions,
+	GetAgentOperationsResponse,
+	GetAgentOperationsResponses,
+	GetAgentOperationsStatus200,
+	GetAgentOperationsStatus401,
+	GetAgentOperationsStatus404,
+	GetAgentOperationsStatus500,
+} from "./GetAgentOperations";
 export type {
 	GetAgentRunOptions,
 	GetAgentRunPath,
@@ -126,6 +157,17 @@ export type {
 	GetAgentRunStatus422,
 	GetAgentRunStatus500,
 } from "./GetAgentRun";
+export type {
+	GetAgentSummaryOptions,
+	GetAgentSummaryPath,
+	GetAgentSummaryResponse,
+	GetAgentSummaryResponses,
+	GetAgentSummaryStatus200,
+	GetAgentSummaryStatus401,
+	GetAgentSummaryStatus404,
+	GetAgentSummaryStatus422,
+	GetAgentSummaryStatus500,
+} from "./GetAgentSummary";
 export type {
 	GetAttachmentURLOptions,
 	GetAttachmentURLPath,
@@ -198,6 +240,8 @@ export type { Metadata } from "./Metadata";
 export type { ProjectWorkspace, ProjectWorkspaceNameSourceEnumKey } from "./ProjectWorkspace";
 export type { ProjectWorkspacePage } from "./ProjectWorkspacePage";
 export type { Prompt } from "./Prompt";
+export type { Quantity, QuantityCertaintyEnumKey } from "./Quantity";
+export type { ReleaseHealth } from "./ReleaseHealth";
 export type {
 	RenameProjectBody,
 	RenameProjectOptions,
@@ -245,6 +289,9 @@ export type {
 	RetryMessageStatus429,
 	RetryMessageStatus500,
 } from "./RetryMessage";
+export type { RunAction, RunActionStateEnumKey } from "./RunAction";
+export type { RunArtifact } from "./RunArtifact";
+export type { RunSummary, RunSummaryBillingStatusEnumKey } from "./RunSummary";
 export type {
 	SendMessageBody,
 	SendMessageHeaders,
@@ -275,6 +322,7 @@ export type {
 	StartAgentRunStatus422,
 	StartAgentRunStatus500,
 } from "./StartAgentRun";
+export type { StorageHealth } from "./StorageHealth";
 export type { Upload } from "./Upload";
 export type { Usage, UsagePlanEnumKey } from "./Usage";
 export { agentExecuteRequestScenarioEnum } from "./AgentExecuteRequest";
@@ -283,5 +331,8 @@ export { agentRunRequestScenarioEnum } from "./AgentRunRequest";
 export { messageCompletionStatusEnum, messageRoleEnum, messageTypeEnum } from "./Message";
 export { messageAttachmentMimeTypeEnum } from "./MessageAttachment";
 export { projectWorkspaceNameSourceEnum } from "./ProjectWorkspace";
+export { quantityCertaintyEnum } from "./Quantity";
 export { requestAttachmentInputBodyMimeTypeEnum } from "./RequestAttachmentInputBody";
+export { runActionStateEnum } from "./RunAction";
+export { runSummaryBillingStatusEnum } from "./RunSummary";
 export { usagePlanEnum } from "./Usage";

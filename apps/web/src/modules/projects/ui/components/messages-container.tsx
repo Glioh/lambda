@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { MessageCard } from "./message-card";
 import { MessageForm } from "./message-form";
 import { ScrollToBottomButton } from "./scroll-to-bottom-button";
+import { AgentPanel } from "./agent-panel";
 
 type Preview = { content: string; isStreaming: boolean; status?: string; unconfirmed?: boolean };
 
@@ -183,6 +184,7 @@ export function MessagesContainer({ projectId }: { projectId: string }) {
 				</div>
 			</div>
 			<div className="relative mx-auto w-full max-w-3xl px-4 pb-3">
+				<AgentPanel key={chatId} chatId={chatId} onComplete={refresh} disabled={!!busy} />
 				{!isAtBottom && (
 					<ScrollToBottomButton
 						onClick={scrollToBottom}

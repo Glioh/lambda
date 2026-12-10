@@ -32,6 +32,33 @@ const (
 	mockToolDescription = "Read one fixed, run-scoped mock resource."
 )
 
+type progressKey struct{}
+
+// ExecuteObserved delivers bounded retained snapshots through the owning request.
+// A failed observer cancels execution; it never detaches a background run.
+func (s *Service) ExecuteObserved(ctx context.Context, u user.User, runID uuid.UUID, key string, request []byte,
+	model ai.InvocationModel, observe func(RunSummary) bool,
+) (Run, error) {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+
+	notify := func() {
+		summary, err := s.Summary(ctx, u, runID)
+		if err != nil || !observe(summary) {
+			cancel()
+		}
+	}
+	ctx = context.WithValue(ctx, progressKey{}, notify)
+
+	return s.Execute(ctx, u, runID, key, request, model)
+}
+
+func notifyProgress(ctx context.Context) {
+	if notify, ok := ctx.Value(progressKey{}).(func()); ok {
+		notify()
+	}
+}
+
 type runScope struct {
 	userID, workspaceID, chatID, runID, generationID uuid.UUID
 	configVersion                                    string
@@ -48,7 +75,9 @@ func (s *Service) Execute(
 	requestKey string,
 	request []byte,
 	model ai.InvocationModel,
-) (Run, error) {
+) (finalRun Run, finalErr error) {
+	started := time.Now()
+
 	if u.ID == uuid.Nil || runID == uuid.Nil || model == nil || !validKey(requestKey) || len(request) > maxResultBytes {
 		return Run{}, ErrInvalidRequest
 	}
@@ -136,6 +165,7 @@ func (s *Service) Execute(
 		return s.Get(ctx, u, runID)
 	}
 	defer s.unregisterExecution(runID, active)
+	defer func() { s.recordOutcome(ctx, finalRun, finalErr, started) }()
 
 	scope := runScope{
 		userID: run.UserID, workspaceID: run.ProjectWorkspaceID, chatID: run.ChatID, runID: run.ID,
@@ -238,6 +268,8 @@ func (s *Service) Execute(
 
 		eventBytes += payloadBytes
 
+		notifyProgress(runCtx)
+
 		if result.Stop == ai.StopFinal {
 			final, err := s.Finalize(runCtx, u, runID, "succeeded", contentText(result.Content))
 			if err != nil && runCtx.Err() != nil {
@@ -277,6 +309,8 @@ func (s *Service) Execute(
 
 		eventBytes += addedBytes
 
+		notifyProgress(runCtx)
+
 		messages = append(messages, toolMessages...)
 	}
 
@@ -290,7 +324,7 @@ func (s *Service) registerExecution(runID uuid.UUID, cancel context.CancelFunc) 
 		return nil, false
 	}
 
-	active := &activeExecution{cancel: cancel}
+	active := &activeExecution{cancel: cancel, started: time.Now()}
 	s.activeRuns[runID] = active
 	s.activeMu.Unlock()
 
@@ -622,10 +656,15 @@ func decodeTask(request []byte) (string, error) {
 }
 
 func (s *Service) checkExecutable(ctx context.Context, userID uuid.UUID, scope runScope) error {
+	if !s.Available() {
+		return ErrInvalidRequest
+	}
+
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return err
 	}
+
 	defer func() { _ = tx.Rollback(ctx) }()
 
 	current, err := s.chats.LockAgentPublicationTx(ctx, tx, userID, scope.chatID)
@@ -1159,7 +1198,13 @@ func (s *Service) DispatchTool(
 	u user.User,
 	runID, invocationID, attemptID uuid.UUID,
 	call ai.ToolCall,
-) (ToolResult, error) {
+) (out ToolResult, returnedErr error) {
+	defer func() {
+		if returnedErr != nil {
+			s.metrics.denied.Add(1)
+		}
+	}()
+
 	run, err := s.Get(ctx, u, runID)
 	if err != nil {
 		telemetry.Logger(ctx).WarnContext(ctx, "agent tool dispatch",
@@ -1214,6 +1259,10 @@ func mockToolDescriptor(name string) (toolDescriptor, bool) {
 }
 
 func (s *Service) toolDescriptor(name, configVersion string) (toolDescriptor, bool) {
+	if !s.toolAllowed(name) {
+		return toolDescriptor{}, false
+	}
+
 	if name == contextReadTool && s.contextArtifacts != nil && s.enabledConfig(configVersion) {
 		return contextReadDescriptor(), true
 	}

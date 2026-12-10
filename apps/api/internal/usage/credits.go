@@ -38,11 +38,12 @@ type Status struct {
 // use.
 type Service struct {
 	queries *usagedb.Queries
+	pool    *pgxpool.Pool
 }
 
 // NewService returns a Service that queries pool.
 func NewService(pool *pgxpool.Pool) *Service {
-	return &Service{queries: usagedb.New(pool)}
+	return &Service{queries: usagedb.New(pool), pool: pool}
 }
 
 // Status reports how many Credits u has left in their current Usage Window.

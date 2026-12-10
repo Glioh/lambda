@@ -178,7 +178,41 @@ func (s *Server) Routes() (http.Handler, huma.API) {
 		Errors: []int{400, 401, 404, 409, 422, 503},
 	}), s.executeAgent)
 
+	huma.Register(api, s.protected(api, huma.Operation{
+		OperationID: "getAgentCapabilities", Method: http.MethodGet,
+		Path: "/api/agent-capabilities", Summary: "Get agent preview availability", Tags: []string{"agent"},
+	}), s.agentCapabilities)
+	huma.Register(api, s.protected(api, huma.Operation{
+		OperationID: "getAgentSummary",
+		Method:      http.MethodGet,
+		Path:        "/api/agent-runs/{runId}/summary",
+		Summary:     "Get retained progress and accounting",
+		Tags:        []string{"agent"},
+		Errors:      []int{404},
+	}), s.agentSummary)
+	huma.Register(api, s.protected(api, huma.Operation{
+		OperationID: "getAgentArtifact",
+		Method:      http.MethodGet,
+		Path:        "/api/agent-runs/{runId}/artifacts/{artifactId}",
+		Summary:     "Download an owned bounded artifact",
+		Tags:        []string{"agent"},
+		Responses: map[string]*huma.Response{"200": {
+			Description: "Private bounded artifact bytes",
+			Content: map[string]*huma.MediaType{
+				"application/octet-stream": {Schema: &huma.Schema{Type: "string", Format: "binary"}},
+			},
+		}},
+		Errors: []int{404},
+	}), s.agentArtifact)
 	s.attachmentRoutes(api)
+	huma.Register(api, s.protected(api, huma.Operation{
+		OperationID: "getAgentOperations",
+		Method:      http.MethodGet,
+		Path:        "/api/agent-operations",
+		Summary:     "Get allowlisted process-local agent diagnostics",
+		Tags:        []string{"agent"},
+		Errors:      []int{404},
+	}), s.agentOperations)
 
 	return mux, api
 }

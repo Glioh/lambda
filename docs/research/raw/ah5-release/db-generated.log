@@ -1,0 +1,4 @@
+
+> @lambda/api@0.1.0 check:db
+> go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1 diff
+

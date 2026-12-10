@@ -104,11 +104,14 @@ const (
 
 // Usage is provider-reported metadata; unknown usage is never treated as zero.
 type Usage struct {
-	Certainty UsageCertainty
-	Input     int64
-	Output    int64
-	Provider  string
-	Raw       json.RawMessage
+	Certainty   UsageCertainty
+	Input       int64
+	Output      int64
+	CachedInput *int64
+	InputKnown  bool
+	OutputKnown bool
+	Provider    string
+	Raw         json.RawMessage
 }
 
 // Continuation stores provider bytes opaquely. Callers must not interpret or replay them

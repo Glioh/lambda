@@ -23,6 +23,7 @@ type AgentAttempt struct {
 	UsageInput     int64
 	UsageOutput    int64
 	CreatedAt      time.Time
+	UsageDetail    []byte
 }
 
 type AgentNestedCall struct {

@@ -11,6 +11,8 @@ import (
 	"fmt"
 	"strings"
 	"sync"
+	"sync/atomic"
+	"time"
 	"unicode/utf8"
 
 	"github.com/google/uuid"
@@ -60,11 +62,14 @@ var (
 )
 
 type storedUsage struct {
-	Certainty ai.UsageCertainty `json:"certainty"`
-	Input     int64             `json:"input"`
-	Output    int64             `json:"output"`
-	Provider  string            `json:"provider,omitempty"`
-	Raw       json.RawMessage   `json:"raw,omitempty"`
+	Certainty   ai.UsageCertainty `json:"certainty"`
+	Input       int64             `json:"input"`
+	Output      int64             `json:"output"`
+	Provider    string            `json:"provider,omitempty"`
+	Raw         json.RawMessage   `json:"raw,omitempty"`
+	CachedInput *int64            `json:"cached_input,omitempty"`
+	InputKnown  bool              `json:"input_known,omitempty"`
+	OutputKnown bool              `json:"output_known,omitempty"`
 }
 
 type storedInvocation struct {
@@ -95,6 +100,8 @@ type Run struct {
 // Service stores request-owned agent run state. No provider or tool call runs in a
 // transaction; this service only records their outcomes.
 type Service struct {
+	controls         atomic.Pointer[Controls]
+	metrics          operationCounters
 	pool             *pgxpool.Pool
 	chats            *chat.Service
 	q                *agentdb.Queries
@@ -120,7 +127,8 @@ type RunReleaser interface {
 func (s *Service) SetRunReleaser(r RunReleaser) { s.releaser = r }
 
 type activeExecution struct {
-	cancel context.CancelFunc
+	cancel  context.CancelFunc
+	started time.Time
 }
 
 // NewService binds run storage to its Chat owner.
@@ -142,6 +150,10 @@ func (s *Service) Start(
 ) (Run, bool, error) {
 	if u.ID == uuid.Nil || chatID == uuid.Nil || !validKey(key) || !validConfig(configVersion) ||
 		len(request) > maxResultBytes {
+		return Run{}, false, ErrInvalidRequest
+	}
+
+	if !s.Available() {
 		return Run{}, false, ErrInvalidRequest
 	}
 
@@ -323,8 +335,12 @@ func (s *Service) RecordAttempt(
 			InvocationID: result.InvocationID, AttemptID: result.AttemptID,
 			Content: result.Content, ToolCalls: result.ToolCalls, Stop: result.Stop, RawStop: result.RawStop,
 			Usage: storedUsage{
-				Certainty: result.Usage.Certainty, Input: result.Usage.Input,
-				Output: result.Usage.Output, Provider: result.Usage.Provider, Raw: result.Usage.Raw,
+				Certainty:   result.Usage.Certainty,
+				Input:       result.Usage.Input,
+				Output:      result.Usage.Output,
+				Provider:    result.Usage.Provider,
+				Raw:         result.Usage.Raw,
+				CachedInput: result.Usage.CachedInput,
 			}, ContinuationDigest: continuationDigest(result.Continuation),
 		})
 		if err != nil {
@@ -357,6 +373,28 @@ func (s *Service) RecordAttempt(
 	if !validRequestSize(request) {
 		return false, ErrInvalidRequest
 	}
+
+	if result.Usage.CachedInput != nil &&
+		(*result.Usage.CachedInput < 0 || *result.Usage.CachedInput > result.Usage.Input) {
+		return false, ErrInvalidRequest
+	}
+
+	if len(result.Usage.Raw) > 8192 || (len(result.Usage.Raw) > 0 && !json.Valid(result.Usage.Raw)) ||
+		len(result.Usage.Provider) > 128 {
+		return false, ErrInvalidRequest
+	}
+
+	usageDetail, _ := json.Marshal(storedUsage{
+		Certainty:   result.Usage.Certainty,
+		Input:       result.Usage.Input,
+		Output:      result.Usage.Output,
+		Provider:    result.Usage.Provider,
+		Raw:         result.Usage.Raw,
+		CachedInput: result.Usage.CachedInput,
+		InputKnown: result.Usage.InputKnown ||
+			result.Usage.Certainty == ai.UsageFinal,
+		OutputKnown: result.Usage.OutputKnown || result.Usage.Certainty == ai.UsageFinal,
+	})
 
 	logicalRequest := request
 	logicalRequest.AttemptID = ""
@@ -445,7 +483,7 @@ func (s *Service) RecordAttempt(
 		FailureCode:    pgtype.Text{String: failureCode, Valid: failureCode != ""},
 		UsageCertainty: string(result.Usage.Certainty),
 		UsageInput:     result.Usage.Input,
-		UsageOutput:    result.Usage.Output,
+		UsageOutput:    result.Usage.Output, UsageDetail: usageDetail,
 	})
 	if err != nil {
 		return false, err
@@ -467,7 +505,7 @@ func (s *Service) RecordAttempt(
 			previous.UsageOutput != result.Usage.Output ||
 			previous.FailureCode.String != failureCode ||
 			previous.FailureCode.Valid != (failureCode != "") ||
-			!sameJSON(previous.Result, persisted) {
+			(!sameJSON(previous.Result, persisted) || !sameJSON(previous.UsageDetail, usageDetail)) {
 			return false, ErrIdentityMismatch
 		}
 
@@ -501,7 +539,7 @@ func (s *Service) RecordAttempt(
 		if reconcileErr == nil && previous.StepID == step.ID && previous.Outcome == outcome &&
 			previous.UsageCertainty == string(result.Usage.Certainty) && previous.UsageInput == result.Usage.Input &&
 			previous.UsageOutput == result.Usage.Output && previous.FailureCode.String == failureCode &&
-			previous.FailureCode.Valid == (failureCode != "") && sameJSON(previous.Result, persisted) {
+			previous.FailureCode.Valid == (failureCode != "") && sameJSON(previous.Result, persisted) && sameJSON(previous.UsageDetail, usageDetail) {
 			return true, nil
 		}
 
