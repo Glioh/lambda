@@ -20,6 +20,7 @@ import (
 
 	"github.com/Glioh/lambda/apps/api/internal/agent/internal/agentdb"
 	"github.com/Glioh/lambda/apps/api/internal/ai"
+	"github.com/Glioh/lambda/apps/api/internal/artifact"
 	"github.com/Glioh/lambda/apps/api/internal/chat"
 	"github.com/Glioh/lambda/apps/api/internal/sandbox"
 	"github.com/Glioh/lambda/apps/api/internal/user"
@@ -67,14 +68,14 @@ type storedUsage struct {
 }
 
 type storedInvocation struct {
-	InvocationID string            `json:"invocation_id"`
-	AttemptID    string            `json:"attempt_id"`
-	Content      []ai.ContentBlock `json:"content,omitempty"`
-	ToolCalls    []ai.ToolCall     `json:"tool_calls,omitempty"`
-	Stop         ai.StopReason     `json:"stop"`
-	RawStop      string            `json:"raw_stop,omitempty"`
-	Usage        storedUsage       `json:"usage"`
-	Continuation *ai.Continuation  `json:"continuation,omitempty"`
+	InvocationID       string            `json:"invocation_id"`
+	AttemptID          string            `json:"attempt_id"`
+	Content            []ai.ContentBlock `json:"content,omitempty"`
+	ToolCalls          []ai.ToolCall     `json:"tool_calls,omitempty"`
+	Stop               ai.StopReason     `json:"stop"`
+	RawStop            string            `json:"raw_stop,omitempty"`
+	Usage              storedUsage       `json:"usage"`
+	ContinuationDigest string            `json:"continuation_sha256,omitempty"`
 }
 
 // Run is the authorized, persisted state visible to the owning User.
@@ -94,16 +95,17 @@ type Run struct {
 // Service stores request-owned agent run state. No provider or tool call runs in a
 // transaction; this service only records their outcomes.
 type Service struct {
-	pool            *pgxpool.Pool
-	chats           *chat.Service
-	q               *agentdb.Queries
-	mockBackend     func(context.Context, runScope, ai.ToolCall) (json.RawMessage, error)
-	connector       toolConnector
-	codeSandbox     *sandbox.Service
-	evaluationTools bool
-	activeMu        sync.Mutex
-	activeRuns      map[uuid.UUID]*activeExecution
-	releaser        RunReleaser
+	pool             *pgxpool.Pool
+	chats            *chat.Service
+	q                *agentdb.Queries
+	mockBackend      func(context.Context, runScope, ai.ToolCall) (json.RawMessage, error)
+	connector        toolConnector
+	codeSandbox      *sandbox.Service
+	contextArtifacts *artifact.Service
+	evaluationTools  bool
+	activeMu         sync.Mutex
+	activeRuns       map[uuid.UUID]*activeExecution
+	releaser         RunReleaser
 }
 
 // RunReleaser frees run-owned external resources, such as a sandbox, once a run is terminal.
@@ -323,7 +325,7 @@ func (s *Service) RecordAttempt(
 			Usage: storedUsage{
 				Certainty: result.Usage.Certainty, Input: result.Usage.Input,
 				Output: result.Usage.Output, Provider: result.Usage.Provider, Raw: result.Usage.Raw,
-			}, Continuation: result.Continuation,
+			}, ContinuationDigest: continuationDigest(result.Continuation),
 		})
 		if err != nil {
 			return false, ErrInvalidRequest

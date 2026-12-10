@@ -167,6 +167,8 @@ func run(logger *slog.Logger, level *slog.LevelVar) error {
 			return err
 		}
 
+		agentRuns.SetContextArtifacts(artifacts)
+
 		sweepCtx, stopSweep := context.WithCancel(ctx)
 
 		sweepDone := make(chan struct{})

@@ -156,7 +156,8 @@ func validToolName(name string) bool {
 }
 
 func validBackend(backend string) bool {
-	return backend == "native_mock" || backend == "mcp_stdio" || backend == "e2b_code" || backend == "native_fixture"
+	return backend == "native_mock" || backend == "mcp_stdio" || backend == "e2b_code" || backend == "native_fixture" ||
+		backend == "native_context"
 }
 
 // validateSchema accepts a small JSON Schema subset as metadata; it does not validate tool inputs.
@@ -310,10 +311,16 @@ func schemaDepth(value any, depth int) int {
 	return deepest
 }
 
+//nolint:gocognit // Keep configuration-specific capability allowlists together.
 func authorizedCatalog(catalog []toolDescriptor, configVersion string) []toolDescriptor {
 	var allowed []toolDescriptor
 
 	for _, tool := range catalog {
+		if (configVersion == "mock-v1" || configVersion == evaluationConfig) && tool.Backend == "native_context" &&
+			authorizedToolDescriptor(tool, 0) {
+			allowed = append(allowed, cloneTool(tool))
+		}
+
 		if configVersion == evaluationConfig &&
 			(tool.Name == "codemode" && tool.Backend == "e2b_code" || tool.Name == recordsToolName && tool.Backend == "native_fixture") &&
 			authorizedToolDescriptor(tool, 0) {

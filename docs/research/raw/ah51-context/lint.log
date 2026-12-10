@@ -1,0 +1,26 @@
+
+> lambda@0.1.0 lint
+> npm run lint --workspaces --if-present
+
+
+> @lambda/api@0.1.0 lint
+> go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0 run ./...
+
+test\baseline_server_test.go:108:3: missing whitespace above this line (too many lines above return) (wsl_v5)
+		return exec(ctx, seedSQL)
+		^
+1 issues:
+* wsl_v5: 1
+exit status 1
+npm error Lifecycle script `lint` failed with error:
+npm error code 1
+npm error path C:\Users\tgsmc\Desktop\Projects\Lambda Stuff\lambda\apps\api
+npm error workspace @lambda/api@0.1.0
+npm error location C:\Users\tgsmc\Desktop\Projects\Lambda Stuff\lambda\apps\api
+npm error command failed
+npm error command C:\WINDOWS\system32\cmd.exe /d /s /c go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0 run ./...
+
+
+> @lambda/web@0.1.0 lint
+> eslint .
+

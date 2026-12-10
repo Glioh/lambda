@@ -77,6 +77,10 @@ func (s *Service) toolCatalog() []toolDescriptor {
 		catalog = append(catalog, recordsDescriptor())
 	}
 
+	if s.contextArtifacts != nil {
+		catalog = append(catalog, contextReadDescriptor())
+	}
+
 	return catalog
 }
 

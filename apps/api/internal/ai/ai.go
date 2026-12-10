@@ -143,6 +143,16 @@ type InvocationModel interface {
 	Invoke(ctx context.Context, request InvocationRequest) (InvocationResult, error)
 }
 
+// ContinuationRoute identifies an adapter's supported opaque continuation contract.
+// Advertising a route does not authorize another provider, model or resume operation.
+type ContinuationRoute struct{ Provider, Model, Version string }
+
+// ContinuationModel is optional. Adapters without it cannot continue opaque state.
+type ContinuationModel interface {
+	InvocationModel
+	ContinuationRoute() ContinuationRoute
+}
+
 // ErrIncomplete reports that the provider's stream ended before the response finished,
 // for example because the connection dropped. The tokens yielded so far are a partial
 // response.

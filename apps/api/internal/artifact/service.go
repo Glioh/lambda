@@ -9,6 +9,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"crypto/subtle"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -114,6 +115,60 @@ func NewService(
 
 // Limits returns the effective limits.
 func (s *Service) Limits() Limits { return s.limits }
+
+// PublishJSON stores host-validated tool data without creating a sandbox. Authorization,
+// caps, verified upload and run-fenced commit use the same Artifact lifecycle as files.
+func (s *Service) PublishJSON(
+	ctx context.Context,
+	userID, runID uuid.UUID,
+	name string,
+	value json.RawMessage,
+) (Metadata, error) {
+	ctx, cancel := context.WithTimeout(ctx, opTimeout)
+	defer cancel()
+
+	if userID == uuid.Nil || runID == uuid.Nil || len(value) == 0 || int64(len(value)) > s.limits.MaxFileBytes ||
+		!contentMatches("application/json", value) {
+		return Metadata{}, ErrInvalid
+	}
+
+	if _, err := sandbox.ConfinePath(
+		sandbox.OutputRoot,
+		name,
+	); err != nil || strings.Contains(name, "/") ||
+		!strings.HasSuffix(name, ".json") {
+		return Metadata{}, ErrInvalid
+	}
+
+	scope, err := s.q.GetArtifactRunScope(ctx, runID)
+	if errors.Is(err, pgx.ErrNoRows) || err == nil && scope.UserID != userID {
+		return Metadata{}, ErrNotFound
+	}
+
+	if err != nil {
+		return Metadata{}, err
+	}
+
+	if scope.Status != "running" {
+		return Metadata{}, ErrRunNotActive
+	}
+
+	sum := sha256.Sum256(value)
+
+	result := s.persist(
+		ctx,
+		scope,
+		name,
+		value,
+		sum[:],
+		Result{Path: name, ContentType: "application/json", ByteSize: int64(len(value)), SHA256: sum[:]},
+	)
+	if !result.Committed {
+		return Metadata{}, ErrInvalid
+	}
+
+	return s.Get(ctx, userID, result.ArtifactID)
+}
 
 // CopyInput copies one ready Attachment into the run's sandbox input root and returns its
 // sandbox path. userID is the authenticated owner explicitly selecting this Attachment; never

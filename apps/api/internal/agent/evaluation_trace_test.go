@@ -166,6 +166,9 @@ func evaluationAnswerShape(text string) string {
 // The synthetic requests contain no credentials; private captures retain exact model
 // source for static inspection. Never execute these files or publish them without review.
 func writePrivateEvaluation(dir string, request ai.InvocationRequest, result ai.InvocationResult) error {
+	// Diagnostic capture must not turn provider continuation into a filesystem log.
+	request.Continuation = nil
+	result.Continuation = nil
 	result.Err = nil
 	result.Usage.Raw = nil
 

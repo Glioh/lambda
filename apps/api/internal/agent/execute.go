@@ -142,6 +142,7 @@ func (s *Service) Execute(
 		generationID: run.GenerationID, configVersion: run.ConfigVersion,
 	}
 	messages := []ai.InvocationMessage{{Role: ai.RoleUser, Content: task}}
+	inputContext := &runContext{scope: scope, route: modelRoute(model)}
 	seenTools := map[string]bool{}
 	eventBytes := 0
 
@@ -183,6 +184,10 @@ func (s *Service) Execute(
 
 		definitions := make([]ai.ToolDefinition, 0, len(tools.Tools))
 		for _, tool := range tools.Tools {
+			if tool.Name == contextReadTool && len(inputContext.references) == 0 {
+				continue
+			}
+
 			definitions = append(definitions, ai.ToolDefinition{
 				Name: tool.Name, Description: tool.Description,
 				Parameters: append(json.RawMessage(nil), tool.InputSchema...),
@@ -197,8 +202,18 @@ func (s *Service) Execute(
 			MaxTokens:    maxOutputTokens,
 			Deadline:     deadline,
 		}
-		if inputTokens(request) > limits.inputBytes {
+
+		request, err = s.prepareContext(runCtx, inputContext, request, limits.inputBytes)
+		if errors.Is(err, errContextBudget) {
 			return s.finish(runCtx, u, runID, "budget_exhausted", "input_tokens")
+		}
+
+		if err != nil {
+			return s.finish(runCtx, u, runID, "failed", "context_unavailable")
+		}
+
+		if modelRoute(model) != inputContext.route {
+			return s.finish(runCtx, u, runID, "incomplete", "unsupported_continuation")
 		}
 
 		result, payloadBytes, terminal, err := s.runStep(
@@ -211,6 +226,7 @@ func (s *Service) Execute(
 			int(toolCalls),
 			eventBytes,
 			limits,
+			inputContext,
 		)
 		if err != nil {
 			return Run{}, err
@@ -320,6 +336,7 @@ func (s *Service) runStep(
 	model ai.InvocationModel,
 	priorCalls, eventBytes int,
 	limits invocationLimits,
+	inputContext *runContext,
 ) (ai.InvocationResult, int, *Run, error) {
 	result, invokeErr := model.Invoke(ctx, request)
 	if result.Usage.Certainty == "" {
@@ -336,6 +353,13 @@ func (s *Service) runStep(
 	if priorCalls+len(result.ToolCalls) > maxToolCalls {
 		run, err := s.finish(ctx, u, runID, "budget_exhausted", "tool_calls")
 		return ai.InvocationResult{}, 0, &run, err
+	}
+
+	if invokeErr == nil && result.Err == nil &&
+		inputContext.accept(inputContext.scope, model, result.Continuation) != nil {
+		result.Err = errContinuation
+		result.Stop = ai.StopIncomplete
+		result.ToolCalls = nil
 	}
 
 	invocationID, attemptID, err := parseIDs(request)
@@ -378,6 +402,11 @@ func (s *Service) runStep(
 
 		run, err := s.finish(ctx, u, runID, status, "invalid_invocation")
 
+		return ai.InvocationResult{}, 0, &run, err
+	}
+
+	if errors.Is(result.Err, errContinuation) {
+		run, err := s.finish(ctx, u, runID, "incomplete", "unsupported_continuation")
 		return ai.InvocationResult{}, 0, &run, err
 	}
 
@@ -876,6 +905,8 @@ func (s *Service) dispatchTrusted(
 	var encoded json.RawMessage
 
 	switch tool.Backend {
+	case "native_context":
+		encoded, err = s.readContextResult(toolCtx, scope, call.Arguments)
 	case "native_fixture":
 		encoded, err = dispatchRecords(toolCtx, scope, call.Arguments)
 	case "e2b_code":
@@ -1183,6 +1214,10 @@ func mockToolDescriptor(name string) (toolDescriptor, bool) {
 }
 
 func (s *Service) toolDescriptor(name, configVersion string) (toolDescriptor, bool) {
+	if name == contextReadTool && s.contextArtifacts != nil && s.enabledConfig(configVersion) {
+		return contextReadDescriptor(), true
+	}
+
 	if name == "codemode" && s.enabledConfig(configVersion) && s.codeSandbox != nil {
 		return codeDescriptor(), true
 	}
@@ -1218,6 +1253,20 @@ func authorizedMockDescriptor(tool toolDescriptor, inputBytes int) bool {
 }
 
 func authorizedToolDescriptor(tool toolDescriptor, inputBytes int) bool {
+	if tool.Backend == "native_context" {
+		want := contextReadDescriptor()
+
+		return tool.Name == want.Name && tool.Version == want.Version && tool.Capability == want.Capability &&
+			tool.Effect == want.Effect &&
+			tool.RetryClass == want.RetryClass &&
+			tool.TimeoutMillis == want.TimeoutMillis &&
+			tool.SchemaDigest == want.SchemaDigest &&
+			tool.OutputContract == want.OutputContract &&
+			tool.MaxInputBytes == want.MaxInputBytes &&
+			tool.MaxOutputBytes == want.MaxOutputBytes &&
+			inputBytes <= want.MaxInputBytes
+	}
+
 	if tool.Backend == "native_fixture" {
 		want := recordsDescriptor()
 
@@ -1262,6 +1311,10 @@ func canonicalToolArgumentDigest(call ai.ToolCall) (string, error) {
 	}
 
 	switch call.Name {
+	case contextReadTool:
+		if _, err := parseContextRead(call.Arguments); err != nil {
+			return "", err
+		}
 	case recordsToolName:
 		if _, err := parseRecordsSeed(call.Arguments); err != nil {
 			return "", err
@@ -1357,6 +1410,7 @@ func validateMockOutput(scope runScope, value []byte) (MockResource, error) {
 	return got, nil
 }
 
+//nolint:gocognit // Every backend validates its own bounded, run-bound output contract here.
 func validateToolOutput(tool toolDescriptor, scope runScope, value, arguments []byte) error {
 	if len(value) == 0 || len(value) > tool.MaxOutputBytes || !json.Valid(value) {
 		return ErrInvalidRequest
@@ -1365,6 +1419,10 @@ func validateToolOutput(tool toolDescriptor, scope runScope, value, arguments []
 	if tool.Backend == "native_mock" {
 		_, err := validateMockOutput(scope, value)
 		return err
+	}
+
+	if tool.Backend == "native_context" {
+		return validateContextReadOutput(scope, value, arguments)
 	}
 
 	if tool.Backend == "native_fixture" {
@@ -1463,9 +1521,6 @@ func invocationBytes(result ai.InvocationResult) int {
 	value, _ := json.Marshal(result)
 	return len(value)
 }
-
-// Mock token accounting treats each serialized byte as one unit so missing usage is never free.
-func inputTokens(request ai.InvocationRequest) int { return invocationRequestBytes(request) }
 
 func outputTokens(result ai.InvocationResult) int {
 	bytes := 0

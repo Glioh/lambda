@@ -153,6 +153,29 @@ validates history and bounds request/response bytes. Stable provider-safe tool a
 against the exact request catalog. No public agent route wires a real model by this change;
 Chat/title text streaming remains separate from semantic invocation.
 
+AH5.1 context policy is request-local to `agent.Execute`. The owner explicitly deferred AH4.4
+qualification as a dependency for AH5 development on 2026-12-10; this does not enable production
+Code Mode or authorize a paid evaluation. Every invocation retains the task and complete
+assistant-call/tool-result groups. Previously used tool descriptions can be omitted under input
+pressure, but names and schemas remain. When an artifact owner is configured, older large tool
+results become explicit committed references before newer results; neither raw bytes nor protocol
+groups are truncated. `artifact.PublishJSON` reuses Artifact caps, verified upload and run-fenced
+commit without allocating a VM. `agent` calls this owner and never writes its rows or object keys.
+The bounded `agent.v1.read_result` tool appears in model context after offloading and enters
+`DispatchTool` like every other read, enforcing current authority, same User/run ownership, fixed
+256-byte UTF-8 chunks and the existing execution budget. With no artifact owner or no safe fit,
+context construction fails explicitly. `cmd/api` supplies the existing Artifact owner when R2
+and E2B are configured; it does not enable Code Mode.
+
+Opaque continuation lives only within that execution and is copied into the next request for
+the same User/run and adapter-advertised provider/model/version route. Unknown or changed routes
+end explicitly incomplete before dispatch. Only a continuation digest enters new attempt records;
+raw state is not persisted, logged or projected into HTTP/SSE. Without a provider-specific
+compaction contract, an oversized context carrying opaque state fails rather than rewriting it.
+The optional `ai.ContinuationModel` contract is exercised by synthetic fixtures; the live OpenAI
+adapter and Anthropic stream decoder still do not support hosted continuation/resume. Ordinary
+Chat checkpoint selection/invalidation and text-stream callers remain owned by `chat`.
+
 GitHub MCP adapter (AH2.3, local; `internal/agent/connector.go`). The adapter targets the real
 `github-mcp-server` v2.3.0 (commit `c6b62954`), launched as
 `stdio --read-only --tools issue_read,get_file_contents`. Nothing wires it in production yet.

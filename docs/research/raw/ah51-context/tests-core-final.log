@@ -1,0 +1,6 @@
+ok  	github.com/Glioh/lambda/apps/api/internal/agent	33.478s
+ok  	github.com/Glioh/lambda/apps/api/internal/artifact	2.951s
+ok  	github.com/Glioh/lambda/apps/api/internal/ai	0.041s
+?   	github.com/Glioh/lambda/apps/api/internal/ai/anthropic	[no test files]
+ok  	github.com/Glioh/lambda/apps/api/internal/ai/mockllm	0.017s
+ok  	github.com/Glioh/lambda/apps/api/internal/ai/openai	0.039s
