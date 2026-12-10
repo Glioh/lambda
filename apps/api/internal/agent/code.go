@@ -164,12 +164,31 @@ type codeSession struct {
 	closed                 bool
 }
 
+// codeFailure carries only bounded classifications, never guest code or error messages.
+type codeFailure struct {
+	Stage, Class string
+	ExitCode     int
+	Err          error
+}
+
+func (e *codeFailure) Error() string { return "code execution failed: " + e.Stage + "/" + e.Class }
+func (e *codeFailure) Unwrap() error { return e.Err }
+
 func (s *Service) executeCode(
 	ctx context.Context,
 	scope runScope,
 	invocation, attempt uuid.UUID,
 	parent ai.ToolCall,
-) (json.RawMessage, error) {
+) (value json.RawMessage, failure error) {
+	stage := "input"
+
+	defer func() {
+		var detail *codeFailure
+		if failure != nil && !errors.As(failure, &detail) {
+			failure = &codeFailure{Stage: stage, Class: sandbox.ErrorClass(failure), Err: failure}
+		}
+	}()
+
 	if s.codeSandbox == nil {
 		return nil, ErrInvalidRequest
 	}
@@ -198,6 +217,10 @@ func (s *Service) executeCode(
 	command := `test "$(node --version)" = ` + codeRuntime + ` && node -e 'eval(Buffer.from("` + base64.StdEncoding.EncodeToString(
 		[]byte(script),
 	) + `","base64").toString())'`
+	stage = "sandbox"
+
+	var exchangeFailure error
+
 	res, execErr := s.codeSandbox.Exec(
 		ctx,
 		scope.runID,
@@ -205,7 +228,18 @@ func (s *Service) executeCode(
 			Command:        command,
 			Timeout:        15 * time.Second,
 			MaxOutputBytes: codeTranscriptLimit,
-			Exchange:       session.exchange,
+			Exchange: func(ctx context.Context, stream sandbox.OutputStream, chunk []byte) ([]byte, error) {
+				reply, err := session.exchange(ctx, stream, chunk)
+
+				var detail *codeFailure
+				if err != nil && !errors.As(err, &detail) {
+					err = &codeFailure{Stage: "bridge", Class: sandbox.ErrorClass(err), Err: err}
+				}
+
+				exchangeFailure = err
+
+				return reply, err
+			},
 		},
 	)
 	session.closed = true
@@ -214,14 +248,33 @@ func (s *Service) executeCode(
 	defer cancel()
 
 	cleanupErr := s.codeSandbox.ReleaseRun(cleanupCtx, scope.runID)
-	if execErr != nil || cleanupErr != nil {
-		return nil, errors.Join(execErr, cleanupErr)
+	if cleanupErr != nil {
+		return nil, &codeFailure{
+			Stage: "cleanup",
+			Class: sandbox.ErrorClass(cleanupErr),
+			Err:   errors.Join(execErr, cleanupErr),
+		}
+	}
+
+	if execErr != nil {
+		if exchangeFailure != nil {
+			return nil, exchangeFailure
+		}
+
+		return nil, execErr
 	}
 
 	if res.Outcome != sandbox.OutcomeCompleted || res.ExitCode != 0 || session.result == nil ||
 		len(session.pending) != 0 {
-		return nil, ErrToolBackend
+		return nil, &codeFailure{
+			Stage:    "runtime",
+			Class:    string(res.Outcome),
+			ExitCode: res.ExitCode,
+			Err:      ErrToolBackend,
+		}
 	}
+
+	stage = "publication"
 
 	if err := s.checkExecutable(ctx, scope.userID, scope); err != nil {
 		return nil, err
@@ -312,6 +365,8 @@ func (c *codeSession) handle(ctx context.Context, raw []byte) ([]byte, error) {
 	var value any
 
 	switch frame.Operation {
+	case "error":
+		return nil, codeRuntimeFailure(frame)
 	case "discover", "schema":
 		value, err = c.discover(ctx, frame)
 	case "invoke":
@@ -346,6 +401,19 @@ func (c *codeSession) handle(ctx context.Context, raw []byte) ([]byte, error) {
 	}
 
 	return append(reply, '\n'), nil
+}
+
+func codeRuntimeFailure(frame codeFrame) error {
+	if len(frame.Arguments) != 0 || len(frame.Value) != 0 {
+		return ErrInvalidRequest
+	}
+
+	switch frame.Name {
+	case "Error", "TypeError", "SyntaxError", "ReferenceError", "RangeError":
+		return &codeFailure{Stage: "runtime", Class: frame.Name, Err: ErrToolBackend}
+	default:
+		return ErrInvalidRequest
+	}
 }
 
 func (c *codeSession) recordNested(ctx context.Context, call ai.ToolCall) error {

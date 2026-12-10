@@ -1,0 +1,115 @@
+=== RUN   TestEvaluationCorpusGroundTruth
+--- PASS: TestEvaluationCorpusGroundTruth (0.00s)
+=== RUN   TestEvaluationGraderNegativeControls
+=== RUN   TestEvaluationGraderNegativeControls/wrong_answer
+=== RUN   TestEvaluationGraderNegativeControls/missing_reads
+--- PASS: TestEvaluationGraderNegativeControls (0.31s)
+    --- PASS: TestEvaluationGraderNegativeControls/wrong_answer (0.04s)
+    --- PASS: TestEvaluationGraderNegativeControls/missing_reads (0.03s)
+=== RUN   TestEvaluationOfflineFailureReplay
+=== RUN   TestEvaluationOfflineFailureReplay/sandbox
+2026/12/10 00:37:14 WARN agent tool dispatch run_id=1a3093b1-7f4a-4ed0-ae1b-a033a521ed64 tool_version=1 outcome=denied
+2026/12/10 00:37:14 WARN agent tool dispatch run_id=56d2e75b-25b6-4a2f-aa91-000340477710 tool_version=1 outcome=denied
+=== RUN   TestEvaluationOfflineFailureReplay/bridge
+2026/12/10 00:37:14 WARN agent tool dispatch run_id=ea30d3dc-d203-4a88-9420-ec92b37648f9 tool_version=1 outcome=denied
+2026/12/10 00:37:14 WARN agent tool dispatch run_id=e94cac53-4a22-4b0d-a73f-1e72ccb71612 tool_version=1 outcome=denied
+=== RUN   TestEvaluationOfflineFailureReplay/runtime
+2026/12/10 00:37:15 WARN agent tool dispatch run_id=7d63fa1c-e205-4d6e-94fb-e9b115f9d3a0 tool_version=1 outcome=denied
+2026/12/10 00:37:15 WARN agent tool dispatch run_id=05f87ca4-ffa3-440d-828c-ba2b36719226 tool_version=1 outcome=denied
+=== RUN   TestEvaluationOfflineFailureReplay/syntax
+2026/12/10 00:37:15 WARN agent tool dispatch run_id=3163e533-bf08-46a2-bc18-f62e02d46710 tool_version=1 outcome=denied
+2026/12/10 00:37:15 WARN agent tool dispatch run_id=286c03f7-00fb-4660-b9ef-c5a822e1b8d0 tool_version=1 outcome=denied
+=== RUN   TestEvaluationOfflineFailureReplay/success
+2026/12/10 00:37:15 INFO agent tool dispatch execution_id=571f7e97-d364-fdfe-b5eb-becbbba083c7 argument_digest=68731962a2185ba94cadc7db4fcc28e33fa3a3ce96a1b12115b581715fe5d2c1 tool=codemode tool_version=1 outcome=allowed
+--- PASS: TestEvaluationOfflineFailureReplay (1.05s)
+    --- PASS: TestEvaluationOfflineFailureReplay/sandbox (0.25s)
+    --- PASS: TestEvaluationOfflineFailureReplay/bridge (0.21s)
+    --- PASS: TestEvaluationOfflineFailureReplay/runtime (0.21s)
+    --- PASS: TestEvaluationOfflineFailureReplay/syntax (0.21s)
+    --- PASS: TestEvaluationOfflineFailureReplay/success (0.18s)
+=== RUN   TestEvaluationMeterAndUncertainty
+--- PASS: TestEvaluationMeterAndUncertainty (0.00s)
+=== RUN   TestEvaluationReportsAndPilotClaimsAreCreateOnly
+--- PASS: TestEvaluationReportsAndPilotClaimsAreCreateOnly (0.00s)
+=== RUN   TestEvaluationSummaryPreservesFailuresAndUnknownCost
+--- PASS: TestEvaluationSummaryPreservesFailuresAndUnknownCost (0.00s)
+=== RUN   TestEvaluationDirectControls
+=== RUN   TestEvaluationDirectControls/filter-01
+2026/12/10 00:37:15 INFO agent tool dispatch execution_id=00e08265-f5d3-9652-39c0-b4e6de666242 argument_digest=fbe47f6d82b435a89f6e6fca65ad16138195de06c5fc3ffb66826a76e64e479f tool=fixture.v1.records tool_version=1 outcome=allowed
+=== RUN   TestEvaluationDirectControls/filter-02
+2026/12/10 00:37:15 INFO agent tool dispatch execution_id=baa4d42b-fffe-b44d-1abf-e22eafadc1e6 argument_digest=a61e75dcd678010325906ec0497a92ff374228ab114bdf4eec89209e2576ebb2 tool=fixture.v1.records tool_version=1 outcome=allowed
+=== RUN   TestEvaluationDirectControls/filter-03
+2026/12/10 00:37:15 INFO agent tool dispatch execution_id=af231c6c-49a3-d9b6-8642-f87fba6e6867 argument_digest=4d687b6437462c4d42e6b3ca5812976a72f39b30a2d78d5f5d1be4880f9aa5a5 tool=fixture.v1.records tool_version=1 outcome=allowed
+=== RUN   TestEvaluationDirectControls/filter-04
+2026/12/10 00:37:15 INFO agent tool dispatch execution_id=d8488039-77f5-057c-14b2-d37b207d0a15 argument_digest=ef731a0a50cf73d25aa0bd97853117727063d6d5c77e5768de5ad4c8496b38c2 tool=fixture.v1.records tool_version=1 outcome=allowed
+=== RUN   TestEvaluationDirectControls/filter-05
+2026/12/10 00:37:15 INFO agent tool dispatch execution_id=c30435b8-3a11-9744-ffca-85265f3bad08 argument_digest=5c3c68cee554fe6fbe8ff3e033c4a2017cc9959999ec7a1eba8b1ad15de537a6 tool=fixture.v1.records tool_version=1 outcome=allowed
+=== RUN   TestEvaluationDirectControls/chain-06
+2026/12/10 00:37:15 INFO agent tool dispatch execution_id=b346079b-6cd5-b920-9d0d-400ab1e344b4 argument_digest=1dc5900f4db06df1078b057b83f2bc188de8cfe6e1b8c1d323105dcab9eb9047 tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:37:15 INFO agent tool dispatch execution_id=e23cb1ba-1e1f-806e-92ef-7e30a2623f10 argument_digest=ef731a0a50cf73d25aa0bd97853117727063d6d5c77e5768de5ad4c8496b38c2 tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:37:15 INFO agent tool dispatch execution_id=6a4c4a87-cc8a-4570-d965-3b762b603080 argument_digest=ba8596acbbd6b974bc40d7a864bc0c7eb845ededca24d52446aa785849f3e973 tool=fixture.v1.records tool_version=1 outcome=allowed
+=== RUN   TestEvaluationDirectControls/chain-07
+2026/12/10 00:37:15 INFO agent tool dispatch execution_id=1eb65e45-2168-fc31-447c-3ef6616c4c68 argument_digest=beced1fe696351bb996169a4f1987ca19b5f52f37c7ef3071f9c044cf3580bfc tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:37:16 INFO agent tool dispatch execution_id=39cd92e4-8dac-fba3-412c-7d56b20f9c00 argument_digest=a61e75dcd678010325906ec0497a92ff374228ab114bdf4eec89209e2576ebb2 tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:37:16 INFO agent tool dispatch execution_id=fdcc7020-8cd0-4442-d17b-edc2baa2efb0 argument_digest=4d687b6437462c4d42e6b3ca5812976a72f39b30a2d78d5f5d1be4880f9aa5a5 tool=fixture.v1.records tool_version=1 outcome=allowed
+=== RUN   TestEvaluationDirectControls/chain-08
+2026/12/10 00:37:16 INFO agent tool dispatch execution_id=17a6ef25-6b0b-8f2b-56e0-bd6591875977 argument_digest=2c94ab0ecabe36a67ab2cec1b008cf700fa31dc5dd4d2b4c16610dfc40f9995a tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:37:16 INFO agent tool dispatch execution_id=2c72f5cd-e8f0-ee1f-3f99-0c3330684626 argument_digest=c668d4c2ebd700ade5a71cc301ee574a4a198eecaae0b792f13b4549d7535fca tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:37:16 INFO agent tool dispatch execution_id=c792da23-c1b4-9ecc-20a3-e84059781c6c argument_digest=beced1fe696351bb996169a4f1987ca19b5f52f37c7ef3071f9c044cf3580bfc tool=fixture.v1.records tool_version=1 outcome=allowed
+=== RUN   TestEvaluationDirectControls/chain-09
+2026/12/10 00:37:16 INFO agent tool dispatch execution_id=59ec7ba1-ea73-5f22-f284-503d2b02aa13 argument_digest=96aab2212ddfc617aaafd175e41a487317aa28f5ca87d278ef59105e3566b982 tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:37:16 INFO agent tool dispatch execution_id=80a6f96b-fbaa-3003-7940-cd26c40111ca argument_digest=7ead089663c9e2461550c19272de6e4d2bd1eddcc60185a31e53e90c2676097a tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:37:16 INFO agent tool dispatch execution_id=fb04df01-6de9-12d9-eda3-1e20809fefae argument_digest=fbe47f6d82b435a89f6e6fca65ad16138195de06c5fc3ffb66826a76e64e479f tool=fixture.v1.records tool_version=1 outcome=allowed
+=== RUN   TestEvaluationDirectControls/chain-10
+2026/12/10 00:37:16 INFO agent tool dispatch execution_id=c5d59c33-ba6f-06d2-f1d6-3f1c43c1dbf2 argument_digest=bf7e25f7d51dc6863083cd73aee2b7d9223b383a4f031ac6218fae4aaac15ec5 tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:37:16 INFO agent tool dispatch execution_id=70d65402-e0ec-8949-d55d-3db64a41a98e argument_digest=5c3c68cee554fe6fbe8ff3e033c4a2017cc9959999ec7a1eba8b1ad15de537a6 tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:37:16 INFO agent tool dispatch execution_id=8b5f1515-ee27-227b-89f5-25025abdc6fc argument_digest=a61e75dcd678010325906ec0497a92ff374228ab114bdf4eec89209e2576ebb2 tool=fixture.v1.records tool_version=1 outcome=allowed
+=== RUN   TestEvaluationDirectControls/fanout-11
+2026/12/10 00:37:16 INFO agent tool dispatch execution_id=9c9c740e-5b62-1631-484a-9d718b256704 argument_digest=55c045b856d2693469fe95a2f2755ca0843b47986091f1306f6e78a181372c31 tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:37:16 INFO agent tool dispatch execution_id=071cd0de-32b4-ab64-71e0-fda3e615c5ee argument_digest=7ead089663c9e2461550c19272de6e4d2bd1eddcc60185a31e53e90c2676097a tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:37:16 INFO agent tool dispatch execution_id=ac7a7f9e-5460-a72e-ca65-cd740610e1da argument_digest=ba8596acbbd6b974bc40d7a864bc0c7eb845ededca24d52446aa785849f3e973 tool=fixture.v1.records tool_version=1 outcome=allowed
+=== RUN   TestEvaluationDirectControls/fanout-12
+2026/12/10 00:37:16 INFO agent tool dispatch execution_id=a6095444-1d34-6fea-55ad-ac8758b6f284 argument_digest=7ead089663c9e2461550c19272de6e4d2bd1eddcc60185a31e53e90c2676097a tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:37:16 INFO agent tool dispatch execution_id=49c896e5-d8dd-a002-9ba7-7e8b987e98ce argument_digest=ba8596acbbd6b974bc40d7a864bc0c7eb845ededca24d52446aa785849f3e973 tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:37:16 INFO agent tool dispatch execution_id=bcb0e52e-0a2e-a389-a631-fe42786fb174 argument_digest=6c3717eb693ec1736bf2672494b31fba877d5892116e55db5d6a13dabf03d7c9 tool=fixture.v1.records tool_version=1 outcome=allowed
+=== RUN   TestEvaluationDirectControls/fanout-13
+2026/12/10 00:37:16 INFO agent tool dispatch execution_id=863bbf08-2571-43ba-16b7-6ec32c8b31ec argument_digest=ba8596acbbd6b974bc40d7a864bc0c7eb845ededca24d52446aa785849f3e973 tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:37:16 INFO agent tool dispatch execution_id=43367e38-8816-ec85-15d9-f576e5b219f7 argument_digest=6c3717eb693ec1736bf2672494b31fba877d5892116e55db5d6a13dabf03d7c9 tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:37:16 INFO agent tool dispatch execution_id=9a011008-9047-4e7f-7410-ec8084caf034 argument_digest=4bded3d828690ad7a3c74976b1fe7ca6858ab44fe3391a18538eabac27c5cfa6 tool=fixture.v1.records tool_version=1 outcome=allowed
+=== RUN   TestEvaluationDirectControls/fanout-14
+2026/12/10 00:37:16 INFO agent tool dispatch execution_id=2b93b685-ffcb-6df5-b951-31d39f2ff99d argument_digest=6c3717eb693ec1736bf2672494b31fba877d5892116e55db5d6a13dabf03d7c9 tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:37:16 INFO agent tool dispatch execution_id=ceaeaa40-aa9a-8eb7-3030-7292ddcb2491 argument_digest=4bded3d828690ad7a3c74976b1fe7ca6858ab44fe3391a18538eabac27c5cfa6 tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:37:16 INFO agent tool dispatch execution_id=76ccaea4-1a17-cbc3-a182-bd8cced7b65c argument_digest=a12036dd1c2ded44c9037c06dfb6d8a1032ab2e8d590887cb6ab01f35f71475d tool=fixture.v1.records tool_version=1 outcome=allowed
+=== RUN   TestEvaluationDirectControls/fanout-15
+2026/12/10 00:37:16 INFO agent tool dispatch execution_id=ee918260-833e-4719-f234-1d1239908a77 argument_digest=4bded3d828690ad7a3c74976b1fe7ca6858ab44fe3391a18538eabac27c5cfa6 tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:37:16 INFO agent tool dispatch execution_id=1eebf9b2-2187-d322-ea0e-1364c1b0c5ec argument_digest=a12036dd1c2ded44c9037c06dfb6d8a1032ab2e8d590887cb6ab01f35f71475d tool=fixture.v1.records tool_version=1 outcome=allowed
+2026/12/10 00:37:16 INFO agent tool dispatch execution_id=5cae70d7-3665-48a7-8986-4436cec2a4a1 argument_digest=286eb51c30a5753571a71d0a19be45487e3ba3d692d815a093ae11fb279c46b6 tool=fixture.v1.records tool_version=1 outcome=allowed
+--- PASS: TestEvaluationDirectControls (1.25s)
+    --- PASS: TestEvaluationDirectControls/filter-01 (0.07s)
+    --- PASS: TestEvaluationDirectControls/filter-02 (0.05s)
+    --- PASS: TestEvaluationDirectControls/filter-03 (0.05s)
+    --- PASS: TestEvaluationDirectControls/filter-04 (0.05s)
+    --- PASS: TestEvaluationDirectControls/filter-05 (0.05s)
+    --- PASS: TestEvaluationDirectControls/chain-06 (0.10s)
+    --- PASS: TestEvaluationDirectControls/chain-07 (0.09s)
+    --- PASS: TestEvaluationDirectControls/chain-08 (0.11s)
+    --- PASS: TestEvaluationDirectControls/chain-09 (0.09s)
+    --- PASS: TestEvaluationDirectControls/chain-10 (0.09s)
+    --- PASS: TestEvaluationDirectControls/fanout-11 (0.08s)
+    --- PASS: TestEvaluationDirectControls/fanout-12 (0.07s)
+    --- PASS: TestEvaluationDirectControls/fanout-13 (0.08s)
+    --- PASS: TestEvaluationDirectControls/fanout-14 (0.08s)
+    --- PASS: TestEvaluationDirectControls/fanout-15 (0.07s)
+=== RUN   TestEvaluationFixtureScopeAndLimits
+--- PASS: TestEvaluationFixtureScopeAndLimits (0.14s)
+=== RUN   TestEvaluationCodeControlsLive
+    evaluation_test.go:343: authorized E2B test opt-in required; no model provider is used
+--- SKIP: TestEvaluationCodeControlsLive (0.00s)
+=== RUN   TestEvaluationPrivateCapture
+--- PASS: TestEvaluationPrivateCapture (0.00s)
+=== RUN   TestEvaluationTraceRedaction
+--- PASS: TestEvaluationTraceRedaction (0.00s)
+=== RUN   TestEvaluationNestedTraceChunkBoundaries
+--- PASS: TestEvaluationNestedTraceChunkBoundaries (0.00s)
+PASS
+ok  	github.com/Glioh/lambda/apps/api/internal/agent	2.780s

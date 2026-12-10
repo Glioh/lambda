@@ -500,6 +500,11 @@ func (s *Service) dispatchCalls(
 			}
 
 			reason := "tool_error"
+
+			if codeErr, ok := errors.AsType[*codeFailure](err); ok {
+				reason = "code_" + codeErr.Stage + "_" + codeErr.Class
+			}
+
 			if errors.Is(err, context.DeadlineExceeded) {
 				reason = "tool_timeout"
 			}
@@ -924,6 +929,15 @@ func (s *Service) dispatchTrusted(
 func backendFailure(ctx context.Context, err error) error {
 	if ctxErr := ctx.Err(); ctxErr != nil {
 		return ctxErr
+	}
+
+	if detail, ok := errors.AsType[*codeFailure](err); ok {
+		return &codeFailure{
+			Stage:    detail.Stage,
+			Class:    detail.Class,
+			ExitCode: detail.ExitCode,
+			Err:      backendFailure(ctx, detail.Err),
+		}
 	}
 
 	for _, known := range []error{

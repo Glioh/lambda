@@ -6,19 +6,55 @@ import (
 )
 
 type evaluationSummary struct {
-	CompletePairs        int            `json:"complete_pairs"`
-	SuccessfulPairs      int            `json:"successful_pairs"`
-	DirectSuccess        int            `json:"direct_success"`
-	CodeSuccess          int            `json:"code_success"`
-	MedianCallReduction  *float64       `json:"median_call_reduction_on_successful_pairs"`
-	DirectP50MS          int64          `json:"direct_p50_ms"`
-	DirectP95MS          int64          `json:"direct_p95_ms"`
-	CodeP50MS            int64          `json:"code_p50_ms"`
-	CodeP95MS            int64          `json:"code_p95_ms"`
-	DirectCostPerSuccess *int64         `json:"direct_estimated_micro_usd_per_success"`
-	CodeCostPerSuccess   *int64         `json:"code_estimated_micro_usd_per_success"`
-	LossUpper            float64        `json:"one_sided_95_success_loss_upper"`
-	Failures             map[string]int `json:"failures"`
+	EquivalentWork       equivalentEvaluationWork `json:"equivalent_successful_work"`
+	CompletePairs        int                      `json:"complete_pairs"`
+	SuccessfulPairs      int                      `json:"successful_pairs"`
+	DirectSuccess        int                      `json:"direct_success"`
+	CodeSuccess          int                      `json:"code_success"`
+	MedianCallReduction  *float64                 `json:"median_call_reduction_on_successful_pairs"`
+	DirectP50MS          int64                    `json:"direct_p50_ms"`
+	DirectP95MS          int64                    `json:"direct_p95_ms"`
+	CodeP50MS            int64                    `json:"code_p50_ms"`
+	CodeP95MS            int64                    `json:"code_p95_ms"`
+	DirectCostPerSuccess *int64                   `json:"direct_estimated_micro_usd_per_success"`
+	CodeCostPerSuccess   *int64                   `json:"code_estimated_micro_usd_per_success"`
+	LossUpper            float64                  `json:"one_sided_95_success_loss_upper"`
+	Failures             map[string]int           `json:"failures"`
+}
+
+type evaluationWork struct {
+	Calls       int    `json:"model_calls"`
+	Input       int64  `json:"input_tokens"`
+	Output      int64  `json:"output_tokens"`
+	LatencyMS   int64  `json:"total_latency_ms"`
+	ModelCost   *int64 `json:"model_estimated_micro_usd"`
+	SandboxCost *int64 `json:"sandbox_billed_micro_usd"`
+}
+
+type equivalentEvaluationWork struct {
+	Pairs  int            `json:"pairs"`
+	Direct evaluationWork `json:"direct"`
+	Code   evaluationWork `json:"code"`
+}
+
+func addEvaluationWork(work *evaluationWork, row evaluationObservation, first bool) {
+	work.Calls += row.Calls
+	work.Input += row.Input
+	work.Output += row.Output
+	work.LatencyMS += row.LatencyMS
+	addKnown := func(total **int64, value *int64) {
+		if first && value != nil {
+			*total = new(int64)
+		}
+
+		if value == nil {
+			*total = nil
+		} else if *total != nil {
+			**total += *value
+		}
+	}
+	addKnown(&work.ModelCost, row.EstimatedCost)
+	addKnown(&work.SandboxCost, row.SandboxCost)
 }
 
 //nolint:nestif // Collect each arm independently so an unknown cost never becomes zero.
@@ -83,6 +119,10 @@ func summarizeEvaluation(rows []evaluationObservation) evaluationSummary {
 		}
 
 		if a.Success && b.Success && a.Calls > 0 {
+			first := summary.EquivalentWork.Pairs == 0
+			addEvaluationWork(&summary.EquivalentWork.Direct, a, first)
+			addEvaluationWork(&summary.EquivalentWork.Code, b, first)
+			summary.EquivalentWork.Pairs++
 			summary.SuccessfulPairs++
 
 			reductions = append(reductions, float64(a.Calls-b.Calls)/float64(a.Calls))
@@ -144,6 +184,8 @@ func TestEvaluationSummaryPreservesFailuresAndUnknownCost(t *testing.T) {
 		s.CodeCostPerSuccess != nil ||
 		s.DirectCostPerSuccess == nil ||
 		*s.DirectCostPerSuccess != 10 ||
+		s.EquivalentWork.Pairs != 1 || s.EquivalentWork.Direct.Calls != 4 || s.EquivalentWork.Code.Calls != 2 ||
+		s.EquivalentWork.Code.SandboxCost != nil || s.EquivalentWork.Code.ModelCost == nil || *s.EquivalentWork.Code.ModelCost != 10 ||
 		s.Failures["unknown_usage"] != 1 ||
 		s.LossUpper < .9 {
 		t.Fatalf("summary=%+v", s)

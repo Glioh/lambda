@@ -21,6 +21,23 @@ const tools = Object.freeze({
 	invoke: (name, args) => send("invoke", { name, arguments: args }),
 });
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
-new AsyncFunction("tools", settings.code)(tools)
-	.then(value => send("return", { value: value === undefined ? null : value }))
-	.catch(() => process.exit(1));
+function fail(error) {
+	const name = ["Error", "TypeError", "SyntaxError", "ReferenceError", "RangeError"].includes(
+		error?.name,
+	)
+		? error.name
+		: "Error";
+	// Guest-reported class is diagnostic only; never send messages, stacks or source.
+	try {
+		send("error", { name });
+	} finally {
+		process.exit(1);
+	}
+}
+try {
+	new AsyncFunction("tools", settings.code)(tools)
+		.then(value => send("return", { value: value === undefined ? null : value }))
+		.catch(fail);
+} catch (error) {
+	fail(error);
+}

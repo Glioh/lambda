@@ -2,6 +2,10 @@
 
 Status: **Pilot completed; AH4.4 and AH4 remain open.** The measured behavior does not support milestone closure or a Code Mode benefit claim.
 
+[Offline failure follow-up and instrumentation](agent-harness-ah44-failure-follow-up.md)
+records subsequent local controls and the limits of historical replay. No additional paid
+run is authorized or recorded by that follow-up.
+
 The owner explicitly approved one fifteen-pair synthetic pilot from commit
 `96f65f30e745a98aa30750d1f4c676636ae9fbfe`, with at most 120 non-retried OpenAI
 `gpt-4o-mini-2024-07-18` calls and $3 model spend, plus at most fifteen E2B VMs

@@ -81,6 +81,8 @@ type measuredEvaluationModel struct {
 	input, output, estimatedMicroUSD int64
 	allFinal                         bool
 	requestHashes                    []string
+	traces                           []evaluationTrace
+	privateDir                       string
 }
 
 func (m *measuredEvaluationModel) Invoke(
@@ -117,7 +119,19 @@ func (m *measuredEvaluationModel) Invoke(
 	m.budget.reserved += evalCallReserveMicroUSD
 
 	m.calls++
+
 	result, err := m.model.Invoke(ctx, request)
+	if m.privateDir != "" {
+		if captureErr := writePrivateEvaluation(m.privateDir, request, result); captureErr != nil {
+			m.budget.halt("private_evidence_unconfirmed")
+			return ai.InvocationResult{}, captureErr
+		}
+	}
+
+	m.traces = append(
+		m.traces,
+		captureEvaluationTrace(request, result, err != nil || result.Usage.Certainty != ai.UsageFinal),
+	)
 	if result.Usage.Certainty != ai.UsageFinal || err != nil || result.Usage.Input < 0 || result.Usage.Output < 0 ||
 		result.Usage.Input > 131072 ||
 		result.Usage.Output > maxOutputTokens {
@@ -143,21 +157,25 @@ func (m *measuredEvaluationModel) Invoke(
 }
 
 type evaluationObservation struct {
-	Task          string   `json:"task"`
-	Arm           string   `json:"arm"`
-	RunID         string   `json:"run_id"`
-	PromptHash    string   `json:"prompt_sha256"`
-	RequestHashes []string `json:"request_sha256"`
-	Success       bool     `json:"success"`
-	Status        string   `json:"status"`
-	Calls         int      `json:"invocation_attempts"`
-	Input         int64    `json:"input_tokens_observed"`
-	Output        int64    `json:"output_tokens_observed"`
-	UsageFinal    bool     `json:"usage_final"`
-	EstimatedCost *int64   `json:"estimated_micro_usd"`
-	LatencyMS     int64    `json:"latency_ms"`
-	AnswerHash    string   `json:"answer_sha256"`
-	Failure       string   `json:"failure,omitempty"`
+	Task          string                   `json:"task"`
+	Arm           string                   `json:"arm"`
+	RunID         string                   `json:"run_id"`
+	PromptHash    string                   `json:"prompt_sha256"`
+	RequestHashes []string                 `json:"request_sha256"`
+	Success       bool                     `json:"success"`
+	Status        string                   `json:"status"`
+	Calls         int                      `json:"invocation_attempts"`
+	Input         int64                    `json:"input_tokens_observed"`
+	Output        int64                    `json:"output_tokens_observed"`
+	UsageFinal    bool                     `json:"usage_final"`
+	EstimatedCost *int64                   `json:"estimated_micro_usd"`
+	LatencyMS     int64                    `json:"latency_ms"`
+	AnswerHash    string                   `json:"answer_sha256"`
+	Failure       string                   `json:"failure,omitempty"`
+	FailureReason string                   `json:"failure_reason,omitempty"`
+	Trace         []evaluationTrace        `json:"trace,omitempty"`
+	SandboxCost   *int64                   `json:"sandbox_billed_micro_usd"`
+	SandboxEvents []evaluationSandboxEvent `json:"sandbox_events,omitempty"`
 }
 
 func gradeEvaluation(ctx context.Context, f boundaryFixture, run Run, task evaluationCase) (bool, string) {
@@ -375,6 +393,25 @@ func TestAgentModelEvaluation(t *testing.T) {
 		t.Fatal("configured OpenAI and E2B keys required")
 	}
 
+	privateDir := os.Getenv("LAMBDA_AGENT_EVAL_PRIVATE_DIR")
+	if privateDir == "" || !filepath.IsAbs(privateDir) {
+		t.Fatal("diagnostic evaluation requires an absolute private capture directory outside the repository")
+	}
+
+	rootPath := git("rev-parse", "--show-toplevel")
+	if rel, err := filepath.Rel(
+		rootPath,
+		privateDir,
+	); err == nil && rel != ".." &&
+		!strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		t.Fatal("private captures must stay outside the repository")
+	}
+
+	//nolint:gosec // Operator-owned absolute path, verified outside the repository; create-only.
+	if err := os.Mkdir(privateDir, 0o700); err != nil {
+		t.Fatal("private directory must be new; no automatic rerun")
+	}
+
 	f := newBoundaryFixture(t)
 	f.runs.SetEvaluationTools(true)
 
@@ -386,10 +423,11 @@ func TestAgentModelEvaluation(t *testing.T) {
 	t.Cleanup(provider.CloseIdleConnections)
 
 	env := "model-evaluation-" + uuid.NewString()
+	measuredSandbox := &evaluationSandbox{Provider: provider, maxCreates: 15}
 
 	sb, err := sandbox.NewService(
 		f.pool,
-		provider,
+		measuredSandbox,
 		sandbox.Config{
 			TemplateID:    "rki5dems9wqfm4r03t7g",
 			ConfigVersion: "e2b-restricted-v1",
@@ -417,7 +455,7 @@ func TestAgentModelEvaluation(t *testing.T) {
 	model := openaiadapter.NewModel(client, os.Getenv("OPENAI_API_KEY"), openaiadapter.BaseURL, evalModel)
 	root := git("rev-parse", "--show-toplevel")
 
-	dir := filepath.Join(root, "docs", "research", "raw", "ah4-model-evaluation")
+	dir := filepath.Join(root, "docs", "research", "raw", "ah44-diagnostic-evaluation")
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -442,7 +480,13 @@ func TestAgentModelEvaluation(t *testing.T) {
 		for order := range 2 {
 			arm := []string{"direct", "code"}[(i+order)%2]
 			u, run, key, request := startEvaluation(t, f, task, arm)
-			meter := &measuredEvaluationModel{model: model, budget: budget, arm: arm, allFinal: true}
+			meter := &measuredEvaluationModel{
+				model:      model,
+				budget:     budget,
+				arm:        arm,
+				allFinal:   true,
+				privateDir: privateDir,
+			}
 			start := time.Now()
 
 			result, runErr := f.runs.Execute(t.Context(), u, run.ID, key, request, meter)
@@ -456,6 +500,7 @@ func TestAgentModelEvaluation(t *testing.T) {
 
 			var terminal struct {
 				Content string `json:"content"`
+				Reason  string `json:"reason"`
 			}
 
 			_ = json.Unmarshal(result.TerminalResult, &terminal)
@@ -477,12 +522,16 @@ func TestAgentModelEvaluation(t *testing.T) {
 				LatencyMS:     time.Since(start).Milliseconds(),
 				AnswerHash:    hex.EncodeToString(answerHash[:]),
 				Failure:       failure,
+				FailureReason: terminal.Reason,
+				Trace:         meter.traces,
 			}
 			if meter.allFinal {
 				row.EstimatedCost = &meter.estimatedMicroUSD
 			}
 
-			observations = append(observations, row)
+			if arm == "direct" {
+				row.SandboxCost = new(int64)
+			}
 
 			if err := sb.ReleaseRun(t.Context(), run.ID); err != nil {
 				budget.halt("cleanup_unconfirmed")
@@ -492,6 +541,9 @@ func TestAgentModelEvaluation(t *testing.T) {
 			if err != nil || len(left) != 0 {
 				budget.halt("provider_listing_unconfirmed")
 			}
+
+			row.SandboxEvents = measuredSandbox.drain()
+			observations = append(observations, row)
 
 			if budget.halted {
 				break

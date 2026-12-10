@@ -1,0 +1,14 @@
+{
+	"docs/research/raw/ah4-model-evaluation/20261210-backend-first.log": "2f1c94a6f55c3e62d068c6ff507733d421b549c031865c7c1290de85f054bbf9",
+	"docs/research/raw/ah4-model-evaluation/20261210-controls-provenance.json": "cf62078b5752a4524fdcff0814173266cffd61a07980b9f4ae6fdd713a29b7c5",
+	"docs/research/raw/ah4-model-evaluation/20261210-database-recheck.log": "1c21d021c1be06589e050fdb36723f60a8063021c93d1b61c29831b11d7cf2e0",
+	"docs/research/raw/ah4-model-evaluation/20261210-direct-controls.log": "70eea029c5b19c270c444c9c536f2eb9e8b7549cffdc2161727987d6d61f5626",
+	"docs/research/raw/ah4-model-evaluation/20261210-e2b-controls.log": "8c5f0c9d2dff35ccc4c9456ffd8e7dcbc66aa6c671ad320ddc6ad44885700646",
+	"docs/research/raw/ah4-model-evaluation/20261210-paid-pilot.log": "33cd302716afc6aa38821c35bbfb2b59eea37fd8a845fb11c8ac62130c4ea363",
+	"docs/research/raw/ah4-model-evaluation/20261210-race-first.log": "7ff5fa29f1c7d3a43ad65de9f80f041072da6687eeb43fcb356bf2ebc926b063",
+	"docs/research/raw/ah4-model-evaluation/20261210-race-recheck.log": "6987fddf5a3b1ef3467183fdf9cadbe6e0f4d535e231b09bf9cd0b1e74bfa176",
+	"docs/research/raw/ah4-model-evaluation/20261210T051221Z-0c72f4e6-2a35-48d7-b0dd-29ace4debda5.json": "efacf24e2698457764d26c74d2b481f8ab8abfc8b27e6a1056c4eff3da1476c5",
+	"docs/research/raw/ah4-model-evaluation/pilot-96f65f30e745a98aa30750d1f4c676636ae9fbfe-984a3c772613d6faa60c860a2fd58a36eb9ec89656250aaafa6ea0d3b2e9476a.claim.json": "094f1d34a8d89beef3bc3ae81ff99d25f9ab2743c2bbce5406b3dce82b3a0f03",
+	"apps/api/internal/agent/testdata/model-evaluation-v1.json": "984a3c772613d6faa60c860a2fd58a36eb9ec89656250aaafa6ea0d3b2e9476a",
+	"apps/api/internal/agent/evaluation_test.go": "6d5e6aec1989fc10461fb77e745a94863e7694f254addf5b5c97c019ae8778a6"
+}
