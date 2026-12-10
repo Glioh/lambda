@@ -1,0 +1,140 @@
+{
+	"source_sha256": "1a21a995d06fd6f20ba55de7bced30ef953ec35e998f502ec2ecf4d66ef1c43a",
+	"upstream_commit": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+	"adaptation": "Read-only prefixes consolidated into one task; one operation-tagged fixture tool; Lambda JSON-answer and exact required-read grading. Not an official BFCL score.",
+	"tasks": [
+		{
+			"files": {
+				"root": {
+					"project": {
+						"type": "directory",
+						"contents": {
+							"deploy.py": {
+								"type": "file",
+								"content": "def deploy():    # update the system    pass# update the database# update the server# final checks"
+							}
+						}
+					},
+					"backup_scripts": {
+						"type": "directory",
+						"contents": {}
+					}
+				}
+			},
+			"retained_user_turns": [
+				[
+					{
+						"role": "user",
+						"content": "What's the name of the python file my current directory? There should be only one and. Do not list hidden files. "
+					}
+				],
+				[
+					{
+						"role": "user",
+						"content": "Use grep to find out the name of the function of the script."
+					}
+				],
+				[
+					{
+						"role": "user",
+						"content": "And while we're diving into the deployments, let's pinpoint every mention of 'update' in this script."
+					}
+				]
+			],
+			"id": "multi_turn_base_33"
+		},
+		{
+			"files": {
+				"root": {
+					"project_directory": {
+						"type": "directory",
+						"contents": {
+							"student_record.txt": {
+								"type": "file",
+								"content": "John: 100 Jane: 95 Alice: 85 Bob: 90 Tom: 88 Olivia: 92"
+							}
+						}
+					}
+				}
+			},
+			"retained_user_turns": [
+				[
+					{
+						"role": "user",
+						"content": "I have a list of student record in this directory, could you find me where is it by telling me its name and using 'find'?"
+					}
+				],
+				[
+					{
+						"role": "user",
+						"content": "Look at the student_record.txt and tell me the average score."
+					}
+				],
+				[
+					{
+						"role": "user",
+						"content": "What about the standard deviation?"
+					}
+				]
+			],
+			"id": "multi_turn_base_47"
+		},
+		{
+			"files": null,
+			"retained_user_turns": [
+				[
+					{
+						"role": "user",
+						"content": "I've been thinking of visiting Autumnville for a while now, but I'm not sure how far it is from here in Crescent Hollow. Can you help me figure this out so I can plan my trip accordingly?"
+					}
+				]
+			],
+			"id": "multi_turn_base_57"
+		},
+		{
+			"files": {
+				"root": {
+					"scientific_data": {
+						"type": "directory",
+						"contents": {
+							"experiment_log.txt": {
+								"type": "file",
+								"content": "Observation 1: Normal Observation 2: Anomaly detected Observation 3: Normal Observation 4: Anomaly detected "
+							},
+							"previous_study_log.txt": {
+								"type": "file",
+								"content": "Observation A: Normal Observation B: Normal Observation C: Anomaly detected"
+							}
+						}
+					}
+				}
+			},
+			"retained_user_turns": [
+				[
+					{
+						"role": "user",
+						"content": "I've recently compiled an extensive log of outcomes from my latest scientific experiment into a file titled 'experiment_log.txt'. Your task is to extract any line that features the term 'Anomaly' from this document, as these could potentially indicate critical observations that need our attention."
+					}
+				],
+				[
+					{
+						"role": "user",
+						"content": "Following this, I need you to draw a comparison between 'experiment_log.txt' and 'previous_study_log.txt' to pinpoint any deviations or novel discoveries that could potentially influence our hypothesis."
+					}
+				]
+			],
+			"id": "multi_turn_base_8"
+		}
+	],
+	"modified": true,
+	"license": "Apache-2.0",
+	"upstream_repository": "ShishirPatil/gorilla",
+	"vehicle_lookup_fixture": {
+		"zipcode": {
+			"Crescent Hollow": "69238",
+			"Autumnville": "51479"
+		},
+		"vehicle_source_sha256": "f5f7a2f28968728927a98ae12ec68a32d70781cfb74c2d7b14801772362b12d1",
+		"distance_km": 630
+	}
+}

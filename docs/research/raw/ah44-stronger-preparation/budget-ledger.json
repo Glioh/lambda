@@ -1,0 +1,26 @@
+{
+	"new_cohort_vm_seconds_cap": 30,
+	"model_snapshot": "gpt-4.1-2025-04-14",
+	"source_sha256": {
+		"docs/research/raw/e2b-spike-2026-12-09/ledger.jsonl": "4f5d20e68c04ec46fbdb17aebcfe173d191755541583640bf20e6cd5c0d31f91",
+		"docs/research/raw/e2b-spike-2026-12-09/sandbox-ledger-summary.json": "78e4a0f2f981f47b592543bdf7fa7b702e7472689cbb198b663083ea3356144e",
+		"docs/research/raw/e2b-spike-2026-12-09/final-list-check.json": "744f86faa01afd650c22abe0c6709d50b2b0322bdab894c25eb4ef98e4b2fe18",
+		"docs/research/raw/ah3-isolation-2026-12-09/live-test.txt": "bdf47c7da05704f93ef340cd34553278d908052cfb5e98d233b33ad200a8971d",
+		"docs/research/raw/ah4-model-evaluation/20261210-controls-provenance.json": "cf62078b5752a4524fdcff0814173266cffd61a07980b9f4ae6fdd713a29b7c5",
+		"docs/research/raw/ah4-code-mode/manifest.json": "367e016d16ab0292bac45daf26fd9afffc5ec922b4b9c1d24f7a90c0bf719ece"
+	},
+	"historical_invoice_micro_usd": null,
+	"new_cohort_reserved_micro_usd": 18600,
+	"scope": "Cumulative evaluation compute reservations, not provider invoices or account cash balance",
+	"named_cohorts_micro_usd_at_rounded_rate": 280860,
+	"historical_reserved_micro_usd": 9000000,
+	"preflight_running_or_paused": 0,
+	"named_retained_cohort_max_seconds": 9060,
+	"model_snapshot_lookup_http": 200,
+	"new_cohort_vm_cap": 20,
+	"cumulative_cap_micro_usd": 10000000,
+	"reserve_micro_usd_per_second": 31,
+	"preflight_utc": "2026-12-10T10:45:03.946Z",
+	"cumulative_reserved_micro_usd": 9018600,
+	"unpriced_fees": "Not retrieved; published tariff is per-second compute, no plan/route/pause/snapshot changes"
+}

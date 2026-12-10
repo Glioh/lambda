@@ -100,19 +100,20 @@ type Run struct {
 // Service stores request-owned agent run state. No provider or tool call runs in a
 // transaction; this service only records their outcomes.
 type Service struct {
-	controls         atomic.Pointer[Controls]
-	metrics          operationCounters
-	pool             *pgxpool.Pool
-	chats            *chat.Service
-	q                *agentdb.Queries
-	mockBackend      func(context.Context, runScope, ai.ToolCall) (json.RawMessage, error)
-	connector        toolConnector
-	codeSandbox      *sandbox.Service
-	contextArtifacts *artifact.Service
-	evaluationTools  bool
-	activeMu         sync.Mutex
-	activeRuns       map[uuid.UUID]*activeExecution
-	releaser         RunReleaser
+	controls              atomic.Pointer[Controls]
+	metrics               operationCounters
+	pool                  *pgxpool.Pool
+	chats                 *chat.Service
+	q                     *agentdb.Queries
+	mockBackend           func(context.Context, runScope, ai.ToolCall) (json.RawMessage, error)
+	connector             toolConnector
+	codeSandbox           *sandbox.Service
+	contextArtifacts      *artifact.Service
+	evaluationTools       bool
+	publicEvaluationTools bool
+	activeMu              sync.Mutex
+	activeRuns            map[uuid.UUID]*activeExecution
+	releaser              RunReleaser
 }
 
 // RunReleaser frees run-owned external resources, such as a sandbox, once a run is terminal.

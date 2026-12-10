@@ -157,7 +157,7 @@ func validToolName(name string) bool {
 
 func validBackend(backend string) bool {
 	return backend == "native_mock" || backend == "mcp_stdio" || backend == "e2b_code" || backend == "native_fixture" ||
-		backend == "native_context"
+		backend == "native_context" || backend == "native_public_fixture"
 }
 
 // validateSchema accepts a small JSON Schema subset as metadata; it does not validate tool inputs.
@@ -316,6 +316,11 @@ func authorizedCatalog(catalog []toolDescriptor, configVersion string) []toolDes
 	var allowed []toolDescriptor
 
 	for _, tool := range catalog {
+		if configVersion == publicEvaluationConfig && (tool.Name == publicReadTool || tool.Name == "codemode") &&
+			authorizedToolDescriptor(tool, 0) {
+			allowed = append(allowed, cloneTool(tool))
+		}
+
 		if (configVersion == "mock-v1" || configVersion == evaluationConfig) && tool.Backend == "native_context" &&
 			authorizedToolDescriptor(tool, 0) {
 			allowed = append(allowed, cloneTool(tool))

@@ -1,0 +1,27 @@
+{
+	"new_scope_lint": "passed",
+	"root_lint": "unrelated baseline_server_test.go:108 only",
+	"offline_instrumentation": "passed",
+	"paid_model_calls": 0,
+	"original_evidence": "SHA256 unchanged",
+	"public_benchmark_claim": "BFCL-derived read-only prefix adaptation, not official BFCL score",
+	"new_real_vm_allocations": 0,
+	"source_sha256": {
+		"apps/api/internal/agent/testdata/model-evaluation-v1.json": "984a3c772613d6faa60c860a2fd58a36eb9ec89656250aaafa6ea0d3b2e9476a",
+		"apps/api/internal/agent/evaluation_runner_test.go": "0e500f93842f159a4dfff403af056c05ec091446a85a1dac5be93867172faa02",
+		"apps/api/internal/agent/run.go": "df2b46e1d00f85755549a03014450e362d1cd0d07cb1e545dd2bfe8df402f057",
+		"apps/api/internal/agent/registry.go": "b2b5e0d9a679116f7e052dbcef57387ee1fdc24979fb0ebe4eb4121e0c015f82",
+		"apps/api/internal/agent/evaluation_trace_test.go": "ad68cdd10485134ea010ff495f89a241e29a4f30d73d66283786a8351f3361d6",
+		"apps/api/internal/agent/evaluation_stronger_test.go": "ff436835b785bb17e6cf9572b813c3c3217b3b2f48e1cfed85e646242ef213d7",
+		"apps/api/internal/agent/code.go": "14a21c91f1965d718e1e3960fec68dce7ae3436a0dcda292cee55142f47f264f",
+		"apps/api/internal/agent/public_benchmark_test.go": "7ac7524aa3e77745720947f05b44615a982cd53aaba99ac256e61506ccd3ca8d",
+		"apps/api/internal/agent/testdata/stronger-model-evaluation-v1.json": "757dec81ff92f56f1f48283142e8139d4ba8c62d8a1fa9e01becc3d0f3ab7063",
+		"apps/api/internal/agent/testdata/public-read-benchmark-v1.json": "df5e186aefde1368959dc289bfc421a125f2963d1b0fdee2166cfad46a6202ec",
+		"apps/api/internal/agent/public_benchmark.go": "a9b72c82b3518665b2ed9dc50764fd01be096135fe52f428ea5d14f30af79896",
+		"apps/api/internal/agent/execute.go": "c04376a52cdbb9af8fc0919301451e6cef9b208306019bb9d3ab4e6a9983f810",
+		"apps/api/internal/agent/evaluation.go": "0b7e48a23057d68b0c44cb592ad2e8373b6f3f54a2ed3562b71713655f5052ee"
+	},
+	"format_check": "passed",
+	"base_commit": "1652e9fc56988f2b543511879dd522dfb56dd5de",
+	"typecheck": "passed"
+}

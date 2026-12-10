@@ -944,6 +944,8 @@ func (s *Service) dispatchTrusted(
 	var encoded json.RawMessage
 
 	switch tool.Backend {
+	case "native_public_fixture":
+		encoded, err = dispatchPublicRead(toolCtx, call.Arguments)
 	case "native_context":
 		encoded, err = s.readContextResult(toolCtx, scope, call.Arguments)
 	case "native_fixture":
@@ -1263,6 +1265,10 @@ func (s *Service) toolDescriptor(name, configVersion string) (toolDescriptor, bo
 		return toolDescriptor{}, false
 	}
 
+	if name == publicReadTool && configVersion == publicEvaluationConfig && s.publicEvaluationTools {
+		return publicReadDescriptor(), true
+	}
+
 	if name == contextReadTool && s.contextArtifacts != nil && s.enabledConfig(configVersion) {
 		return contextReadDescriptor(), true
 	}
@@ -1302,6 +1308,10 @@ func authorizedMockDescriptor(tool toolDescriptor, inputBytes int) bool {
 }
 
 func authorizedToolDescriptor(tool toolDescriptor, inputBytes int) bool {
+	if tool.Backend == "native_public_fixture" {
+		return validPublicDescriptor(tool, inputBytes)
+	}
+
 	if tool.Backend == "native_context" {
 		want := contextReadDescriptor()
 
@@ -1360,6 +1370,10 @@ func canonicalToolArgumentDigest(call ai.ToolCall) (string, error) {
 	}
 
 	switch call.Name {
+	case publicReadTool:
+		if _, err := parsePublicRead(call.Arguments); err != nil {
+			return "", err
+		}
 	case contextReadTool:
 		if _, err := parseContextRead(call.Arguments); err != nil {
 			return "", err
@@ -1463,6 +1477,20 @@ func validateMockOutput(scope runScope, value []byte) (MockResource, error) {
 func validateToolOutput(tool toolDescriptor, scope runScope, value, arguments []byte) error {
 	if len(value) == 0 || len(value) > tool.MaxOutputBytes || !json.Valid(value) {
 		return ErrInvalidRequest
+	}
+
+	if tool.Backend == "native_public_fixture" {
+		args, err := parsePublicRead(arguments)
+		if err != nil {
+			return err
+		}
+
+		expected, err := publicReadValue(args)
+		if err != nil || !sameJSON(expected, value) {
+			return ErrInvalidRequest
+		}
+
+		return nil
 	}
 
 	if tool.Backend == "native_mock" {

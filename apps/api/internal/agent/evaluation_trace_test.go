@@ -15,6 +15,7 @@ import (
 )
 
 type evaluationCallTrace struct {
+	Operation     string `json:"operation,omitempty"`
 	Tool          string `json:"tool"`
 	ArgumentBytes int    `json:"argument_bytes"`
 	ArgumentHash  string `json:"argument_sha256"`
@@ -77,6 +78,14 @@ func traceEvaluationCall(call ai.ToolCall) evaluationCallTrace {
 	}
 
 	switch call.Name {
+	case publicReadTool:
+		trace.Tool = publicReadTool
+
+		args, err := parsePublicRead(call.Arguments)
+		trace.Valid = err == nil
+		if trace.Valid {
+			trace.Operation = args.Operation
+		}
 	case recordsToolName:
 		trace.Tool = recordsToolName
 

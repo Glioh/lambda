@@ -60,10 +60,32 @@ func assertEvaluationManifest(t *testing.T) {
 }
 
 type evaluationBudget struct {
-	calls    int
-	reserved int64
-	halted   bool
-	reason   string
+	calls          int
+	reserved       int64
+	halted         bool
+	reason         string
+	confirmedSpent int64
+	outstanding    int64
+}
+
+// The original pilot retains its conservative non-released reservations. A separate
+// manifest may reuse a hold only after complete usage has bounded the actual charge.
+type evaluationMeterPolicy struct {
+	maxCalls                             int
+	ceiling, reserve, inputLimit         int64
+	inputPrice, outputPrice, denominator int64
+	reuseConfirmed                       bool
+}
+
+func (m *measuredEvaluationModel) policy() evaluationMeterPolicy {
+	if m.meterPolicy != nil {
+		return *m.meterPolicy
+	}
+
+	return evaluationMeterPolicy{
+		maxCalls: evalMaxProviderCalls, ceiling: evalBudgetMicroUSD, reserve: evalCallReserveMicroUSD,
+		inputLimit: 131072, inputPrice: 15, outputPrice: 60, denominator: 100,
+	}
 }
 
 func (b *evaluationBudget) halt(reason string) {
@@ -74,6 +96,8 @@ func (b *evaluationBudget) halt(reason string) {
 }
 
 type measuredEvaluationModel struct {
+	meterPolicy                      *evaluationMeterPolicy
+	directTools                      map[string]bool
 	model                            ai.InvocationModel
 	budget                           *evaluationBudget
 	arm                              string
@@ -89,8 +113,32 @@ func (m *measuredEvaluationModel) Invoke(
 	ctx context.Context,
 	request ai.InvocationRequest,
 ) (ai.InvocationResult, error) {
-	if m.budget.halted || m.budget.calls >= evalMaxProviderCalls ||
-		m.budget.reserved+evalCallReserveMicroUSD > evalBudgetMicroUSD {
+	policy := m.policy()
+	if policy.maxCalls < 1 || policy.ceiling < 1 || policy.ceiling > 20_000_000 || policy.reserve < 1 ||
+		policy.reserve > policy.ceiling ||
+		policy.denominator < 1 ||
+		policy.denominator > 1_000_000 ||
+		policy.inputPrice < 0 ||
+		policy.inputPrice > 1_000_000 ||
+		policy.outputPrice < 0 ||
+		policy.outputPrice > 1_000_000 ||
+		policy.inputLimit < 1 ||
+		policy.inputLimit > 1_100_000 {
+		m.budget.halt("invalid_meter_policy")
+
+		return ai.InvocationResult{
+			InvocationID: request.InvocationID, AttemptID: request.AttemptID, Stop: ai.StopFailed,
+			Usage: ai.Usage{Certainty: ai.UsageUnknown},
+		}, errors.New("invalid evaluation meter policy")
+	}
+
+	exposure := m.budget.reserved
+	if policy.reuseConfirmed {
+		exposure = m.budget.confirmedSpent + m.budget.outstanding
+	}
+
+	if m.budget.halted || m.budget.calls >= policy.maxCalls ||
+		exposure+policy.reserve > policy.ceiling {
 		m.budget.halt("budget_or_provider_usage")
 
 		return ai.InvocationResult{
@@ -106,7 +154,8 @@ func (m *measuredEvaluationModel) Invoke(
 	tools := make([]ai.ToolDefinition, 0, 1)
 
 	for _, tool := range request.Tools {
-		if m.arm == "direct" && tool.Name == recordsToolName || m.arm == "code" && tool.Name == "codemode" {
+		if m.arm == "direct" && ((m.directTools == nil && tool.Name == recordsToolName) || m.directTools[tool.Name]) ||
+			m.arm == "code" && tool.Name == "codemode" {
 			tools = append(tools, tool)
 		}
 	}
@@ -115,15 +164,21 @@ func (m *measuredEvaluationModel) Invoke(
 	prepared, _ := json.Marshal(request)
 	hash := sha256.Sum256(prepared)
 	m.requestHashes = append(m.requestHashes, hex.EncodeToString(hash[:]))
+
 	m.budget.calls++
-	m.budget.reserved += evalCallReserveMicroUSD
+	m.budget.reserved += policy.reserve
+	if policy.reuseConfirmed {
+		m.budget.outstanding = policy.reserve
+	}
 
 	m.calls++
 
 	result, err := m.model.Invoke(ctx, request)
 	if m.privateDir != "" {
 		if captureErr := writePrivateEvaluation(m.privateDir, request, result); captureErr != nil {
+			m.allFinal = false
 			m.budget.halt("private_evidence_unconfirmed")
+
 			return ai.InvocationResult{}, captureErr
 		}
 	}
@@ -133,7 +188,7 @@ func (m *measuredEvaluationModel) Invoke(
 		captureEvaluationTrace(request, result, err != nil || result.Usage.Certainty != ai.UsageFinal),
 	)
 	if result.Usage.Certainty != ai.UsageFinal || err != nil || result.Usage.Input < 0 || result.Usage.Output < 0 ||
-		result.Usage.Input > 131072 ||
+		result.Usage.Input > policy.inputLimit ||
 		result.Usage.Output > maxOutputTokens {
 		m.allFinal = false
 		m.budget.halt("provider_usage_or_execution_unconfirmed")
@@ -151,7 +206,13 @@ func (m *measuredEvaluationModel) Invoke(
 
 	m.input += result.Usage.Input
 	m.output += result.Usage.Output
-	m.estimatedMicroUSD += (result.Usage.Input*15 + result.Usage.Output*60 + 99) / 100
+	cost := (result.Usage.Input*policy.inputPrice + result.Usage.Output*policy.outputPrice + policy.denominator - 1) / policy.denominator
+
+	m.estimatedMicroUSD += cost
+	m.budget.confirmedSpent += cost
+	if policy.reuseConfirmed {
+		m.budget.outstanding = 0
+	}
 
 	return result, nil
 }
