@@ -392,9 +392,12 @@ replayable projection in `agent/observe.go`. No owner imports `durable`.
   context. Cancel commits in PostgreSQL first, then `CancelAgentRun` is delivered.
 - **Reconciliation.** The `reconcile_agent_runs` job starts durable runs whose start was lost and
   finalizes `incomplete/workflow_lost` runs whose workflow closed or vanished.
-- **Maintenance.** With `TEMPORAL_ADDRESS` set, `cmd/api` starts none of the attachment,
-  artifact, sandbox or billing loops; `cmd/worker` registers one Schedule per job (overlap Skip)
-  instead. Without Temporal the in-process loops remain. Sandbox `Shutdown` stays in `cmd/api`.
+- **Maintenance.** With `TEMPORAL_ADDRESS` set, `cmd/api` starts none of the object deletion,
+  attachment, artifact, sandbox or billing loops; `cmd/worker` registers one Schedule per job
+  (overlap Skip) instead: `object_deletions` (1 min), `attachment_sweep` and `artifact_sweep`
+  (hourly expiry), `attachment_orphan_sweep` and `artifact_orphan_sweep` (daily backstop),
+  `sandbox_sweep`, `agent_billing_reconcile` and `reconcile_agent_runs`. Without Temporal the
+  in-process loops remain. Sandbox `Shutdown` stays in `cmd/api`.
 - **HTTP.** `POST /api/agent-runs/{runId}/detach` (202) prepares and starts a durable run;
   `GET /api/agent-runs/{runId}/observe` streams `agent.event.v1` with monotonic `id`s derived
   from committed rows and resumes from `Last-Event-ID`; observers never block workers and a
@@ -444,16 +447,18 @@ adds its route and generated contract.
   `artifacts` row with the opaque key `u/<user>/artifacts/<run>/<artifact>` is inserted. The upload happens
   outside any transaction and is read back and hashed; then a short transaction locks the run again and conditionally commits the
   row only if still `pending` and the run is still `running`, serialized with finalization. Failure at any point after the
-  reservation records `incomplete` with an error class and deletes the object; if the delete fails
-  the row keeps `object_key` and `Sweep` retries it. `Sweep` also expires abandoned `pending` rows
-  after an hour and deletes unreferenced `u/<user>/artifacts/` objects older than 24 hours (the existing
-  attachment sweep ignores that key shape). Retrieval reads committed rows only and re-verifies the
+  reservation records `incomplete` with an error class and releases `object_key`, which records the
+  key in `object_deletions` in the same statement (see Object deletion queue); the object is then
+  deleted at once or by the retrying drain. `Sweep` also expires abandoned `pending` rows after an
+  hour the same way, and the daily `SweepOrphans` backstop deletes unreferenced
+  `u/<user>/artifacts/` objects older than 24 hours (the attachment orphan sweep ignores that key
+  shape). Retrieval reads committed rows only and re-verifies the
   checksum, so an uploaded-but-uncommitted object is unreachable (no signed URL is ever issued).
   Lock order: the run lock is taken alone, so it cannot invert the Workspace, Chat, run order.
 - **Limits** (`artifact.Limits`, defaults): 25 MiB per file, 10 files and 50 MiB per run. The
   sandbox boundary additionally caps one transfer at 64 MiB. Inputs also retain the image Attachment validation and cap.
 - **Not covered here:** teardown/loss (AH3.3), adversarial isolation (AH3.4), an HTTP route.
-  Deleting a Chat cascades the rows but leaves objects for `Sweep`; `RunSweep` is cancelled and joined by `cmd/api` when R2 and E2B are configured.
+  Deleting a Chat cascades the rows, and the cascade records their objects for deletion; `RunSweep` is cancelled and joined by `cmd/api` when R2 and E2B are configured.
 
 ## Secrets manager (AH7.6, ADR 0018)
 
@@ -506,7 +511,7 @@ imports `agent`, and it reads `agent_runs` only to prove a grant's run is live a
 | `auth`       | External identity verification, session/token mechanics, authenticated principal                                                                                                      | Resource-specific authorization, account business policy                          |
 | `ai`         | Provider invocation, routing, streaming normalization, model capabilities, provider usage metadata                                                                                    | Chat history mutation, Credit accounting policy                                   |
 | `durable`    | Temporal client/worker lifecycle, workflow definitions, activity adapters, maintenance schedules                                                                                      | Business state, policy, authorization, table writes                               |
-| `storage`    | Object storage and byte-level operations                                                                                                                                              | Attachment product policy, ownership, file limits                                 |
+| `storage`    | Object storage and byte-level operations, the `object_deletions` queue and its retrying drain                                                                                         | Attachment product policy, ownership, file limits                                 |
 
 A table, foreign key, route prefix or endpoint is not a package boundary. Attachments are a
 separate domain because they have an independent lifecycle (upload, validation, storage,
@@ -675,14 +680,38 @@ rolls back the Message, associations and Credit. Attachment row locks are taken 
 order after the Credit lock. Edit preserves the prompt's Attachments and truncates later
 ones; retry and Workspace deletion collect keys before deletion and clean up after commit.
 
-The temporary hourly sweep expires unattached metadata after 24 hours and removes only
-Lambda-shaped orphan keys older than 24 hours. Recent objects are never swept, protecting
-in-flight promotion and upload capabilities. Its goroutine is cancelled and joined before
-the database pool closes. Replace this sweep with retryable jobs when a queue is introduced.
-Model image reads are authorized, bounded and parallel (at most four images), with omitted
-images represented as text markers. Provider requests contain base64 data URLs, never R2
-read capabilities. Owner read URLs are stable per UTC hour and expire two hours after the
-hour starts. Responses containing those capabilities are private and not API-cacheable.
+The hourly `Sweep` expires unattached metadata after 24 hours. The daily `SweepOrphans`
+backstop removes only Lambda-shaped keys older than 24 hours that no row references, for
+objects that never got a deletion record (a PUT through a still-valid upload URL after the
+Attachment was deleted). Recent objects are never swept, protecting in-flight promotion and
+upload capabilities. Without Temporal its goroutine is cancelled and joined before the
+database pool closes.
+
+### Object deletion queue (ADR 0004 amendment)
+
+`storage.Deletions` owns `object_deletions` (migration 00023), the outbox of object keys no
+row references any more. Triggers on `attachments` and `artifacts` record a key in the
+transaction that deletes the row or replaces/releases its key, so FK cascades from User,
+Project Workspace, Chat, Message and run deletion are covered and owners write no record in
+Go. The one exception is `Enqueue`, for an object that provably never had a row (a finalized
+copy whose `ReadyAttachment` found the row no longer pending); an uncertain outcome is left
+to the orphan sweep, which re-checks references. Keys embed random UUIDs and are never
+reused, so a recorded key is never referenced again.
+
+- **Immediate attempt.** After commit the owner calls `Delete`, which deletes the objects and
+  removes their records; a failure only logs, since the record stays due.
+- **Retry.** `Drain` claims due records with `FOR UPDATE SKIP LOCKED`, scheduling each next
+  attempt (30 s doubling, capped at 6 h) before any I/O, so concurrent drainers never claim
+  the same key and a crashed drainer's records return after the backoff. It handles at most
+  1,000 records per pass and fails only on database errors. After 20 failed attempts a record
+  is parked (logged at error level, kept for an operator).
+- **Scheduler.** Exactly one: the `object_deletions` Temporal job with `TEMPORAL_ADDRESS`, else
+  `Deletions.Run` in `cmd/api`, joined before the pool closes. Deleting a missing object is
+  success, so the immediate attempt racing a drain is harmless.
+  Model image reads are authorized, bounded and parallel (at most four images), with omitted
+  images represented as text markers. Provider requests contain base64 data URLs, never R2
+  read capabilities. Owner read URLs are stable per UTC hour and expire two hours after the
+  hour starts. Responses containing those capabilities are private and not API-cacheable.
 
 ## Request logging
 

@@ -39,8 +39,12 @@ const (
 	staleAfter  = time.Hour
 	objectGrace = 24 * time.Hour
 	opTimeout   = 30 * time.Second
-	sweepBatch  = 100
 )
+
+// OrphanSweepEvery is how often the orphan sweep lists the bucket. Every row that releases or
+// deletes its object records the key in the deletion queue (including cascades from Chat
+// deletion), so the sweep is only a backstop for objects that never had a recorded key.
+const OrphanSweepEvery = 24 * time.Hour
 
 var (
 	// ErrNotFound hides the existence of another User's Artifact and of one that is not committed.
@@ -85,6 +89,7 @@ type Service struct {
 	sandbox     *sandbox.Service
 	attachments *attachment.Service
 	store       storage.Store
+	deleted     *storage.Deletions
 	limits      Limits
 	logger      *slog.Logger
 }
@@ -109,7 +114,7 @@ func NewService(
 
 	return &Service{
 		pool: pool, q: artifactdb.New(pool), sandbox: sandboxes, attachments: attachments, store: store,
-		limits: limits, logger: logger,
+		deleted: storage.NewDeletions(pool, store, storage.DeletionRetry{}, logger), limits: limits, logger: logger,
 	}, nil
 }
 
@@ -601,9 +606,10 @@ func (s *Service) upload(ctx context.Context, key, mime string, data, sum []byte
 	return nil
 }
 
-// abandon records the failure and removes the object. The object is deleted only after the row
-// is recorded incomplete, so a crash between the two leaves a findable row, and a row that stays
-// pending (database unreachable) is cleaned up by Sweep. It returns the reason to report.
+// abandon records the failure and removes the object. Recording the row incomplete releases its
+// key into the deletion queue in the same statement, so a crash before the delete leaves a queued
+// key, and a row that stays pending (database unreachable) is expired by Sweep, which queues it
+// the same way. It returns the reason to report.
 func (s *Service) abandon(ctx context.Context, id uuid.UUID, key, reason string) string {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), opTimeout)
 	defer cancel()
@@ -617,17 +623,7 @@ func (s *Service) abandon(ctx context.Context, id uuid.UUID, key, reason string)
 		return reason
 	}
 
-	if err := s.store.Delete(ctx, key); err != nil {
-		s.logger.WarnContext(ctx, "artifact object deletion deferred to sweep", "artifact_id", id)
-
-		return reason
-	}
-
-	if _, err := s.q.ClearArtifactObject(ctx, artifactdb.ClearArtifactObjectParams{
-		ID: id, ObjectKey: pgtype.Text{String: key, Valid: true},
-	}); err != nil {
-		s.logger.WarnContext(ctx, "artifact cleanup record deferred to sweep", "artifact_id", id)
-	}
+	s.deleted.Delete(ctx, key)
 
 	return reason
 }
@@ -715,37 +711,21 @@ func (s *Service) Read(ctx context.Context, userID, id uuid.UUID) (Content, erro
 	return Content{Metadata: metadata(a), Data: data}, nil
 }
 
-// Sweep turns abandoned pending rows into incomplete, deletes the objects of incomplete rows
-// and removes old objects under the artifact prefix that no row references (for example after
-// a Chat deletion cascaded the rows away). Recent objects get a grace period so an in-flight
-// publication is untouched.
+// Sweep turns abandoned pending rows into incomplete; each one releases its key into the deletion
+// queue in the same statement.
 func (s *Service) Sweep(ctx context.Context) error {
-	if _, err := s.q.ExpireStalePendingArtifacts(ctx, pgtype.Interval{
+	_, err := s.q.ExpireStalePendingArtifacts(ctx, pgtype.Interval{
 		Microseconds: staleAfter.Microseconds(), Valid: true,
-	}); err != nil {
-		return err
-	}
+	})
 
-	rows, err := s.q.ListIncompleteArtifactObjects(ctx, sweepBatch)
-	if err != nil {
-		return err
-	}
+	return err
+}
 
-	for _, r := range rows {
-		if err := s.store.Delete(ctx, r.ObjectKey.String); err != nil {
-			s.logger.WarnContext(ctx, "artifact object deletion failed", "artifact_id", r.ID)
-
-			continue
-		}
-
-		if _, err := s.q.ClearArtifactObject(
-			ctx,
-			artifactdb.ClearArtifactObjectParams(r),
-		); err != nil {
-			return err
-		}
-	}
-
+// SweepOrphans is the backstop for objects that never got a deletion record (for example an
+// upload that finished after its row was expired): it deletes objects under the artifact prefix
+// older than the grace period that no row references. Recent objects are untouched so an
+// in-flight publication is safe.
+func (s *Service) SweepOrphans(ctx context.Context) error {
 	cutoff := time.Now().Add(-objectGrace)
 
 	return s.store.List(ctx, func(o storage.Object) error {
@@ -781,14 +761,22 @@ func artifactObjectKey(key string) bool {
 	return true
 }
 
-// RunSweep owns periodic artifact cleanup until cancellation.
+// RunSweep runs Sweep hourly and SweepOrphans every OrphanSweepEvery until cancellation. It is the
+// in-process scheduler used only when Temporal is not configured.
 func (s *Service) RunSweep(ctx context.Context) {
 	ticker := time.NewTicker(time.Hour)
 	defer ticker.Stop()
 
+	var orphansSwept time.Time
+
 	for {
 		sweepCtx, cancel := context.WithTimeout(ctx, 5*time.Minute)
 		err := s.Sweep(sweepCtx)
+
+		if time.Since(orphansSwept) >= OrphanSweepEvery {
+			orphansSwept = time.Now()
+			err = errors.Join(err, s.SweepOrphans(sweepCtx))
+		}
 
 		cancel()
 

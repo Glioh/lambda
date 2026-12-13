@@ -33,6 +33,9 @@ import (
 	"github.com/Glioh/lambda/apps/api/internal/user"
 )
 
+// objectDeletionEvery is how often recorded object deletions are retried (ADR 0004 amendment).
+const objectDeletionEvery = time.Minute
+
 func main() {
 	var level slog.LevelVar
 
@@ -177,6 +180,15 @@ func run(logger *slog.Logger, level *slog.LevelVar) error {
 		go func() { defer close(sweepDone); attachments.RunSweep(sweepCtx) }()
 
 		defer func() { stopSweep(); <-sweepDone }()
+
+		// Retries recorded object deletions of both Attachments and Artifacts.
+		deletions := storage.NewDeletions(pool, objects, storage.DeletionRetry{}, logger)
+		drainCtx, stopDrain := context.WithCancel(ctx)
+
+		drainDone := make(chan struct{})
+		go func() { defer close(drainDone); deletions.Run(drainCtx, objectDeletionEvery) }()
+
+		defer func() { stopDrain(); <-drainDone }()
 	}
 
 	if sandboxes != nil {

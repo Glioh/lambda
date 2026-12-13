@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -110,15 +111,26 @@ func TestLifecycleAndOwnerIsolation(t *testing.T) {
 	}
 }
 
-func TestInvalidUploadDeletedAndSweepRetriesFailures(t *testing.T) {
+func queued(t *testing.T, pool *pgxpool.Pool) int {
+	t.Helper()
+
+	var n int
+	if err := pool.QueryRow(t.Context(), "SELECT count(*) FROM object_deletions").Scan(&n); err != nil {
+		t.Fatal(err)
+	}
+
+	return n
+}
+
+func TestFailedObjectDeletionIsQueuedAndRetried(t *testing.T) {
 	s, store, pool, u := fixture(t)
 	a := uploaded(t, s, store, u, []byte("invalid image"))
 	if _, err := s.Complete(t.Context(), u, a.ID); !errors.Is(err, ErrInvalid) {
 		t.Fatalf("invalid image: %v", err)
 	}
 
-	if len(store.Keys()) != 0 {
-		t.Fatal("invalid object remains")
+	if len(store.Keys()) != 0 || queued(t, pool) != 0 {
+		t.Fatal("invalid object or its deletion record remains")
 	}
 
 	a = uploaded(t, s, store, u, imageBytes(t, "image/png"))
@@ -128,12 +140,26 @@ func TestInvalidUploadDeletedAndSweepRetriesFailures(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	store.DeleteError = nil
-	old := time.Now().Add(-25 * time.Hour)
-	for _, key := range store.Keys() {
-		store.Age(key, old)
+	if len(store.Keys()) != 1 || queued(t, pool) != 1 {
+		t.Fatalf("failed deletion was not recorded: keys %v", store.Keys())
 	}
-	// Expired pending metadata is removed too, but unrelated bucket keys are preserved.
+
+	store.DeleteError = nil
+
+	if err := s.deleted.Drain(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+
+	if len(store.Keys()) != 0 || queued(t, pool) != 0 {
+		t.Fatalf("drain left keys %v", store.Keys())
+	}
+}
+
+func TestSweepsExpireRowsAndOnlyOldUnreferencedObjects(t *testing.T) {
+	s, store, pool, u := fixture(t)
+	old := time.Now().Add(-25 * time.Hour)
+
+	// Expired pending metadata is removed and its object deleted through the queue.
 	expired := uploaded(t, s, store, u, imageBytes(t, "image/png"))
 	if _, err := pool.Exec(
 		t.Context(),
@@ -143,16 +169,37 @@ func TestInvalidUploadDeletedAndSweepRetriesFailures(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_ = store.Put(t.Context(), "unrelated", "image/png", []byte("keep"))
-	store.Age("unrelated", old)
+	live := uploaded(t, s, store, u, imageBytes(t, "image/png"))
 
 	if err := s.Sweep(t.Context()); err != nil {
 		t.Fatal(err)
 	}
 
+	liveKey := strings.TrimPrefix(live.URL, "https://objects.invalid/")
+	if keys := store.Keys(); len(keys) != 1 || keys[0] != liveKey || queued(t, pool) != 0 {
+		t.Fatalf("expiry sweep keys: %v", keys)
+	}
+
+	// An object PUT through a still-valid URL after its row was deleted never gets a record;
+	// the orphan sweep removes it once old, and keeps referenced, recent and foreign keys.
+	stray := "u/" + u.String() + "/" + uuid.NewString()
+	_ = store.Put(t.Context(), stray, "image/png", []byte("late"))
+	_ = store.Put(t.Context(), "unrelated", "image/png", []byte("keep"))
+
+	for _, key := range []string{stray, "unrelated", liveKey} {
+		store.Age(key, old)
+	}
+
+	recent := "u/" + u.String() + "/" + uuid.NewString()
+	_ = store.Put(t.Context(), recent, "image/png", []byte("recent"))
+
+	if err := s.SweepOrphans(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+
 	keys := store.Keys()
-	if len(keys) != 1 || keys[0] != "unrelated" {
-		t.Fatalf("sweep keys: %v", keys)
+	if len(keys) != 3 || slices.Contains(keys, stray) {
+		t.Fatalf("orphan sweep keys: %v", keys)
 	}
 }
 

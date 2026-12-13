@@ -130,9 +130,8 @@ func (s *Service) ProjectKeysTx(ctx context.Context, tx pgx.Tx, id uuid.UUID) ([
 	return s.queries.WithTx(tx).ProjectAttachmentKeys(ctx, id)
 }
 
-// DeleteObjects attempts cleanup only after the metadata transaction has committed.
+// DeleteObjects attempts object deletion after the metadata transaction has committed. That
+// transaction's cascade already recorded each key in the deletion queue, which retries failures.
 func (s *Service) DeleteObjects(ctx context.Context, keys []string) {
-	for _, key := range keys {
-		s.removeObject(ctx, key)
-	}
+	s.deleted.Delete(ctx, keys...)
 }

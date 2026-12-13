@@ -50,6 +50,27 @@ operational choice, not a raw-performance one — which is also why Rust is defe
 - There is no job queue yet; generation runs in the request goroutine. Attachment
   objects are cleaned up by a best-effort delete after the database delete plus a
   periodic orphan sweep. **This is a temporary system:** when a job queue is introduced,
-  replace the sweep with queued, retryable cleanup jobs.
+  replace the sweep with queued, retryable cleanup jobs. _(Superseded, see the
+  amendment below.)_
 - Go tests follow Go conventions (`*_test.go` beside the code), not the TypeScript
   `src/` + `test/` split.
+
+## Amendment (2026-12-12): queued object cleanup
+
+Temporal became the job queue (ADR 0017), so the temporary cleanup above is replaced:
+
+- Every Attachment or Artifact row that deletes or releases its object key records the key in
+  `object_deletions` in the same transaction. PostgreSQL triggers (migration 00023) write the
+  record, so foreign-key cascades (User, Project Workspace, Chat, Message and agent-run
+  deletion) are covered without each initiating owner collecting keys. An object that never had
+  a row (a finalized copy whose row update lost a race) is recorded explicitly.
+- After commit the owner attempts the delete at once and removes the record on success. The
+  `object_deletions` maintenance job (a Temporal Schedule every minute; an in-process loop when
+  Temporal is not configured, never both) retries the rest with exponential backoff (30 s
+  doubling, capped at 6 h) and parks a record after 20 failed attempts for an operator instead
+  of dropping it. Deleting a missing object is success, so every attempt is idempotent; the
+  payload is only the job name.
+- The bucket-listing orphan sweeps remain only as a daily backstop for objects that never got a
+  record, such as a PUT through a still-valid five-minute upload URL after its Attachment was
+  deleted, or an upload that finished after its pending Artifact row expired. Row expiry
+  (unattached Attachments after 24 hours, stale pending Artifacts after an hour) stays hourly.

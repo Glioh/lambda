@@ -41,24 +41,6 @@ func (q *Queries) ArtifactOperations(ctx context.Context) (ArtifactOperationsRow
 	return i, err
 }
 
-const clearArtifactObject = `-- name: ClearArtifactObject :execrows
-UPDATE artifacts SET object_key = NULL, updated_at = clock_timestamp()
-WHERE id = $1 AND status = 'incomplete' AND object_key = $2
-`
-
-type ClearArtifactObjectParams struct {
-	ID        uuid.UUID
-	ObjectKey pgtype.Text
-}
-
-func (q *Queries) ClearArtifactObject(ctx context.Context, arg ClearArtifactObjectParams) (int64, error) {
-	result, err := q.db.Exec(ctx, clearArtifactObject, arg.ID, arg.ObjectKey)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
-}
-
 const commitArtifact = `-- name: CommitArtifact :one
 UPDATE artifacts a
 SET status = 'committed', committed_at = clock_timestamp(), updated_at = clock_timestamp()
@@ -143,7 +125,7 @@ func (q *Queries) CreatePendingArtifact(ctx context.Context, arg CreatePendingAr
 
 const expireStalePendingArtifacts = `-- name: ExpireStalePendingArtifacts :many
 UPDATE artifacts
-SET status = 'incomplete', error_class = 'abandoned', updated_at = clock_timestamp()
+SET status = 'incomplete', error_class = 'abandoned', object_key = NULL, updated_at = clock_timestamp()
 WHERE status = 'pending' AND updated_at < clock_timestamp() - $1::interval
 RETURNING id
 `
@@ -171,7 +153,7 @@ func (q *Queries) ExpireStalePendingArtifacts(ctx context.Context, maxAge pgtype
 
 const failArtifact = `-- name: FailArtifact :one
 UPDATE artifacts
-SET status = 'incomplete', error_class = $1, updated_at = clock_timestamp()
+SET status = 'incomplete', error_class = $1, object_key = NULL, updated_at = clock_timestamp()
 WHERE id = $2 AND status = 'pending'
 RETURNING id, user_id, run_id, chat_id, name, status, object_key, mime_type, byte_size, sha256, error_class, created_at, committed_at, updated_at
 `
@@ -181,6 +163,7 @@ type FailArtifactParams struct {
 	ID         uuid.UUID
 }
 
+// Releasing the key records it in object_deletions in the same statement (migration 00023).
 func (q *Queries) FailArtifact(ctx context.Context, arg FailArtifactParams) (Artifact, error) {
 	row := q.db.QueryRow(ctx, failArtifact, arg.ErrorClass, arg.ID)
 	var i Artifact
@@ -280,36 +263,6 @@ func (q *Queries) GetRunInput(ctx context.Context, arg GetRunInputParams) (GetRu
 	var i GetRunInputRow
 	err := row.Scan(&i.ByteSize, &i.Sha256)
 	return i, err
-}
-
-const listIncompleteArtifactObjects = `-- name: ListIncompleteArtifactObjects :many
-SELECT id, object_key FROM artifacts
-WHERE status = 'incomplete' AND object_key IS NOT NULL ORDER BY updated_at LIMIT $1
-`
-
-type ListIncompleteArtifactObjectsRow struct {
-	ID        uuid.UUID
-	ObjectKey pgtype.Text
-}
-
-func (q *Queries) ListIncompleteArtifactObjects(ctx context.Context, maxRows int32) ([]ListIncompleteArtifactObjectsRow, error) {
-	rows, err := q.db.Query(ctx, listIncompleteArtifactObjects, maxRows)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []ListIncompleteArtifactObjectsRow
-	for rows.Next() {
-		var i ListIncompleteArtifactObjectsRow
-		if err := rows.Scan(&i.ID, &i.ObjectKey); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
 }
 
 const listRunArtifacts = `-- name: ListRunArtifacts :many

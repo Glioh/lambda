@@ -1,6 +1,6 @@
 // Command worker hosts Lambda's Temporal workers (ADR 0017): durable agent runs on the agent
-// queue and scheduled maintenance (attachment, artifact and sandbox sweeps, agent billing and
-// durable-run reconciliation) on the maintenance queue.
+// queue and scheduled maintenance (object deletion retries, attachment, artifact and sandbox
+// sweeps, agent billing and durable-run reconciliation) on the maintenance queue.
 package main
 
 import (
@@ -91,9 +91,16 @@ func run(logger *slog.Logger) error {
 	}
 
 	if attachments != nil {
-		jobs = append(jobs, durable.Job{
-			Name: "attachment_sweep", Every: time.Hour, Timeout: 5 * time.Minute, Run: attachments.Sweep,
-		})
+		deletions := storage.NewDeletions(pool, objects, storage.DeletionRetry{}, logger)
+		jobs = append(jobs,
+			// Retries recorded object deletions of both Attachments and Artifacts (ADR 0004 amendment).
+			durable.Job{Name: "object_deletions", Every: time.Minute, Timeout: 2 * time.Minute, Run: deletions.Drain},
+			durable.Job{Name: "attachment_sweep", Every: time.Hour, Timeout: 5 * time.Minute, Run: attachments.Sweep},
+			durable.Job{
+				Name: "attachment_orphan_sweep", Every: attachment.OrphanSweepEvery, Timeout: 5 * time.Minute,
+				Run: attachments.SweepOrphans,
+			},
+		)
 	}
 
 	//nolint:nestif // Sandbox and artifact owners are optional and depend on each other.
@@ -124,9 +131,13 @@ func run(logger *slog.Logger) error {
 				return err
 			}
 
-			jobs = append(jobs, durable.Job{
-				Name: "artifact_sweep", Every: time.Hour, Timeout: 5 * time.Minute, Run: artifacts.Sweep,
-			})
+			jobs = append(jobs,
+				durable.Job{Name: "artifact_sweep", Every: time.Hour, Timeout: 5 * time.Minute, Run: artifacts.Sweep},
+				durable.Job{
+					Name: "artifact_orphan_sweep", Every: artifact.OrphanSweepEvery, Timeout: 5 * time.Minute,
+					Run: artifacts.SweepOrphans,
+				},
+			)
 		}
 	}
 
