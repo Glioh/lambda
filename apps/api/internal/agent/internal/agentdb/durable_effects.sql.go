@@ -11,6 +11,44 @@ import (
 	"github.com/google/uuid"
 )
 
+const createAgentDurableCode = `-- name: CreateAgentDurableCode :execrows
+INSERT INTO agent_durable_code_executions (run_id, invocation_id, provider_call_id, epoch, code_sha256,
+    bootstrap_sha256, runtime, seed, clock_ms, state)
+VALUES ($1, $2, $3, $4,
+    $5, $6, $7, $8, $9, 'started')
+ON CONFLICT DO NOTHING
+`
+
+type CreateAgentDurableCodeParams struct {
+	RunID           uuid.UUID
+	InvocationID    uuid.UUID
+	ProviderCallID  string
+	Epoch           int64
+	CodeSha256      []byte
+	BootstrapSha256 []byte
+	Runtime         string
+	Seed            int64
+	ClockMs         int64
+}
+
+func (q *Queries) CreateAgentDurableCode(ctx context.Context, arg CreateAgentDurableCodeParams) (int64, error) {
+	result, err := q.db.Exec(ctx, createAgentDurableCode,
+		arg.RunID,
+		arg.InvocationID,
+		arg.ProviderCallID,
+		arg.Epoch,
+		arg.CodeSha256,
+		arg.BootstrapSha256,
+		arg.Runtime,
+		arg.Seed,
+		arg.ClockMs,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const createAgentDurableContinuation = `-- name: CreateAgentDurableContinuation :exec
 INSERT INTO agent_durable_continuations (run_id, attempt_id, route_provider, route_model, route_version, state)
 VALUES ($1, $2, $3, $4,
@@ -39,6 +77,66 @@ func (q *Queries) CreateAgentDurableContinuation(ctx context.Context, arg Create
 	return err
 }
 
+const finishAgentDurableCode = `-- name: FinishAgentDurableCode :exec
+UPDATE agent_durable_code_executions
+SET state = $1, sandbox_allocation_id = coalesce($2, sandbox_allocation_id),
+    updated_at = clock_timestamp()
+WHERE run_id = $3 AND invocation_id = $4
+  AND provider_call_id = $5 AND state = 'started'
+`
+
+type FinishAgentDurableCodeParams struct {
+	State               string
+	SandboxAllocationID uuid.NullUUID
+	RunID               uuid.UUID
+	InvocationID        uuid.UUID
+	ProviderCallID      string
+}
+
+func (q *Queries) FinishAgentDurableCode(ctx context.Context, arg FinishAgentDurableCodeParams) error {
+	_, err := q.db.Exec(ctx, finishAgentDurableCode,
+		arg.State,
+		arg.SandboxAllocationID,
+		arg.RunID,
+		arg.InvocationID,
+		arg.ProviderCallID,
+	)
+	return err
+}
+
+const getAgentDurableCode = `-- name: GetAgentDurableCode :one
+SELECT run_id, invocation_id, provider_call_id, epoch, attempts, code_sha256, bootstrap_sha256, runtime, seed, clock_ms, state, sandbox_allocation_id, created_at, updated_at FROM agent_durable_code_executions
+WHERE run_id = $1 AND invocation_id = $2 AND provider_call_id = $3
+`
+
+type GetAgentDurableCodeParams struct {
+	RunID          uuid.UUID
+	InvocationID   uuid.UUID
+	ProviderCallID string
+}
+
+func (q *Queries) GetAgentDurableCode(ctx context.Context, arg GetAgentDurableCodeParams) (AgentDurableCodeExecution, error) {
+	row := q.db.QueryRow(ctx, getAgentDurableCode, arg.RunID, arg.InvocationID, arg.ProviderCallID)
+	var i AgentDurableCodeExecution
+	err := row.Scan(
+		&i.RunID,
+		&i.InvocationID,
+		&i.ProviderCallID,
+		&i.Epoch,
+		&i.Attempts,
+		&i.CodeSha256,
+		&i.BootstrapSha256,
+		&i.Runtime,
+		&i.Seed,
+		&i.ClockMs,
+		&i.State,
+		&i.SandboxAllocationID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const getAgentDurableContinuation = `-- name: GetAgentDurableContinuation :one
 SELECT run_id, attempt_id, route_provider, route_model, route_version, state, created_at FROM agent_durable_continuations WHERE run_id = $1 AND attempt_id = $2
 `
@@ -61,4 +159,60 @@ func (q *Queries) GetAgentDurableContinuation(ctx context.Context, arg GetAgentD
 		&i.CreatedAt,
 	)
 	return i, err
+}
+
+const getAgentToolExecutionState = `-- name: GetAgentToolExecutionState :one
+SELECT state, execution_id FROM agent_tool_executions
+WHERE run_id = $1 AND invocation_id = $2
+  AND provider_call_id = $3 AND tool_name = $4
+`
+
+type GetAgentToolExecutionStateParams struct {
+	RunID          uuid.UUID
+	InvocationID   uuid.UUID
+	ProviderCallID string
+	ToolName       string
+}
+
+type GetAgentToolExecutionStateRow struct {
+	State       string
+	ExecutionID uuid.UUID
+}
+
+func (q *Queries) GetAgentToolExecutionState(ctx context.Context, arg GetAgentToolExecutionStateParams) (GetAgentToolExecutionStateRow, error) {
+	row := q.db.QueryRow(ctx, getAgentToolExecutionState,
+		arg.RunID,
+		arg.InvocationID,
+		arg.ProviderCallID,
+		arg.ToolName,
+	)
+	var i GetAgentToolExecutionStateRow
+	err := row.Scan(&i.State, &i.ExecutionID)
+	return i, err
+}
+
+const retryAgentDurableCode = `-- name: RetryAgentDurableCode :execrows
+UPDATE agent_durable_code_executions SET attempts = attempts + 1, epoch = $1, updated_at = clock_timestamp()
+WHERE run_id = $2 AND invocation_id = $3
+  AND provider_call_id = $4 AND state = 'started' AND attempts < 2
+`
+
+type RetryAgentDurableCodeParams struct {
+	Epoch          int64
+	RunID          uuid.UUID
+	InvocationID   uuid.UUID
+	ProviderCallID string
+}
+
+func (q *Queries) RetryAgentDurableCode(ctx context.Context, arg RetryAgentDurableCodeParams) (int64, error) {
+	result, err := q.db.Exec(ctx, retryAgentDurableCode,
+		arg.Epoch,
+		arg.RunID,
+		arg.InvocationID,
+		arg.ProviderCallID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }

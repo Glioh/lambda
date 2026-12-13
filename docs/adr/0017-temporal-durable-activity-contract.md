@@ -192,3 +192,30 @@ after retries. Everything below stays behind `AGENT_DURABLE_ENABLED`.
   one of the step's two paid attempts. Artifact publication therefore runs inside the versioned
   `agent.v1.step` activity, fenced by the epoch check and idempotent by identity, rather than as
   a separate activity: it has no effect beyond its committed row.
+
+### Code Mode and sandbox lifecycle
+
+- **Activities.** `agent.v1.code` (120 s / 8 s heartbeat, retry as `agent.v1.dispatch`) runs one
+  Code Mode call; `agent.v1.release` (60 s, 5 s ×2 capped 5 min, 10 attempts) destroys the
+  sandbox of a terminal run and is a no-op for a running one, so a stale execution can never tear
+  down the current one's sandbox. Dispatch stops before a Code Mode call (`AwaitCode`); the
+  workflow runs `agent.v1.code`, then dispatch continues after it. Release runs in a disconnected
+  context when the workflow closes, after cancellation too; exhaustion leaves the allocation
+  `cleanup_pending` for the sandbox sweep. Both are behind `workflow.GetVersion("agent-effects")`
+  version 1, and a history captured from the pre-amendment workflow is replayed in tests.
+- **Recorded inputs.** Before any sandbox work `agent_durable_code_executions` records, under the
+  durable row lock and epoch, the code digest, the digest of runtime + determinism prelude +
+  bridge bootstrap, the runtime, a 32-bit PRNG seed and a frozen clock. The prelude pins
+  `Math.random`, `Date`/`Date.now`, `performance.now`, `process.hrtime`, `crypto.randomBytes`,
+  `crypto.randomUUID` and `getRandomValues` to them. Nested tool calls already have stable,
+  digest-checked identities and replay committed results. This is a replay constraint for
+  cooperative guest code, not an isolation control; request-owned Code Mode is unchanged.
+- **Crash outcomes.** A committed result replays without execution. A record left `started` is
+  classified by the next attempt after it destroys any leftover sandbox: if the run never had a
+  sandbox allocation no guest ran, so the call is retried once under the recorded seed and clock
+  (and only if the recorded guest program digest still matches); otherwise the run's one sandbox
+  (ADR 0015) is spent and the guest may have run, so the run ends
+  `incomplete/code_effect_unknown`. The guest never runs twice and no sandbox outlives the
+  activity attempt that classifies it.
+- **Wiring.** `cmd/worker` enables durable Code Mode only when E2B is configured and both
+  `AGENT_CODE_DISABLED` and `AGENT_SANDBOX_DISABLED` are false; both default to disabled.

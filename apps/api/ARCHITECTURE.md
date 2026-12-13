@@ -388,6 +388,12 @@ replayable projection in `agent/observe.go`. No owner imports `durable`.
 - **Tools.** `DispatchDurable` reuses `dispatchCalls`/`DispatchTool`; completed calls replay. A
   reservation without a result is an unknown effect: the run ends `incomplete/tool_effect_unknown`
   and the call is never re-executed (AH7.2 adds per-effect-class reconciliation).
+- **Code Mode and sandbox.** Dispatch hands a Code Mode call to its own `agent.v1.code`
+  activity (`CodeDurable`), which records the guest's inputs (code/bootstrap digests, runtime,
+  PRNG seed, frozen clock) in `agent_durable_code_executions` before any sandbox work and pins
+  them in the guest. After a crash the call replays, retries once if no sandbox was ever
+  allocated, or ends `incomplete/code_effect_unknown`; `agent.v1.release` destroys a terminal
+  run's sandbox when the workflow closes. Both are behind `workflow.GetVersion("agent-effects")`.
 - **Worker loss.** Worker shutdown cancels an activity with cause `ErrExecutorLost`;
   `finishInterrupted` then records nothing and Temporal retries the activity on another worker.
   Workflow cancellation cancels normally and the workflow finalizes `cancelled` in a disconnected

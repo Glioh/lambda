@@ -113,6 +113,8 @@ func run(logger *slog.Logger) error {
 		runs.SetRunReleaser(sandboxes)
 		sandboxes.SetAdmissionDisabled(cfg.AgentSandboxDisabled)
 
+		enableDurableCode(runs, sandboxes, cfg)
+
 		jobs = append(jobs, durable.Job{
 			Name: "sandbox_sweep", Every: 30 * time.Second, Timeout: 2 * time.Minute,
 			Run: func(ctx context.Context) error { _, err := sandboxes.SweepOnce(ctx); return err },
@@ -143,4 +145,12 @@ func run(logger *slog.Logger) error {
 	logger.Info("durable worker started", "agent_runs", activities != nil, "jobs", len(jobs))
 
 	return workflows.RunWorkers(ctx, durable.WorkerOptions{}, jobs, activities)
+}
+
+// enableDurableCode wires durable Code Mode only when its existing flags allow it (both default
+// to disabled); the controls keep the tool out of every catalog otherwise.
+func enableDurableCode(runs *agent.Service, sandboxes *sandbox.Service, cfg config.Config) {
+	if !cfg.AgentCodeDisabled && !cfg.AgentSandboxDisabled {
+		runs.SetCodeSandbox(sandboxes)
+	}
 }

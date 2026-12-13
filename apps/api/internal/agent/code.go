@@ -231,8 +231,7 @@ func (s *Service) executeCode(
 	}
 	defer func() { session.closed = true }()
 
-	settings, _ := json.Marshal(map[string]string{"code": code, "capability": session.capability})
-	script := "const settings=" + string(settings) + ";\n" + codeBootstrap
+	script := codeScript(ctx, code, session.capability)
 	command := `test "$(node --version)" = ` + codeRuntime + ` && node -e 'eval(Buffer.from("` + base64.StdEncoding.EncodeToString(
 		[]byte(script),
 	) + `","base64").toString())'`
@@ -517,6 +516,26 @@ func (c *codeSession) recordNested(ctx context.Context, call ai.ToolCall) error 
 	}
 
 	return nil
+}
+
+// codeScript is the guest program: settings, then (in durable runs) the determinism prelude
+// that pins the guest's PRNG and clocks to recorded values, then the bridge bootstrap.
+func codeScript(ctx context.Context, code, capability string) string {
+	settings := map[string]any{"code": code, "capability": capability}
+
+	pinned, durable := ctx.Value(codeDeterminismKey{}).(codeDeterminism)
+	if durable {
+		settings["seed"], settings["clock"] = pinned.seed, pinned.clock
+	}
+
+	encoded, _ := json.Marshal(settings)
+	script := "const settings=" + string(encoded) + ";\n"
+
+	if durable {
+		script += codeDeterminismPrelude
+	}
+
+	return script + codeBootstrap
 }
 
 func codeBootstrapDigest() string {

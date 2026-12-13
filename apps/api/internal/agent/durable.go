@@ -57,6 +57,9 @@ type DurableStep struct {
 	AwaitApproval time.Time
 	// Calls is the number of tool calls the step's committed result requests.
 	Calls int
+	// AwaitCode reports that dispatch stopped before a Code Mode call, which runs in its own
+	// activity.
+	AwaitCode bool
 }
 
 // PrepareDurable binds a started, not yet executed run to durable execution and stores its
@@ -702,7 +705,17 @@ func (s *Service) durableTerminal(ctx context.Context, d durableRun, status, rea
 // boundary. Completed calls replay their committed results. A call whose reservation exists
 // without a result may have reached its backend: that is an unknown effect, finalized as
 // incomplete rather than re-executed (AH7.2 adds reconciliation per effect class).
+//
+// A Code Mode call is not executed here: dispatch stops before it with AwaitCode and the
+// workflow runs it in its own activity (CodeDurable), then dispatches the rest.
 func (s *Service) DispatchDurable(ctx context.Context, runID uuid.UUID, epoch int64, step int16) (DurableStep, error) {
+	return s.dispatchDurableStep(ctx, runID, epoch, step, false)
+}
+
+//nolint:gocognit // Ordered dispatch with approval and Code Mode hand-offs.
+func (s *Service) dispatchDurableStep(
+	ctx context.Context, runID uuid.UUID, epoch int64, step int16, code bool,
+) (DurableStep, error) {
 	ctx = context.WithValue(ctx, durableExecutionKey{}, durableExecution{})
 
 	d, err := s.fenceDurable(ctx, runID, epoch)
@@ -747,6 +760,19 @@ func (s *Service) DispatchDurable(ctx context.Context, runID uuid.UUID, epoch in
 			}
 
 			callCtx = granted
+		}
+
+		pending, err := s.pendingCode(ctx, runID, record.invocationID, call)
+		if err != nil {
+			return DurableStep{}, err
+		}
+
+		if pending && !code {
+			return DurableStep{AwaitCode: true}, nil
+		}
+
+		if pending {
+			return s.runDurableCode(callCtx, d, record, request, call, seen, eventBytes)
 		}
 
 		out, added, err := s.dispatchDurableCall(callCtx, d, record, request, call, seen, eventBytes)

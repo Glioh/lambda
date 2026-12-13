@@ -22,11 +22,17 @@ import (
 const AgentQueue = "agent"
 
 const (
-	agentWorkflow     = "agent.run.v1"
-	activityClaim     = "agent.v1.claim"
-	activityStep      = "agent.v1.step"
-	activityDispatch  = "agent.v1.dispatch"
-	activityFinish    = "agent.v1.finish"
+	agentWorkflow    = "agent.run.v1"
+	activityClaim    = "agent.v1.claim"
+	activityStep     = "agent.v1.step"
+	activityDispatch = "agent.v1.dispatch"
+	activityFinish   = "agent.v1.finish"
+	activityCode     = "agent.v1.code"
+	activityRelease  = "agent.v1.release"
+	// effectsChange versions the workflow's effect activities (ADR 0017 amendment 2026-12-12):
+	// 1 adds Code Mode and sandbox release.
+	effectsChange     = "agent-effects"
+	effectsVersion    = 1
 	agentHeartbeat    = 2 * time.Second
 	agentWorkflowSlop = 5 * time.Minute
 )
@@ -48,6 +54,7 @@ type AgentStep struct {
 	Terminal      bool
 	Calls         int
 	AwaitApproval time.Time
+	AwaitCode     bool
 }
 
 // ApprovalSignal is the signal that wakes a run waiting for an approval decision. It carries no
@@ -57,16 +64,47 @@ const ApprovalSignal = "approval.v1"
 // maxApprovalWaits bounds how often one step can wait for approvals.
 const maxApprovalWaits = 4
 
+// maxCodeHandoffs bounds Code Mode hand-offs per step (at most one Code Mode call per run).
+const maxCodeHandoffs = 4
+
 // AgentRunWorkflow sequences one durable agent run (ADR 0017). It holds no business state: each
 // activity re-reads PostgreSQL, so a replayed or rescheduled workflow converges on the committed
 // outcome. The run deadline is a durable timer; cancellation finalizes through an activity.
-//
-//nolint:gocognit // One linear protocol: claim, steps, approval waits, cancellation and deadline.
 func AgentRunWorkflow(ctx workflow.Context, in AgentRunInput) error {
 	if _, err := uuid.Parse(in.RunID); err != nil {
 		return temporal.NewNonRetryableApplicationError(ClassInvalid, ClassInvalid, nil)
 	}
 
+	effects := workflow.GetVersion(ctx, effectsChange, workflow.DefaultVersion, effectsVersion)
+	err := runAgent(ctx, in, effects)
+
+	if effects >= 1 {
+		closeRun(ctx, in.RunID)
+	}
+
+	return err
+}
+
+// closeRun releases run-scoped resources once the run is decided, in a disconnected context so
+// it also runs after cancellation. Exhausted retries leave the allocation cleanup_pending for
+// the sandbox sweep; they never fail the workflow.
+func closeRun(ctx workflow.Context, runID string) {
+	ctx, _ = workflow.NewDisconnectedContext(ctx)
+	ctx = workflow.WithActivityOptions(ctx, workflow.ActivityOptions{
+		StartToCloseTimeout: time.Minute,
+		RetryPolicy: &temporal.RetryPolicy{
+			InitialInterval:    5 * time.Second,
+			BackoffCoefficient: 2,
+			MaximumInterval:    5 * time.Minute,
+			MaximumAttempts:    10,
+		},
+	})
+
+	_ = workflow.ExecuteActivity(ctx, activityRelease, runID).Get(ctx, nil)
+}
+
+//nolint:gocognit,gocyclo // One linear protocol: claim, steps, approval and code hand-offs, cancellation and deadline.
+func runAgent(ctx workflow.Context, in AgentRunInput, effects workflow.Version) error {
 	short := workflow.WithActivityOptions(ctx, workflow.ActivityOptions{
 		StartToCloseTimeout: 15 * time.Second,
 		RetryPolicy: &temporal.RetryPolicy{
@@ -125,18 +163,10 @@ func AgentRunWorkflow(ctx workflow.Context, in AgentRunInput) error {
 		if err == nil && !out.Terminal && out.Calls > 0 {
 			err = workflow.ExecuteActivity(work, activityDispatch, in.RunID, claim.Epoch, step).Get(work, &out)
 
-			// Waiting holds no worker slot: the workflow sleeps until a decision signal or the
-			// approval's expiry, then dispatch re-reads the decision.
-			for waits := 0; err == nil && !out.AwaitApproval.IsZero() && waits < maxApprovalWaits; waits++ {
-				waitForApproval(runCtx, approvals, out.AwaitApproval)
+			err = handOff(runCtx, work, approvals, in.RunID, claim.Epoch, step, effects, &out, err)
 
-				if runCtx.Err() != nil {
-					err = runCtx.Err()
-					break
-				}
-
-				out = AgentStep{}
-				err = workflow.ExecuteActivity(work, activityDispatch, in.RunID, claim.Epoch, step).Get(work, &out)
+			if err == nil && out.AwaitCode {
+				return finish(ctx, in.RunID, "incomplete", "durable_activity_failed")
 			}
 
 			if err == nil && !out.AwaitApproval.IsZero() {
@@ -161,6 +191,44 @@ func AgentRunWorkflow(ctx workflow.Context, in AgentRunInput) error {
 	}
 
 	return finish(ctx, in.RunID, "budget_exhausted", "model_invocations")
+}
+
+// handOff resumes a dispatch that stopped for an approval or a Code Mode call. Waiting for an
+// approval holds no worker slot: the workflow sleeps until a decision signal or the approval's
+// expiry, then dispatch re-reads the decision. A Code Mode call runs in its own activity, then
+// dispatch continues after it. Both are bounded per step.
+func handOff(
+	runCtx, work workflow.Context, approvals workflow.ReceiveChannel, runID string, epoch int64, step int16,
+	effects workflow.Version, out *AgentStep, err error,
+) error {
+	for waits, codes := 0, 0; err == nil; {
+		switch {
+		case !out.AwaitApproval.IsZero() && waits < maxApprovalWaits:
+			waits++
+
+			waitForApproval(runCtx, approvals, out.AwaitApproval)
+
+			if runCtx.Err() != nil {
+				return runCtx.Err()
+			}
+
+			*out = AgentStep{}
+			err = workflow.ExecuteActivity(work, activityDispatch, runID, epoch, step).Get(work, out)
+		case effects >= 1 && out.AwaitCode && codes < maxCodeHandoffs:
+			codes++
+
+			*out = AgentStep{}
+
+			err = workflow.ExecuteActivity(work, activityCode, runID, epoch, step).Get(work, out)
+			if err == nil && !out.Terminal {
+				err = workflow.ExecuteActivity(work, activityDispatch, runID, epoch, step).Get(work, out)
+			}
+		default:
+			return nil
+		}
+	}
+
+	return err
 }
 
 func waitForApproval(ctx workflow.Context, approvals workflow.ReceiveChannel, expires time.Time) {
@@ -218,6 +286,8 @@ func (a *AgentActivities) register(w worker.Worker) {
 	w.RegisterActivityWithOptions(a.step, activity.RegisterOptions{Name: activityStep})
 	w.RegisterActivityWithOptions(a.dispatch, activity.RegisterOptions{Name: activityDispatch})
 	w.RegisterActivityWithOptions(a.finish, activity.RegisterOptions{Name: activityFinish})
+	w.RegisterActivityWithOptions(a.code, activity.RegisterOptions{Name: activityCode})
+	w.RegisterActivityWithOptions(a.release, activity.RegisterOptions{Name: activityRelease})
 }
 
 func (a *AgentActivities) claim(ctx context.Context, runID, workflowRunID string) (AgentClaim, error) {
@@ -263,7 +333,32 @@ func (a *AgentActivities) dispatch(ctx context.Context, runID string, epoch int6
 		return AgentStep{}, sanitize(ctx, classifyAgent(err))
 	}
 
-	return AgentStep{Terminal: out.Terminal, AwaitApproval: out.AwaitApproval}, nil
+	return AgentStep{Terminal: out.Terminal, AwaitApproval: out.AwaitApproval, AwaitCode: out.AwaitCode}, nil
+}
+
+func (a *AgentActivities) code(ctx context.Context, runID string, epoch int64, step int16) (AgentStep, error) {
+	id, err := uuid.Parse(runID)
+	if err != nil {
+		return AgentStep{}, sanitize(ctx, Classify(err, ClassInvalid, false))
+	}
+
+	out, err := heartbeating(ctx, func(ctx context.Context) (agent.DurableStep, error) {
+		return a.Runs.CodeDurable(ctx, id, epoch, step)
+	})
+	if err != nil {
+		return AgentStep{}, sanitize(ctx, classifyAgent(err))
+	}
+
+	return AgentStep{Terminal: out.Terminal}, nil
+}
+
+func (a *AgentActivities) release(ctx context.Context, runID string) error {
+	id, err := uuid.Parse(runID)
+	if err != nil {
+		return sanitize(ctx, Classify(err, ClassInvalid, false))
+	}
+
+	return sanitize(ctx, classifyAgent(a.Runs.ReleaseDurable(ctx, id)))
 }
 
 func (a *AgentActivities) finish(ctx context.Context, runID, status, reason string) error {
