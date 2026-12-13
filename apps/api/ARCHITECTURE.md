@@ -574,6 +574,30 @@ not silently change billing semantics while restructuring.
 If a cross-domain operation would create an import cycle, move it to its true initiating owner
 instead of adding a shared package, event bus or interface layer.
 
+### Connection pool budget
+
+`database.Open` takes an explicit per-process `config.DatabasePool`, so a replica's share of
+PostgreSQL's `max_connections` is known rather than pgx's `max(4, NumCPU)` default with a
+30-minute idle timeout. `config.Load` resolves one pool per role from the same optional
+variables; `cmd/api` uses the API pool and `cmd/worker` the worker pool. Explicit settings
+override any `pool_*` parameters in `DATABASE_URL`.
+
+| Variable                       | API default | Worker default | Bounds                   |
+| ------------------------------ | ----------- | -------------- | ------------------------ |
+| `DATABASE_MAX_CONNS`           | 16          | 10             | 1–200                    |
+| `DATABASE_MIN_CONNS`           | 2           | 1              | 0–max conns              |
+| `DATABASE_MAX_CONN_LIFETIME`   | `30m`       | `30m`          | `1m`–`24h` (+10% jitter) |
+| `DATABASE_MAX_CONN_IDLE_TIME`  | `5m`        | `5m`           | `10s`–max conn lifetime  |
+| `DATABASE_HEALTH_CHECK_PERIOD` | `30s`       | `30s`          | `1s`–`10m`               |
+
+Durations use Go syntax (`90s`, `1h`). Invalid values fail startup and name the role whose
+resolved pool is invalid. Size the database for
+`api replicas × API max + worker replicas × worker max` plus migrations (`cmd/migrate` and
+`cmd/secretsrotate` use 2) and operator sessions. Transactions are short and never span slow
+external calls, so a saturated pool makes callers wait for a connection (bounded by their
+context) instead of failing; the worker's smaller pool delays activities rather than raising
+the database budget. Tests keep pgx defaults (a zero `DatabasePool`).
+
 ## 5. Concurrency and lifecycle
 
 Services are long-lived and called concurrently. Keep request state in locals and parameters,
