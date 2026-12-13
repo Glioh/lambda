@@ -29,6 +29,13 @@ type AgentBill struct {
 	SettledAt        pgtype.Timestamptz
 }
 
+type AgentBillExtension struct {
+	RunID       uuid.UUID
+	ExtensionID uuid.UUID
+	DispatchBy  time.Time
+	CreatedAt   time.Time
+}
+
 type AgentCostOperation struct {
 	RunID       uuid.UUID
 	OperationID uuid.UUID

@@ -93,6 +93,7 @@ func run(logger *slog.Logger, level *slog.LevelVar) error {
 	projects := project.NewService(pool, attachments)
 	chats := chat.NewService(pool, projects, credits, attachments)
 	agentRuns := agent.NewService(pool, chats)
+	durableBilling(agentRuns, credits, cfg.AgentDurableModel)
 	agentRuns.SetControls(agent.Controls{
 		Disabled: cfg.AgentDisabled, ToolsDisabled: cfg.AgentToolsDisabled,
 		ConnectorsDisabled: cfg.AgentConnectorsDisabled, CodeDisabled: cfg.AgentCodeDisabled,
@@ -266,3 +267,17 @@ func newSecretStore(cfg config.Secrets, pool *pgxpool.Pool, logger *slog.Logger)
 
 // sandboxShutdownTimeout bounds the final destroy of in-flight sandboxes after the server drains.
 const sandboxShutdownTimeout = 20 * time.Second
+
+// durableBilling quotes durable runs against the configured live model's rate card (ADR 0017
+// amendment 2026-12-12). Detach (this process) freezes the quote; the worker reserves and settles.
+func durableBilling(runs *agent.Service, credits *usage.Service, m config.DurableModel) {
+	if m.Enabled() {
+		runs.SetDurableBilling(credits, agent.DurableBillingPlan{
+			RateVersion: m.RateVersion,
+			Rates: usage.AgentRateCard{
+				ModelSnapshot: m.Model, InputPerMillion: m.InputPerMillion, CachedPerMillion: m.CachedPerMillion,
+				OutputPerMillion: m.OutputPerMillion, SandboxPerSecond: m.SandboxPerSecond,
+			},
+		})
+	}
+}

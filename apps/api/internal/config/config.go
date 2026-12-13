@@ -35,6 +35,7 @@ type Config struct {
 	AgentSandboxDisabled    bool
 	AgentBlockedTools       []string
 	AgentDurableEnabled     bool
+	AgentDurableModel       DurableModel
 	Temporal                Temporal
 }
 
@@ -54,6 +55,11 @@ func Load(getenv func(string) string) (Config, error) {
 	durableEnabled := denyFlag(getenv, "AGENT_DURABLE_ENABLED", false)
 	if durableEnabled && !temporal.Enabled() {
 		return Config{}, errors.New("AGENT_DURABLE_ENABLED requires TEMPORAL_ADDRESS")
+	}
+
+	durableModel, err := LoadDurableModel(getenv, durableEnabled)
+	if err != nil {
+		return Config{}, err
 	}
 
 	databaseURL := getenv("DATABASE_URL")
@@ -162,6 +168,7 @@ func Load(getenv func(string) string) (Config, error) {
 		AgentSandboxDisabled:    denyFlag(getenv, "AGENT_SANDBOX_DISABLED", true),
 		AgentBlockedTools:       engineeringUsers(getenv("AGENT_BLOCKED_TOOLS")),
 		AgentDurableEnabled:     durableEnabled,
+		AgentDurableModel:       durableModel,
 		Temporal:                temporal,
 		R2:                      r2,
 		E2B:                     e2b,

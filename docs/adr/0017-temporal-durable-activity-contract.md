@@ -163,3 +163,108 @@ the payload rule) and Temporal Cloud vs self-hosting are deployment decisions ou
 - Rejected: Temporal as source of truth for run state (breaks deletion and existing transactions);
   an in-Go workflow engine (#112 forbids it); a separate message broker for maintenance (Temporal
   task queues and schedules already provide retryable, leased delivery).
+
+## Amendment 2026-12-12: real effects inside durable steps (#113)
+
+Durable steps originally ran only the scripted mock model, refused opaque continuation and never
+offloaded context. This amendment records how real effects keep the payload rule and converge
+after retries. Everything below stays behind `AGENT_DURABLE_ENABLED`.
+
+### Model, connector, continuation and context
+
+- **Live model.** `agent.DurableModelFor(live)` runs a request that names a scripted scenario on
+  the deterministic mock and any other request on the configured `ai` adapter; with none
+  configured it fails closed (`failed/invalid_config`). The GitHub MCP configuration may run
+  durably when its connector is wired; dispatch keeps the shared trusted boundary, with a
+  per-activity connector time budget (each call keeps its own timeout and the run keeps its
+  four-execution cap).
+- **Continuation.** An accepted continuation is written to `agent_durable_continuations` in the
+  transaction that records its attempt; the attempt's committed result already carries its
+  digest. The next step reloads it from the previous step's authoritative attempt, re-checks the
+  digest and resumes only on the identical adapter route. A missing or altered row ends the run
+  `incomplete/continuation_lost`; another route ends it `incomplete/unsupported_continuation`.
+  Continuation is content: it never enters workflow history and cascades with the Chat.
+- **Context offload (AH5.1).** Steps prepare context exactly like request-owned runs, but each
+  offloaded tool result is published with `artifact.PublishJSONOnce` under the identity
+  `uuidv5(run, "agent-durable-context:" + call)`. A retried step recomputes the same decisions
+  and gets the committed Artifact back; a pending row from an interrupted attempt is completed
+  under its identity-derived key; a spent (incomplete) identity is never reused. Context is
+  prepared before the attempt row is started, so a failed or retried publication never consumes
+  one of the step's two paid attempts. Artifact publication therefore runs inside the versioned
+  `agent.v1.step` activity, fenced by the epoch check and idempotent by identity, rather than as
+  a separate activity: it has no effect beyond its committed row.
+
+### Code Mode and sandbox lifecycle
+
+- **Activities.** `agent.v1.code` (120 s / 8 s heartbeat, retry as `agent.v1.dispatch`) runs one
+  Code Mode call; `agent.v1.release` (60 s, 5 s ×2 capped 5 min, 10 attempts) destroys the
+  sandbox of a terminal run and is a no-op for a running one, so a stale execution can never tear
+  down the current one's sandbox. Dispatch stops before a Code Mode call (`AwaitCode`); the
+  workflow runs `agent.v1.code`, then dispatch continues after it. Release runs in a disconnected
+  context when the workflow closes, after cancellation too; exhaustion leaves the allocation
+  `cleanup_pending` for the sandbox sweep. Both are behind `workflow.GetVersion("agent-effects")`
+  version 1, and a history captured from the pre-amendment workflow is replayed in tests.
+- **Recorded inputs.** Before any sandbox work `agent_durable_code_executions` records, under the
+  durable row lock and epoch, the code digest, the digest of runtime + determinism prelude +
+  bridge bootstrap, the runtime, a 32-bit PRNG seed and a frozen clock. The prelude pins
+  `Math.random`, `Date`/`Date.now`, `performance.now`, `process.hrtime`, `crypto.randomBytes`,
+  `crypto.randomUUID` and `getRandomValues` to them. Nested tool calls already have stable,
+  digest-checked identities and replay committed results. This is a replay constraint for
+  cooperative guest code, not an isolation control; request-owned Code Mode is unchanged.
+- **Crash outcomes.** A committed result replays without execution. A record left `started` is
+  classified by the next attempt after it destroys any leftover sandbox: if the run never had a
+  sandbox allocation no guest ran, so the call is retried once under the recorded seed and clock
+  (and only if the recorded guest program digest still matches); otherwise the run's one sandbox
+  (ADR 0015) is spent and the guest may have run, so the run ends
+  `incomplete/code_effect_unknown`. The guest never runs twice and no sandbox outlives the
+  activity attempt that classifies it.
+- **Wiring.** `cmd/worker` enables durable Code Mode only when E2B is configured and both
+  `AGENT_CODE_DISABLED` and `AGENT_SANDBOX_DISABLED` are false; both default to disabled.
+
+### Billing inside durable steps (AH5, ADR 0013)
+
+- **Quote.** With a rate card configured (`AGENT_DURABLE_MODEL`, `AGENT_DURABLE_RATE_VERSION`,
+  `AGENT_DURABLE_RATES`; a live model without one fails config), detach freezes a quote on
+  `agent_durable_runs.quote`: rate card, ceiling = (model invocation budget + 1 paid retry) ×
+  the uncached worst case of one invocation, plus one 30 s sandbox budget when Code Mode is
+  wired; a five-minute expiry and dispatch window; a fingerprint over run, rate version,
+  ceilings and request. A ceiling over $1 refuses the detach. Detach is the owner's confirmation
+  on the engineering route; the user-facing quote screen is still product work.
+- **Reserve.** `agent.v1.reserve` (short retry policy, version 2) converts the quote into the
+  run's hold with `usage.ReserveAgent`, idempotent by run and fingerprint. An unaffordable hold or
+  a quote that expired before its first reservation ends the run `budget_exhausted/billing`
+  before any paid work. A billed deployment refuses a paid model for an unquoted run
+  (`failed/billing_unavailable`).
+- **Admission.** Every paid operation is admitted before I/O under a stable identity: each model
+  attempt by its attempt ID (admitted before the attempt row starts, so a crash in between only
+  over-reserves), each Code Mode execution by `uuidv5(run, invocation, call, attempt)`. A
+  refused admission ends the run `budget_exhausted/billing`; replays admit nothing.
+- **Settle.** `agent.v1.settle` runs when the workflow closes (after release, disconnected, 20
+  attempts) and computes facts only from committed rows that cannot change once the run is
+  terminal: summed attempt usage, durable attempts without a recorded result, Code Mode calls.
+  All-final usage settles one charge; any unknown component (an unrecorded attempt, unmetered
+  sandbox time under a non-zero sandbox rate) keeps the bill pending for
+  `agent_billing_reconcile`; platform faults (`durable_activity_failed`, `durable_claim_failed`,
+  `workflow_lost`, `continuation_lost`, `billing_identity`) are waived. Retries compute identical
+  facts, and `usage.SettleAgent` accepts only the identical settlement digest, so a retry, a
+  second closing workflow or the reconciler never settles twice.
+- **Approval waits: bounded dispatch-window extension (decision).** An approval may wait up to
+  five minutes, so the post-approval model step can fall outside the quote's five-minute
+  dispatch window. A re-quote would need a fresh user confirmation in the middle of a run and
+  could change prices, which AH5.2 forbids after confirmation. Instead, when dispatch consumes a
+  resolved approval (approved, denied or expired), `usage.ExtendAgentDispatch` moves the hold's
+  last-dispatch deadline to now + 5 min, keyed by the approval ID (idempotent), at most four
+  times and never past 30 minutes after the hold. Ceiling, rate card and exposure limits do not
+  change, so an extension adds no liability; `reconcile_by` moves with it (72 h after the last
+  dispatch). A refused extension is not hidden: the next paid step is refused admission and the
+  run ends `budget_exhausted/billing`. A run that idles past its window without an approval is
+  refused the same way.
+
+### Persistent Temporal
+
+Production durable mode needs PostgreSQL-backed (or Temporal Cloud) persistence and a dedicated
+namespace with 7-day retention; the dev server is test-only. `apps/api/compose.yaml` adds a
+`temporal-persistent` profile (PostgreSQL 17, `temporalio/server:1.32.2`, schema via
+`temporalio/admin-tools:1.32.3`, namespace `lambda` with 168 h retention on port 57234) next to the
+unchanged in-memory `temporal` service on 57233. Requirements and operations are in
+`apps/api/ARCHITECTURE.md` and the AH7 runbook.

@@ -1,0 +1,5 @@
+# Dynamic config for the persistent Temporal service in compose.yaml (profile
+# temporal-persistent). Values here are local defaults; production sets its own.
+limit.maxIDLength:
+  - value: 255
+    constraints: {}

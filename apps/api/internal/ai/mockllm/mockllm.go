@@ -27,6 +27,9 @@ type Config struct {
 	TokensMax int
 	// ErrorRate is the fraction of requests, from 0 to 1, answered with HTTP 500.
 	ErrorRate float64
+	// Script, when set, answers every streamed request with its Reply (text or tool calls)
+	// instead of the fixed vocabulary. It is for tests of tool-calling clients only.
+	Script func(ScriptRequest) Reply `json:"-"`
 }
 
 // Stats counts the requests a Server has handled.
@@ -126,6 +129,11 @@ func (s *Server) completions(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, http.StatusInternalServerError, errorBody("Injected mock failure"))
 		}
 
+		return
+	}
+
+	if s.config.Script != nil {
+		s.scripted(w, r, body)
 		return
 	}
 

@@ -25,6 +25,7 @@ import (
 	"github.com/Glioh/lambda/apps/api/internal/artifact"
 	"github.com/Glioh/lambda/apps/api/internal/chat"
 	"github.com/Glioh/lambda/apps/api/internal/sandbox"
+	"github.com/Glioh/lambda/apps/api/internal/usage"
 	"github.com/Glioh/lambda/apps/api/internal/user"
 )
 
@@ -115,6 +116,8 @@ type Service struct {
 	activeRuns            map[uuid.UUID]*activeExecution
 	releaser              RunReleaser
 	writeBackend          WriteBackend
+	billing               *usage.Service
+	billingPlan           DurableBillingPlan
 }
 
 // RunReleaser frees run-owned external resources, such as a sandbox, once a run is terminal.
@@ -516,6 +519,10 @@ func (s *Service) RecordAttempt(
 		}
 
 		return true, nil
+	}
+
+	if err := recordDurableContinuation(ctx, q, runID, attemptID, outcome, result.Continuation); err != nil {
+		return false, err
 	}
 
 	count, err := q.CountAgentAttempts(ctx, runID)

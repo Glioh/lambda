@@ -381,11 +381,25 @@ replayable projection in `agent/observe.go`. No owner imports `durable`.
   and the completed tool results, with a deterministic invocation ID and deadline, so a retry has
   the same step fingerprint. A committed result replays without a model call. A `started`
   attempt without a recorded result is marked `unknown`; at most two invocations per step, and
-  retries consume the run's invocation budget. Durable steps never offload context to artifacts
-  and refuse opaque continuation (`incomplete/unsupported_continuation`).
+  retries consume the run's invocation budget. Context is offloaded to Artifacts under
+  identities derived from the run and call (`artifact.PublishJSONOnce`), so a retried step
+  republishes nothing; opaque continuation is stored in `agent_durable_continuations` with its
+  attempt and reloaded, digest-checked and route-bound, by the next step (ADR 0017 amendment).
 - **Tools.** `DispatchDurable` reuses `dispatchCalls`/`DispatchTool`; completed calls replay. A
   reservation without a result is an unknown effect: the run ends `incomplete/tool_effect_unknown`
   and the call is never re-executed (AH7.2 adds per-effect-class reconciliation).
+- **Code Mode and sandbox.** Dispatch hands a Code Mode call to its own `agent.v1.code`
+  activity (`CodeDurable`), which records the guest's inputs (code/bootstrap digests, runtime,
+  PRNG seed, frozen clock) in `agent_durable_code_executions` before any sandbox work and pins
+  them in the guest. After a crash the call replays, retries once if no sandbox was ever
+  allocated, or ends `incomplete/code_effect_unknown`; `agent.v1.release` destroys a terminal
+  run's sandbox when the workflow closes. Both are behind `workflow.GetVersion("agent-effects")`.
+- **Billing.** With `AGENT_DURABLE_MODEL` and its rate card set, detach freezes a quote on the
+  durable run; `agent.v1.reserve` creates the AH5 hold, every model attempt and Code Mode
+  execution is admitted under a stable operation ID before I/O, and `agent.v1.settle` settles
+  once from committed facts when the workflow closes (unknown usage stays pending; platform
+  faults are waived). A resolved approval extends the hold's dispatch window by up to five
+  minutes, keyed by the approval (`usage.ExtendAgentDispatch`); ceiling and prices never change.
 - **Worker loss.** Worker shutdown cancels an activity with cause `ErrExecutorLost`;
   `finishInterrupted` then records nothing and Temporal retries the activity on another worker.
   Workflow cancellation cancels normally and the workflow finalizes `cancelled` in a disconnected
@@ -402,8 +416,16 @@ replayable projection in `agent/observe.go`. No owner imports `durable`.
   `GET /api/agent-runs/{runId}/observe` streams `agent.event.v1` with monotonic `id`s derived
   from committed rows and resumes from `Last-Event-ID`; observers never block workers and a
   browser disconnect does not cancel a durable run. `AGENT_DURABLE_ENABLED` requires
-  `TEMPORAL_ADDRESS`; routes stay engineering-only. Durable mode uses the scripted mock model,
-  like the request-owned routes.
+  `TEMPORAL_ADDRESS`; routes stay engineering-only. `agent.DurableModelFor` runs scripted
+  scenarios on the mock model and other requests on the configured live adapter (none by default).
+- **Production Temporal.** Durable mode requires persistent Temporal: history and visibility
+  in a durable store (PostgreSQL 12+ via `temporal-sql-tool` schema setup and upgrade on every
+  server upgrade, or Temporal Cloud), a dedicated namespace with explicit retention (7 days, the
+  payload rule makes longer retention unnecessary), backups of the Temporal database, and TLS
+  plus per-namespace credentials on the frontend. The in-memory dev server loses every open
+  workflow on restart and is for tests only. `compose.yaml` profile `temporal-persistent`
+  (frontend 57234, namespace `lambda`, 168 h retention) is the local reference setup;
+  `TestPersistentTemporalSurvivesServerRestart` restarts it while a workflow waits.
 - **Tests.** `internal/durable` tests need `TEST_TEMPORAL_ADDRESS` (compose service `temporal`,
   port 57233, namespace `lambda-test`) and `TEST_DATABASE_URL`; they skip otherwise.
 

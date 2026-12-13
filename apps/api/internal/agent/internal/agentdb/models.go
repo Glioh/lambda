@@ -55,6 +55,33 @@ type AgentDurableAttempt struct {
 	UpdatedAt  time.Time
 }
 
+type AgentDurableCodeExecution struct {
+	RunID               uuid.UUID
+	InvocationID        uuid.UUID
+	ProviderCallID      string
+	Epoch               int64
+	Attempts            int16
+	CodeSha256          []byte
+	BootstrapSha256     []byte
+	Runtime             string
+	Seed                int64
+	ClockMs             int64
+	State               string
+	SandboxAllocationID uuid.NullUUID
+	CreatedAt           time.Time
+	UpdatedAt           time.Time
+}
+
+type AgentDurableContinuation struct {
+	RunID         uuid.UUID
+	AttemptID     uuid.UUID
+	RouteProvider string
+	RouteModel    string
+	RouteVersion  string
+	State         []byte
+	CreatedAt     time.Time
+}
+
 type AgentDurableRun struct {
 	RunID             uuid.UUID
 	UserID            uuid.UUID
@@ -65,6 +92,7 @@ type AgentDurableRun struct {
 	CancelRequestedAt pgtype.Timestamptz
 	CreatedAt         time.Time
 	UpdatedAt         time.Time
+	Quote             []byte
 }
 
 type AgentNestedCall struct {

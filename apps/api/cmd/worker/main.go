@@ -15,6 +15,8 @@ import (
 	"time"
 
 	"github.com/Glioh/lambda/apps/api/internal/agent"
+	"github.com/Glioh/lambda/apps/api/internal/ai"
+	"github.com/Glioh/lambda/apps/api/internal/ai/openai"
 	"github.com/Glioh/lambda/apps/api/internal/artifact"
 	"github.com/Glioh/lambda/apps/api/internal/attachment"
 	"github.com/Glioh/lambda/apps/api/internal/chat"
@@ -73,6 +75,7 @@ func run(logger *slog.Logger) error {
 
 	chats := chat.NewService(pool, project.NewService(pool, attachments), credits, attachments)
 	runs := agent.NewService(pool, chats)
+	durableBilling(runs, credits, cfg.AgentDurableModel)
 	runs.SetControls(agent.Controls{
 		Disabled: cfg.AgentDisabled, ToolsDisabled: cfg.AgentToolsDisabled,
 		ConnectorsDisabled: cfg.AgentConnectorsDisabled, CodeDisabled: cfg.AgentCodeDisabled,
@@ -120,6 +123,8 @@ func run(logger *slog.Logger) error {
 		runs.SetRunReleaser(sandboxes)
 		sandboxes.SetAdmissionDisabled(cfg.AgentSandboxDisabled)
 
+		enableDurableCode(runs, sandboxes, cfg)
+
 		jobs = append(jobs, durable.Job{
 			Name: "sandbox_sweep", Every: 30 * time.Second, Timeout: 2 * time.Minute,
 			Run: func(ctx context.Context) error { _, err := sandboxes.SweepOnce(ctx); return err },
@@ -147,11 +152,47 @@ func run(logger *slog.Logger) error {
 
 	var activities *durable.AgentActivities
 	if cfg.AgentDurableEnabled {
-		// Public durable runs use the deterministic mock model, like request-owned runs.
-		activities = &durable.AgentActivities{Runs: runs, ModelFor: agent.ScriptedModelFor}
+		// Scripted scenarios use the deterministic mock model; any other request uses the
+		// configured live model, which is always billed. Without one such requests fail closed.
+		activities = &durable.AgentActivities{Runs: runs, ModelFor: agent.DurableModelFor(liveModel(cfg))}
 	}
 
 	logger.Info("durable worker started", "agent_runs", activities != nil, "jobs", len(jobs))
 
 	return workflows.RunWorkers(ctx, durable.WorkerOptions{}, jobs, activities)
+}
+
+// enableDurableCode wires durable Code Mode only when its existing flags allow it (both default
+// to disabled); the controls keep the tool out of every catalog otherwise.
+func enableDurableCode(runs *agent.Service, sandboxes *sandbox.Service, cfg config.Config) {
+	if !cfg.AgentCodeDisabled && !cfg.AgentSandboxDisabled {
+		runs.SetCodeSandbox(sandboxes)
+	}
+}
+
+// durableBilling quotes durable runs against the configured live model's rate card (ADR 0017
+// amendment 2026-12-12). Detach (this process) freezes the quote; the worker reserves and settles.
+func durableBilling(runs *agent.Service, credits *usage.Service, m config.DurableModel) {
+	if m.Enabled() {
+		runs.SetDurableBilling(credits, agent.DurableBillingPlan{
+			RateVersion: m.RateVersion,
+			Rates: usage.AgentRateCard{
+				ModelSnapshot: m.Model, InputPerMillion: m.InputPerMillion, CachedPerMillion: m.CachedPerMillion,
+				OutputPerMillion: m.OutputPerMillion, SandboxPerSecond: m.SandboxPerSecond,
+			},
+		})
+	}
+}
+
+func liveModel(cfg config.Config) ai.InvocationModel {
+	if !cfg.AgentDurableModel.Enabled() {
+		return nil
+	}
+
+	return openai.NewModel(
+		&http.Client{Timeout: 2 * time.Minute},
+		cfg.OpenAIKey,
+		cfg.OpenAIBaseURL,
+		cfg.AgentDurableModel.Model,
+	)
 }

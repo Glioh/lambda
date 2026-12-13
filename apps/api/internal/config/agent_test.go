@@ -43,3 +43,39 @@ func TestAgentControlsDefaultClosedAndIndependent(t *testing.T) {
 		t.Fatalf("controls: %+v", cfg)
 	}
 }
+
+func TestDurableLiveModelRequiresARateCard(t *testing.T) {
+	env := map[string]string{
+		"DATABASE_URL": "fixture", "WORKOS_CLIENT_ID": "fixture", "WORKOS_API_KEY": "fixture",
+		"AGENT_DURABLE_ENABLED": "true", "TEMPORAL_ADDRESS": "localhost:7233", "OPENAI_API_KEY": "fixture",
+		"AGENT_DURABLE_MODEL": "gpt-mock",
+	}
+
+	load := func() (Config, error) { return Load(func(key string) string { return env[key] }) }
+
+	if _, err := load(); err == nil {
+		t.Fatal("live durable model accepted without a rate card")
+	}
+
+	env["AGENT_DURABLE_RATE_VERSION"] = "v1"
+	for _, bad := range []string{"1,2,3", "1,2,3,x", "1,-2,3,4", "1,2,3,4", "10,2,3,2000000"} {
+		env["AGENT_DURABLE_RATES"] = bad
+		if _, err := load(); err == nil {
+			t.Fatalf("rates %q accepted", bad)
+		}
+	}
+
+	env["AGENT_DURABLE_RATES"] = "150000, 75000, 600000, 30"
+
+	cfg, err := load()
+	if err != nil || !cfg.AgentDurableModel.Enabled() || cfg.AgentDurableModel.OutputPerMillion != 600_000 ||
+		cfg.AgentDurableModel.SandboxPerSecond != 30 {
+		t.Fatalf("cfg=%+v err=%v", cfg.AgentDurableModel, err)
+	}
+
+	delete(env, "OPENAI_API_KEY")
+
+	if _, err := load(); err == nil {
+		t.Fatal("live durable model accepted without a provider key")
+	}
+}
