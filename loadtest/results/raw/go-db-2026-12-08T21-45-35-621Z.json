@@ -1,0 +1,107 @@
+[
+	{
+		"calls": 1522,
+		"mean_ms": 0.04639045926412618,
+		"query": "-- name: ListOwnedChatHistory :many SELECT m.id, m.role, m.type, m.content, m.created_at, m.updated_at, m.completion_status, a.id AS attachment_id, a.mime_type,",
+		"rows": 2283,
+		"total_ms": 70.6062790000001
+	},
+	{
+		"calls": 624,
+		"mean_ms": 0.11073295512820505,
+		"query": "-- name: AppendCompletion :exec INSERT INTO messages (chat_id, position, role, type, content, generation_id, completion_status) SELECT $1, coalesce(max(position",
+		"rows": 624,
+		"total_ms": 69.09736400000006
+	},
+	{
+		"calls": 761,
+		"mean_ms": 0.0868783048620237,
+		"query": "-- name: CreateProjectWorkspace :one INSERT INTO project_workspaces (user_id, name) VALUES ($1, $2) RETURNING id, user_id, name, created_at, updated_at, name_so",
+		"rows": 761,
+		"total_ms": 66.11438999999997
+	},
+	{
+		"calls": 445,
+		"mean_ms": 0.12770694606741567,
+		"query": "-- name: AppendMessage :one INSERT INTO messages (chat_id, position, role, type, content) SELECT $1, coalesce(max(position), $5) + $6, $2, $3, $4 FROM messages ",
+		"rows": 445,
+		"total_ms": 56.829590999999986
+	},
+	{
+		"calls": 761,
+		"mean_ms": 0.07062458475689881,
+		"query": "-- name: CreateChat :one INSERT INTO chats (project_workspace_id) VALUES ($1) RETURNING id, project_workspace_id, created_at, updated_at, pending_generation_id,",
+		"rows": 761,
+		"total_ms": 53.745308999999956
+	},
+	{
+		"calls": 1522,
+		"mean_ms": 0.030800298948751643,
+		"query": "-- name: LockOwnedChat :one SELECT c.id, c.project_workspace_id FROM chats c JOIN project_workspaces p ON p.id = c.project_workspace_id WHERE c.id = $1 AND p.us",
+		"rows": 1522,
+		"total_ms": 46.87805500000003
+	},
+	{
+		"calls": 761,
+		"mean_ms": 0.06056351511169516,
+		"query": "-- name: ChargeCredit :one INSERT INTO credit_usage AS u (user_id, window_started_at, credits_used) VALUES ($1, now(), $4) ON CONFLICT (user_id) DO UPDATE SET w",
+		"rows": 761,
+		"total_ms": 46.08883499999998
+	},
+	{
+		"calls": 3044,
+		"mean_ms": 0.013939188239159007,
+		"query": "-- name: GetUserByWorkOSID :one SELECT id, workos_user_id, plan, created_at, updated_at, workos_external_id_synced_at, workos_external_id_conflict FROM users WH",
+		"rows": 3044,
+		"total_ms": 42.43088900000015
+	},
+	{
+		"calls": 761,
+		"mean_ms": 0.05229035742444152,
+		"query": "-- name: StartGeneration :exec UPDATE chats SET pending_generation_id = gen_random_uuid() WHERE id = $1",
+		"rows": 761,
+		"total_ms": 39.792962
+	},
+	{
+		"calls": 316,
+		"mean_ms": 0.11477471835443034,
+		"query": "-- name: AppendMessage :one INSERT INTO messages (chat_id, position, role, type, content) SELECT $1, coalesce(max(position), $5) + $6, $2, $3, $4 FROM messages ",
+		"rows": 316,
+		"total_ms": 36.26881099999999
+	},
+	{
+		"calls": 761,
+		"mean_ms": 0.04737672404730616,
+		"query": "-- name: CompletionHistory :many SELECT id, position, role, type, content, summary_through_position, ARRAY(SELECT a.width FROM attachments a WHERE a.message_id=",
+		"rows": 761,
+		"total_ms": 36.05368700000001
+	},
+	{
+		"calls": 761,
+		"mean_ms": 0.03148067279894874,
+		"query": "-- name: ClaimGeneration :one UPDATE chats SET claimed_generation_id = pending_generation_id WHERE id = $1 AND pending_generation_id IS NOT NULL AND claimed_gen",
+		"rows": 761,
+		"total_ms": 23.95679199999999
+	},
+	{
+		"calls": 761,
+		"mean_ms": 0.029168457293035497,
+		"query": "-- name: SetGeneratedProjectWorkspaceName :execrows UPDATE project_workspaces SET name = $1, name_source = $4 WHERE id = $2 AND user_id = $3 AND name_source = $",
+		"rows": 761,
+		"total_ms": 22.19719599999996
+	},
+	{
+		"calls": 761,
+		"mean_ms": 0.020632206307490155,
+		"query": "-- name: FinishGeneration :execrows UPDATE chats SET pending_generation_id = $3 WHERE id = $1 AND pending_generation_id = $2 AND claimed_generation_id = $2",
+		"rows": 761,
+		"total_ms": 15.701109000000006
+	},
+	{
+		"calls": 137,
+		"mean_ms": 0.1018557080291971,
+		"query": "-- name: AppendCompletion :exec INSERT INTO messages (chat_id, position, role, type, content, generation_id, completion_status) SELECT $1, coalesce(max(position",
+		"rows": 137,
+		"total_ms": 13.954231999999998
+	}
+]

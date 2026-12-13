@@ -1,0 +1,255 @@
+{
+	"root_group": {
+		"name": "",
+		"path": "",
+		"id": "d41d8cd98f00b204e9800998ecf8427e",
+		"groups": {},
+		"checks": {
+			"GET /api/projects succeeded": {
+				"path": "::GET /api/projects succeeded",
+				"id": "48bb5e659bd08b5ed5ba6088b4cc4faa",
+				"passes": 1928,
+				"fails": 35,
+				"name": "GET /api/projects succeeded"
+			},
+			"GET /api/usage succeeded": {
+				"name": "GET /api/usage succeeded",
+				"path": "::GET /api/usage succeeded",
+				"id": "91601bd88c95fa5f5c1f4e8bfa5d549f",
+				"passes": 2449,
+				"fails": 0
+			},
+			"POST /api/projects succeeded": {
+				"fails": 0,
+				"name": "POST /api/projects succeeded",
+				"path": "::POST /api/projects succeeded",
+				"id": "bed374f8bd4886d2eafcaf0c0afcf0b5",
+				"passes": 343
+			},
+			"GET /api/projects/:id succeeded": {
+				"id": "c3f2af04dd250ab8897096eec4a4f70b",
+				"passes": 686,
+				"fails": 0,
+				"name": "GET /api/projects/:id succeeded",
+				"path": "::GET /api/projects/:id succeeded"
+			},
+			"GET /api/projects/:id/messages succeeded": {
+				"name": "GET /api/projects/:id/messages succeeded",
+				"path": "::GET /api/projects/:id/messages succeeded",
+				"id": "9c2429a3e51f0c3fc6a524939818c201",
+				"passes": 2551,
+				"fails": 0
+			},
+			"chat stream completed": {
+				"name": "chat stream completed",
+				"path": "::chat stream completed",
+				"id": "e8617c7a42182a9f333bf57f44c369a6",
+				"passes": 1250,
+				"fails": 0
+			},
+			"chat stream has no error event": {
+				"fails": 0,
+				"name": "chat stream has no error event",
+				"path": "::chat stream has no error event",
+				"id": "e692838734ce578d8bc97af97b10dc03",
+				"passes": 1250
+			},
+			"POST /api/projects/:id/messages succeeded": {
+				"name": "POST /api/projects/:id/messages succeeded",
+				"path": "::POST /api/projects/:id/messages succeeded",
+				"id": "2b0274e011ca93e12d20bfa94f51405d",
+				"passes": 856,
+				"fails": 0
+			},
+			"POST /api/projects/:id/messages/:id/retry succeeded": {
+				"path": "::POST /api/projects/:id/messages/:id/retry succeeded",
+				"id": "2037b57790cfddeb89ae932c943f2774",
+				"passes": 40,
+				"fails": 0,
+				"name": "POST /api/projects/:id/messages/:id/retry succeeded"
+			},
+			"PATCH /api/projects/:id succeeded": {
+				"name": "PATCH /api/projects/:id succeeded",
+				"path": "::PATCH /api/projects/:id succeeded",
+				"id": "7f3bdbca9143f12c329710e6fb444990",
+				"passes": 16,
+				"fails": 0
+			},
+			"POST /api/projects/:id/messages/:id/edit-and-resend succeeded": {
+				"name": "POST /api/projects/:id/messages/:id/edit-and-resend succeeded",
+				"path": "::POST /api/projects/:id/messages/:id/edit-and-resend succeeded",
+				"id": "4fca6ddeda90ecf37aaf06013ca3ddfe",
+				"passes": 11,
+				"fails": 0
+			},
+			"DELETE /api/projects/:id succeeded": {
+				"path": "::DELETE /api/projects/:id succeeded",
+				"id": "8f2d1bbb32caef7804391a6468e79bdf",
+				"passes": 11,
+				"fails": 0,
+				"name": "DELETE /api/projects/:id succeeded"
+			}
+		}
+	},
+	"metrics": {
+		"http_req_duration{kind:api}": {
+			"p(90)": 18.455970000000026,
+			"p(95)": 30.3018,
+			"p(99)": 82.15824899999997,
+			"max": 333.8294,
+			"avg": 6.339251375020445,
+			"med": 1.044,
+			"thresholds": {
+				"p(95)<500": false,
+				"p(99)<1000": false
+			}
+		},
+		"sessions_completed": {
+			"rate": 1.7882617888276615,
+			"count": 343
+		},
+		"data_sent": {
+			"rate": 11052.823815854868,
+			"count": 2120002
+		},
+		"chat_stream_error_rate": {
+			"fails": 1250,
+			"passes": 0,
+			"thresholds": {
+				"rate<0.01": false
+			},
+			"value": 0
+		},
+		"http_req_failed": {
+			"passes": 35,
+			"fails": 13458,
+			"value": 0.00259393759727266
+		},
+		"checks": {
+			"fails": 35,
+			"passes": 11391,
+			"thresholds": {
+				"rate>0.99": false
+			},
+			"value": 0.996936810782426
+		},
+		"http_req_duration{expected_response:true}": {
+			"med": 1.06075,
+			"p(90)": 94.84316000000005,
+			"p(95)": 4482.42857,
+			"p(99)": 6617.305776,
+			"max": 10648.046,
+			"avg": 443.33568807400775
+		},
+		"http_req_connecting": {
+			"p(90)": 0,
+			"p(95)": 0,
+			"p(99)": 0.5269,
+			"max": 8.4261,
+			"avg": 0.02763957607648412,
+			"med": 0
+		},
+		"http_req_blocked": {
+			"p(99)": 0.5994,
+			"max": 8.4261,
+			"avg": 0.033795012228562994,
+			"med": 0,
+			"p(90)": 0,
+			"p(95)": 0
+		},
+		"http_req_duration": {
+			"p(95)": 4479.2273399999995,
+			"p(99)": 6616.450655999999,
+			"max": 10648.046,
+			"avg": 442.18570296449985,
+			"med": 1.06,
+			"p(90)": 94.12026000000013
+		},
+		"http_req_sending": {
+			"med": 0,
+			"p(90)": 0,
+			"p(95)": 0,
+			"p(99)": 0.5198160000000001,
+			"max": 2.8532,
+			"avg": 0.011272089231453331
+		},
+		"iteration_duration": {
+			"avg": 74579.12024635568,
+			"med": 72542.0418,
+			"p(90)": 115893.68852000001,
+			"p(95)": 126046.36511999997,
+			"p(99)": 137060.92506799992,
+			"max": 141174.8191
+		},
+		"chat_stream_duration": {
+			"avg": 4711.133572479992,
+			"med": 4658.43915,
+			"p(90)": 6651.8101400000005,
+			"p(95)": 7576.334614999999,
+			"p(99)": 9283.139698,
+			"max": 10648.046
+		},
+		"vus_max": {
+			"value": 250,
+			"min": 250,
+			"max": 250
+		},
+		"http_req_waiting": {
+			"p(95)": 33.4589,
+			"p(99)": 90.891896,
+			"max": 289.8797,
+			"avg": 6.788425042614672,
+			"med": 1.0516,
+			"p(90)": 19.38252
+		},
+		"http_req_receiving": {
+			"avg": 435.3860058326529,
+			"med": 0,
+			"p(90)": 1.0075800000000001,
+			"p(95)": 4476.75128,
+			"p(99)": 6608.56824,
+			"max": 10590.8608
+		},
+		"http_req_tls_handshaking": {
+			"p(90)": 0,
+			"p(95)": 0,
+			"p(99)": 0,
+			"max": 0,
+			"avg": 0,
+			"med": 0
+		},
+		"chat_stream_tokens": {
+			"p(95)": 307,
+			"p(99)": 318,
+			"max": 320,
+			"avg": 201.7672,
+			"med": 203,
+			"p(90)": 294
+		},
+		"vus": {
+			"max": 250,
+			"value": 1,
+			"min": 1
+		},
+		"data_received": {
+			"count": 37625526,
+			"rate": 196164.1120418125
+		},
+		"http_req_failed{kind:api}": {
+			"passes": 35,
+			"fails": 12183,
+			"thresholds": {
+				"rate<0.01": false
+			},
+			"value": 0.0028646259616958588
+		},
+		"http_reqs": {
+			"count": 13493,
+			"rate": 70.34698634592314
+		},
+		"iterations": {
+			"count": 343,
+			"rate": 1.7882617888276615
+		}
+	}
+}

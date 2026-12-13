@@ -1,0 +1,29 @@
+{
+	"gc": 777,
+	"goroutines": 10,
+	"heapMb": 61.16925811767578,
+	"pid": 59116,
+	"poolConnections": 24,
+	"providerErrors": [
+		"*fmt.wrapError: OpenAI stream: Post \"http://localhost:4200/v1/chat/completions\": dial tcp [::1]:4200: connectex: No connection could be made because the target machine actively refused it.",
+		"*fmt.wrapError: OpenAI stream: Post \"http://localhost:4200/v1/chat/completions\": dial tcp [::1]:4200: connectex: No connection could be made because the target machine actively refused it.",
+		"*fmt.wrapError: OpenAI stream: Post \"http://localhost:4200/v1/chat/completions\": dial tcp [::1]:4200: connectex: No connection could be made because the target machine actively refused it.",
+		"*fmt.wrapError: OpenAI stream: Post \"http://localhost:4200/v1/chat/completions\": dial tcp [::1]:4200: connectex: No connection could be made because the target machine actively refused it.",
+		"*fmt.wrapError: OpenAI stream: Post \"http://localhost:4200/v1/chat/completions\": dial tcp [::1]:4200: connectex: No connection could be made because the target machine actively refused it.",
+		"*fmt.wrapError: OpenAI stream: Post \"http://localhost:4200/v1/chat/completions\": dial tcp [::1]:4200: connectex: No connection could be made because the target machine actively refused it.",
+		"*fmt.wrapError: OpenAI stream: Post \"http://localhost:4200/v1/chat/completions\": dial tcp [::1]:4200: connectex: No connection could be made because the target machine actively refused it.",
+		"*fmt.wrapError: OpenAI stream: Post \"http://localhost:4200/v1/chat/completions\": dial tcp [::1]:4200: connectex: No connection could be made because the target machine actively refused it.",
+		"*fmt.wrapError: OpenAI stream: Post \"http://localhost:4200/v1/chat/completions\": dial tcp [::1]:4200: connectex: No connection could be made because the target machine actively refused it.",
+		"*fmt.wrapError: OpenAI stream: Post \"http://localhost:4200/v1/chat/completions\": dial tcp [::1]:4200: connectex: No connection could be made because the target machine actively refused it.",
+		"*fmt.wrapError: OpenAI stream: Post \"http://localhost:4200/v1/chat/completions\": dial tcp [::1]:4200: connectex: No connection could be made because the target machine actively refused it.",
+		"*fmt.wrapError: OpenAI stream: Post \"http://localhost:4200/v1/chat/completions\": dial tcp [::1]:4200: connectex: No connection could be made because the target machine actively refused it.",
+		"*fmt.wrapError: OpenAI stream: Post \"http://localhost:4200/v1/chat/completions\": dial tcp [::1]:4200: connectex: No connection could be made because the target machine actively refused it.",
+		"*fmt.wrapError: OpenAI stream: Post \"http://localhost:4200/v1/chat/completions\": dial tcp [::1]:4200: connectex: No connection could be made because the target machine actively refused it.",
+		"*fmt.wrapError: OpenAI stream: Post \"http://localhost:4200/v1/chat/completions\": dial tcp [::1]:4200: connectex: No connection could be made because the target machine actively refused it.",
+		"*fmt.wrapError: OpenAI stream: Post \"http://localhost:4200/v1/chat/completions\": dial tcp [::1]:4200: connectex: No connection could be made because the target machine actively refused it.",
+		"*fmt.wrapError: OpenAI stream: Post \"http://localhost:4200/v1/chat/completions\": dial tcp [::1]:4200: connectex: No connection could be made because the target machine actively refused it.",
+		"*fmt.wrapError: OpenAI stream: Post \"http://localhost:4200/v1/chat/completions\": dial tcp [::1]:4200: connectex: No connection could be made because the target machine actively refused it.",
+		"*fmt.wrapError: OpenAI stream: Post \"http://localhost:4200/v1/chat/completions\": dial tcp [::1]:4200: connectex: No connection could be made because the target machine actively refused it.",
+		"*fmt.wrapError: OpenAI stream: Post \"http://localhost:4200/v1/chat/completions\": dial tcp [::1]:4200: connectex: No connection could be made because the target machine actively refused it."
+	]
+}

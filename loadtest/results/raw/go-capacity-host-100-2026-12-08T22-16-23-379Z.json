@@ -1,0 +1,512 @@
+{
+	"vus": 100,
+	"startedAt": "2026-12-08T22:16:23.378Z",
+	"endedAt": "2026-12-08T22:19:09.668Z",
+	"exitCode": 0,
+	"summary": "C:\\Users\\tgsmc\\Desktop\\Projects\\Lambda Stuff\\lambda\\loadtest\\results\\raw\\go-capacity-100-2026-12-08T22-16-23-379Z.json",
+	"samples": [
+		{
+			"at": "2026-12-08T22:16:33.911Z",
+			"api": {
+				"windowMs": 10508.178699999999,
+				"cpuPercent": 12.192883625018675,
+				"memoryMb": {
+					"rss": 59.5078125,
+					"heapUsed": 14.822761535644531
+				},
+				"goroutines": 415,
+				"gc": 26
+			},
+			"generator": {
+				"cpu": 0.671875,
+				"rssMb": 93.89453125
+			},
+			"app": {
+				"gc": 26,
+				"goroutines": 407,
+				"heapMb": 20.41826629638672,
+				"pid": 51372,
+				"poolConnections": 24,
+				"providerErrors": null
+			}
+		},
+		{
+			"at": "2026-12-08T22:16:44.406Z",
+			"api": {
+				"windowMs": 21009.277299999994,
+				"cpuPercent": 9.742719707926367,
+				"memoryMb": {
+					"rss": 49.11328125,
+					"heapUsed": 13.134841918945312
+				},
+				"goroutines": 230,
+				"gc": 32
+			},
+			"generator": {
+				"cpu": 1.1875,
+				"rssMb": 98.76953125
+			},
+			"app": {
+				"gc": 32,
+				"goroutines": 230,
+				"heapMb": 13.900543212890625,
+				"pid": 51372,
+				"poolConnections": 24,
+				"providerErrors": null
+			}
+		},
+		{
+			"at": "2026-12-08T22:16:55.094Z",
+			"api": {
+				"windowMs": 32455.310299999997,
+				"cpuPercent": 9.387909010378495,
+				"memoryMb": {
+					"rss": 53.375,
+					"heapUsed": 10.378028869628906
+				},
+				"goroutines": 261,
+				"gc": 41
+			},
+			"generator": {
+				"cpu": 1.625,
+				"rssMb": 100.2734375
+			},
+			"app": {
+				"gc": 42,
+				"goroutines": 257,
+				"heapMb": 9.845832824707031,
+				"pid": 51372,
+				"poolConnections": 24,
+				"providerErrors": null
+			}
+		},
+		{
+			"at": "2026-12-08T22:17:06.966Z",
+			"api": {
+				"windowMs": 43695.278999999995,
+				"cpuPercent": 11.657437866456926,
+				"memoryMb": {
+					"rss": 57.8828125,
+					"heapUsed": 12.978897094726562
+				},
+				"goroutines": 321,
+				"gc": 55
+			},
+			"generator": {
+				"cpu": 2.421875,
+				"rssMb": 104.10546875
+			},
+			"app": {
+				"gc": 55,
+				"goroutines": 317,
+				"heapMb": 17.623741149902344,
+				"pid": 51372,
+				"poolConnections": 24,
+				"providerErrors": null
+			}
+		},
+		{
+			"at": "2026-12-08T22:17:17.638Z",
+			"api": {
+				"windowMs": 54306.3466,
+				"cpuPercent": 12.515802342704454,
+				"memoryMb": {
+					"rss": 54.62890625,
+					"heapUsed": 11.7430419921875
+				},
+				"goroutines": 249,
+				"gc": 65
+			},
+			"generator": {
+				"cpu": 3,
+				"rssMb": 106.078125
+			},
+			"app": {
+				"gc": 65,
+				"goroutines": 245,
+				"heapMb": 13.047119140625,
+				"pid": 51372,
+				"poolConnections": 24,
+				"providerErrors": null
+			}
+		},
+		{
+			"at": "2026-12-08T22:17:28.234Z",
+			"api": {
+				"windowMs": 64895.8856,
+				"cpuPercent": 12.712670339150128,
+				"memoryMb": {
+					"rss": 55.8125,
+					"heapUsed": 16.295066833496094
+				},
+				"goroutines": 309,
+				"gc": 76
+			},
+			"generator": {
+				"cpu": 3.6875,
+				"rssMb": 112.54296875
+			},
+			"app": {
+				"gc": 77,
+				"goroutines": 307,
+				"heapMb": 10.093559265136719,
+				"pid": 51372,
+				"poolConnections": 24,
+				"providerErrors": null
+			}
+		},
+		{
+			"at": "2026-12-08T22:17:38.786Z",
+			"api": {
+				"windowMs": 75377.6187,
+				"cpuPercent": 12.354462983320538,
+				"memoryMb": {
+					"rss": 56.0078125,
+					"heapUsed": 13.128219604492188
+				},
+				"goroutines": 250,
+				"gc": 85
+			},
+			"generator": {
+				"cpu": 4.0625,
+				"rssMb": 112.78515625
+			},
+			"app": {
+				"gc": 85,
+				"goroutines": 250,
+				"heapMb": 14.323577880859375,
+				"pid": 51372,
+				"poolConnections": 24,
+				"providerErrors": null
+			}
+		},
+		{
+			"at": "2026-12-08T22:17:49.269Z",
+			"api": {
+				"windowMs": 85873.7975,
+				"cpuPercent": 11.590409752171494,
+				"memoryMb": {
+					"rss": 54.01171875,
+					"heapUsed": 10.290496826171875
+				},
+				"goroutines": 263,
+				"gc": 93
+			},
+			"generator": {
+				"cpu": 4.515625,
+				"rssMb": 113.27734375
+			},
+			"app": {
+				"gc": 93,
+				"goroutines": 264,
+				"heapMb": 12.046615600585938,
+				"pid": 51372,
+				"poolConnections": 24,
+				"providerErrors": null
+			}
+		},
+		{
+			"at": "2026-12-08T22:17:59.761Z",
+			"api": {
+				"windowMs": 96366.1305,
+				"cpuPercent": 11.106729038995708,
+				"memoryMb": {
+					"rss": 58.73046875,
+					"heapUsed": 19.792068481445312
+				},
+				"goroutines": 270,
+				"gc": 100
+			},
+			"generator": {
+				"cpu": 4.71875,
+				"rssMb": 113.33203125
+			},
+			"app": {
+				"gc": 100,
+				"goroutines": 271,
+				"heapMb": 13.456680297851562,
+				"pid": 51372,
+				"poolConnections": 24,
+				"providerErrors": null
+			}
+		},
+		{
+			"at": "2026-12-08T22:18:10.267Z",
+			"api": {
+				"windowMs": 106858.6217,
+				"cpuPercent": 10.864238014030084,
+				"memoryMb": {
+					"rss": 55.69921875,
+					"heapUsed": 12.360549926757812
+				},
+				"goroutines": 250,
+				"gc": 107
+			},
+			"generator": {
+				"cpu": 5.1875,
+				"rssMb": 114
+			},
+			"app": {
+				"gc": 107,
+				"goroutines": 252,
+				"heapMb": 13.926918029785156,
+				"pid": 51372,
+				"poolConnections": 24,
+				"providerErrors": null
+			}
+		},
+		{
+			"at": "2026-12-08T22:18:20.825Z",
+			"api": {
+				"windowMs": 117462.18160000001,
+				"cpuPercent": 10.548607927438663,
+				"memoryMb": {
+					"rss": 53.55078125,
+					"heapUsed": 12.772193908691406
+				},
+				"goroutines": 226,
+				"gc": 112
+			},
+			"generator": {
+				"cpu": 5.5,
+				"rssMb": 114.01171875
+			},
+			"app": {
+				"gc": 112,
+				"goroutines": 231,
+				"heapMb": 13.822402954101562,
+				"pid": 51372,
+				"poolConnections": 24,
+				"providerErrors": null
+			}
+		},
+		{
+			"at": "2026-12-08T22:18:31.403Z",
+			"api": {
+				"windowMs": 128053.2896,
+				"cpuPercent": 10.127619556288229,
+				"memoryMb": {
+					"rss": 56.19140625,
+					"heapUsed": 14.959014892578125
+				},
+				"goroutines": 232,
+				"gc": 116
+			},
+			"generator": {
+				"cpu": 5.609375,
+				"rssMb": 114.109375
+			},
+			"app": {
+				"gc": 116,
+				"goroutines": 233,
+				"heapMb": 15.771636962890625,
+				"pid": 51372,
+				"poolConnections": 24,
+				"providerErrors": null
+			}
+		},
+		{
+			"at": "2026-12-08T22:18:42.010Z",
+			"api": {
+				"windowMs": 138659.68339999998,
+				"cpuPercent": 9.657187058022664,
+				"memoryMb": {
+					"rss": 53.06640625,
+					"heapUsed": 10.363082885742188
+				},
+				"goroutines": 216,
+				"gc": 119
+			},
+			"generator": {
+				"cpu": 5.890625,
+				"rssMb": 114.6015625
+			},
+			"app": {
+				"gc": 119,
+				"goroutines": 217,
+				"heapMb": 10.578155517578125,
+				"pid": 51372,
+				"poolConnections": 24,
+				"providerErrors": null
+			}
+		},
+		{
+			"at": "2026-12-08T22:18:52.547Z",
+			"api": {
+				"windowMs": 149147.7788,
+				"cpuPercent": 9.05142544435935,
+				"memoryMb": {
+					"rss": 52.31640625,
+					"heapUsed": 10.086708068847656
+				},
+				"goroutines": 212,
+				"gc": 120
+			},
+			"generator": {
+				"cpu": 5.90625,
+				"rssMb": 114.625
+			},
+			"app": {
+				"gc": 120,
+				"goroutines": 213,
+				"heapMb": 10.281852722167969,
+				"pid": 51372,
+				"poolConnections": 24,
+				"providerErrors": null
+			}
+		},
+		{
+			"at": "2026-12-08T22:19:03.047Z",
+			"api": {
+				"windowMs": 159640.7529,
+				"cpuPercent": 8.505425308602387,
+				"memoryMb": {
+					"rss": 55.98828125,
+					"heapUsed": 15.828948974609375
+				},
+				"goroutines": 217,
+				"gc": 121
+			},
+			"generator": {
+				"cpu": 5.90625,
+				"rssMb": 114.62890625
+			},
+			"app": {
+				"gc": 121,
+				"goroutines": 218,
+				"heapMb": 16.047943115234375,
+				"pid": 51372,
+				"poolConnections": 24,
+				"providerErrors": null
+			}
+		},
+		{
+			"at": "2026-12-08T22:19:09.395Z",
+			"api": {
+				"windowMs": 166017.98479999998,
+				"cpuPercent": 8.235177060166317,
+				"memoryMb": {
+					"rss": 55.46875,
+					"heapUsed": 11.940032958984375
+				},
+				"goroutines": 10,
+				"gc": 122
+			},
+			"app": {
+				"gc": 122,
+				"goroutines": 11,
+				"heapMb": 11.947601318359375,
+				"pid": 51372,
+				"poolConnections": 24,
+				"providerErrors": null
+			}
+		}
+	],
+	"database": [
+		{
+			"calls": 267,
+			"mean_ms": 2.378108018726593,
+			"query": "-- name: AppendCompletion :exec INSERT INTO messages (chat_id, position, role, type, content, generation_id, completion_status) SELECT $1, coalesce(max(position",
+			"rows": 267,
+			"total_ms": 634.9548409999996
+		},
+		{
+			"calls": 248,
+			"mean_ms": 2.5082277338709678,
+			"query": "-- name: AppendCompletion :exec INSERT INTO messages (chat_id, position, role, type, content, generation_id, completion_status) SELECT $1, coalesce(max(position",
+			"rows": 248,
+			"total_ms": 622.0404780000002
+		},
+		{
+			"calls": 185,
+			"mean_ms": 1.6956825243243243,
+			"query": "-- name: AppendMessage :one INSERT INTO messages (chat_id, position, role, type, content) SELECT $1, coalesce(max(position), $5) + $6, $2, $3, $4 FROM messages ",
+			"rows": 185,
+			"total_ms": 313.7012669999999
+		},
+		{
+			"calls": 2345,
+			"mean_ms": 0.08603855437100216,
+			"query": "-- name: ListOwnedChatHistory :many SELECT m.id, m.role, m.type, m.content, m.created_at, m.updated_at, m.completion_status, a.id AS attachment_id, a.mime_type,",
+			"rows": 9956,
+			"total_ms": 201.76041000000095
+		},
+		{
+			"calls": 5467,
+			"mean_ms": 0.022928046460581667,
+			"query": "-- name: GetUserByWorkOSID :one SELECT id, workos_user_id, plan, created_at, updated_at, workos_external_id_synced_at, workos_external_id_conflict FROM users WH",
+			"rows": 5467,
+			"total_ms": 125.34762999999997
+		},
+		{
+			"calls": 794,
+			"mean_ms": 0.07333664231738032,
+			"query": "-- name: ListProjectWorkspaces :many SELECT p.id, p.name, p.name_source, p.created_at, p.updated_at, c.id AS chat_id FROM project_workspaces p JOIN LATERAL ( SE",
+			"rows": 6441,
+			"total_ms": 58.22929399999993
+		},
+		{
+			"calls": 308,
+			"mean_ms": 0.1850231233766233,
+			"query": "-- name: AppendMessage :one INSERT INTO messages (chat_id, position, role, type, content) SELECT $1, coalesce(max(position), $5) + $6, $2, $3, $4 FROM messages ",
+			"rows": 308,
+			"total_ms": 56.98712199999998
+		},
+		{
+			"calls": 1409,
+			"mean_ms": 0.029163386089425068,
+			"query": "-- name: LockOwnedChat :one SELECT c.id, c.project_workspace_id FROM chats c JOIN project_workspaces p ON p.id = c.project_workspace_id WHERE c.id = $1 AND p.us",
+			"rows": 1409,
+			"total_ms": 41.091210999999994
+		},
+		{
+			"calls": 515,
+			"mean_ms": 0.06687835145631063,
+			"query": "-- name: CompletionHistory :many SELECT id, position, role, type, content, summary_through_position, ARRAY(SELECT a.width FROM attachments a WHERE a.message_id=",
+			"rows": 2085,
+			"total_ms": 34.442351
+		},
+		{
+			"calls": 1,
+			"mean_ms": 30.321823000000002,
+			"query": "SELECT u.workos_user_id,json_agg(p.id),json_object_agg(p.id,c.id) FROM users u JOIN project_workspaces p ON p.user_id=u.id JOIN chats c ON c.project_workspace_i",
+			"rows": 4000,
+			"total_ms": 30.321823000000002
+		},
+		{
+			"calls": 515,
+			"mean_ms": 0.04219804271844658,
+			"query": "-- name: ChargeCredit :one INSERT INTO credit_usage AS u (user_id, window_started_at, credits_used) VALUES ($1, now(), $4) ON CONFLICT (user_id) DO UPDATE SET w",
+			"rows": 515,
+			"total_ms": 21.73199200000001
+		},
+		{
+			"calls": 515,
+			"mean_ms": 0.03900105048543695,
+			"query": "-- name: StartGeneration :exec UPDATE chats SET pending_generation_id = gen_random_uuid() WHERE id = $1",
+			"rows": 515,
+			"total_ms": 20.085541000000006
+		},
+		{
+			"calls": 136,
+			"mean_ms": 0.11568305147058823,
+			"query": "-- name: CreateProjectWorkspace :one INSERT INTO project_workspaces (user_id, name) VALUES ($1, $2) RETURNING id, user_id, name, created_at, updated_at, name_so",
+			"rows": 136,
+			"total_ms": 15.732894999999989
+		},
+		{
+			"calls": 1008,
+			"mean_ms": 0.014559040674603166,
+			"query": "-- name: GetActiveCreditUsage :one SELECT credits_used, (window_started_at + make_interval(hours => $1::int * $3))::timestamptz AS window_ends_at FROM credit_us",
+			"rows": 908,
+			"total_ms": 14.675512999999995
+		},
+		{
+			"calls": 515,
+			"mean_ms": 0.028030790291262143,
+			"query": "-- name: FinishGeneration :execrows UPDATE chats SET pending_generation_id = $3 WHERE id = $1 AND pending_generation_id = $2 AND claimed_generation_id = $2",
+			"rows": 515,
+			"total_ms": 14.435856999999993
+		}
+	]
+}

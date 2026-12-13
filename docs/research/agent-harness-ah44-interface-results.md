@@ -104,6 +104,14 @@ giving 50% reduction on that narrower successful subset. Across the eight matche
 tasks (three chains and five fan-outs), the median remains 0%. No failed task is retroactively
 removed from the overall success denominator.
 
+Latency isolation limitation: this harness uses local PostgreSQL. Subsequent coordination
+confirmed that other local-only durable tests/soak work can load shared PostgreSQL/Temporal
+containers, while allocating zero E2B VMs or paid services. Exact workload overlap with this
+collection and its database contention were not measured. Concurrent local load is therefore
+a possible latency confounder; the observed execution times include database work and must
+not be attributed entirely to E2B, the model or the Code Mode interface. Alternating arm
+order does not establish isolation. No contention adjustment or additional paid run was made.
+
 All fifteen original attempts use 40 direct/30 Code model calls, 152,981/16,542 input tokens
 and 1,460/2,302 output tokens. Estimated model cost is $0.317642/$0.051500 (direct/Code).
 All-attempt p50 latency is 2.124/3.179 s and p95 is 3.531/4.906 s. Including failed work,

@@ -1,0 +1,107 @@
+[
+	{
+		"calls": 1073056,
+		"mean_ms": 0.018002190027361215,
+		"query": "-- name: GetUserByWorkOSID :one SELECT id, workos_user_id, plan, created_at, updated_at, workos_external_id_synced_at, workos_external_id_conflict FROM users WH",
+		"rows": 1073056,
+		"total_ms": 19317.358021999953
+	},
+	{
+		"calls": 129392,
+		"mean_ms": 0.13935732678217894,
+		"query": "-- name: ListOwnedChatHistory :many SELECT m.id, m.role, m.type, m.content, m.created_at, m.updated_at, m.completion_status, a.id AS attachment_id, a.mime_type,",
+		"rows": 2696606,
+		"total_ms": 18031.72322699997
+	},
+	{
+		"calls": 219568,
+		"mean_ms": 0.04800718816494206,
+		"query": "-- name: ListProjectWorkspaces :many SELECT p.id, p.name, p.name_source, p.created_at, p.updated_at, c.id AS chat_id FROM project_workspaces p JOIN LATERAL ( SE",
+		"rows": 1431282,
+		"total_ms": 10540.842290999903
+	},
+	{
+		"calls": 113824,
+		"mean_ms": 0.08386744552115563,
+		"query": "-- name: ChargeCredit :one INSERT INTO credit_usage AS u (user_id, window_started_at, credits_used) VALUES ($1, now(), $4) ON CONFLICT (user_id) DO UPDATE SET w",
+		"rows": 98278,
+		"total_ms": 9546.128118999923
+	},
+	{
+		"calls": 173431,
+		"mean_ms": 0.05148534994897014,
+		"query": "-- name: RenameProjectWorkspace :execrows UPDATE project_workspaces SET name = $1, name_source = $4, updated_at = greatest(updated_at, clock_timestamp()) WHERE ",
+		"rows": 173431,
+		"total_ms": 8929.15572699994
+	},
+	{
+		"calls": 51916,
+		"mean_ms": 0.126655196894984,
+		"query": "-- name: AppendMessage :one INSERT INTO messages (chat_id, position, role, type, content) SELECT $1, coalesce(max(position), $5) + $6, $2, $3, $4 FROM messages ",
+		"rows": 51916,
+		"total_ms": 6575.431202
+	},
+	{
+		"calls": 46360,
+		"mean_ms": 0.12068861973684225,
+		"query": "-- name: AppendMessage :one INSERT INTO messages (chat_id, position, role, type, content) SELECT $1, coalesce(max(position), $5) + $6, $2, $3, $4 FROM messages ",
+		"rows": 46360,
+		"total_ms": 5595.124410999926
+	},
+	{
+		"calls": 210471,
+		"mean_ms": 0.02587881383658535,
+		"query": "-- name: GetProjectWorkspace :one SELECT p.id, p.name, p.name_source, p.created_at, p.updated_at, c.id AS chat_id FROM project_workspaces p JOIN LATERAL ( SELEC",
+		"rows": 210471,
+		"total_ms": 5446.739827000142
+	},
+	{
+		"calls": 98273,
+		"mean_ms": 0.05183152122149397,
+		"query": "-- name: StartGeneration :exec UPDATE chats SET pending_generation_id = gen_random_uuid() WHERE id = $1",
+		"rows": 98273,
+		"total_ms": 5093.63908500004
+	},
+	{
+		"calls": 63194,
+		"mean_ms": 0.07806139976896559,
+		"query": "-- name: CreateProjectWorkspace :one INSERT INTO project_workspaces (user_id, name) VALUES ($1, $2) RETURNING id, user_id, name, created_at, updated_at, name_so",
+		"rows": 63194,
+		"total_ms": 4933.012096999974
+	},
+	{
+		"calls": 63189,
+		"mean_ms": 0.07163283984554288,
+		"query": "-- name: CreateChat :one INSERT INTO chats (project_workspace_id) VALUES ($1) RETURNING id, project_workspace_id, created_at, updated_at, pending_generation_id,",
+		"rows": 63189,
+		"total_ms": 4526.407517000016
+	},
+	{
+		"calls": 48279,
+		"mean_ms": 0.04444432040845938,
+		"query": "-- name: TouchProjectWorkspace :execrows UPDATE project_workspaces SET updated_at = greatest(updated_at, clock_timestamp()) WHERE id = $1",
+		"rows": 48279,
+		"total_ms": 2145.7273449999966
+	},
+	{
+		"calls": 50637,
+		"mean_ms": 0.040637061950747164,
+		"query": "-- name: LockOwnedChat :one SELECT c.id, c.project_workspace_id FROM chats c JOIN project_workspaces p ON p.id = c.project_workspace_id WHERE c.id = $1 AND p.us",
+		"rows": 50637,
+		"total_ms": 2057.7389060000146
+	},
+	{
+		"calls": 50643,
+		"mean_ms": 0.028969527911063764,
+		"query": "-- name: GetOwnedChat :one SELECT c.id, c.project_workspace_id FROM chats c JOIN project_workspaces p ON p.id = c.project_workspace_id WHERE c.id = $1 AND p.use",
+		"rows": 50643,
+		"total_ms": 1467.103802000004
+	},
+	{
+		"calls": 226271,
+		"mean_ms": 0.005518440449726177,
+		"query": "-- name: GetActiveCreditUsage :one SELECT credits_used, (window_started_at + make_interval(hours => $1::int * $3))::timestamptz AS window_ends_at FROM credit_us",
+		"rows": 0,
+		"total_ms": 1248.6630390000173
+	}
+]
