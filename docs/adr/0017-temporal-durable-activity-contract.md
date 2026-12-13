@@ -258,3 +258,12 @@ after retries. Everything below stays behind `AGENT_DURABLE_ENABLED`.
   dispatch). A refused extension is not hidden: the next paid step is refused admission and the
   run ends `budget_exhausted/billing`. A run that idles past its window without an approval is
   refused the same way.
+
+### Persistent Temporal
+
+Production durable mode needs PostgreSQL-backed (or Temporal Cloud) persistence and a dedicated
+namespace with 7-day retention; the dev server is test-only. `apps/api/compose.yaml` adds a
+`temporal-persistent` profile (PostgreSQL 17, `temporalio/server:1.32.2`, schema via
+`temporalio/admin-tools:1.32.3`, namespace `lambda` with 168 h retention on port 57234) next to the
+unchanged in-memory `temporal` service on 57233. Requirements and operations are in
+`apps/api/ARCHITECTURE.md` and the AH7 runbook.

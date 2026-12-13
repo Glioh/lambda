@@ -31,5 +31,88 @@ services:
       timeout: 5s
       retries: 30
 
+  # Persistent Temporal (profile "temporal-persistent"; `docker compose --profile
+  # temporal-persistent up -d`). PostgreSQL-backed history and visibility survive restarts, as
+  # production requires (ADR 0017). It never replaces the in-memory `temporal` service above,
+  # which tests use on 57233. Frontend on 57234, namespace `lambda` with 7-day retention.
+  temporal-postgres:
+    profiles: ["temporal-persistent"]
+    image: postgres:17
+    environment:
+      POSTGRES_USER: temporal
+      POSTGRES_PASSWORD: temporal
+      POSTGRES_DB: temporal
+    ports:
+      - "55434:5432"
+    volumes:
+      - temporal-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U temporal -d temporal"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # One-shot, idempotent schema setup and upgrade for the history and visibility databases.
+  temporal-schema:
+    profiles: ["temporal-persistent"]
+    image: temporalio/admin-tools:1.32.3
+    depends_on:
+      temporal-postgres:
+        condition: service_healthy
+    environment:
+      SQL_PLUGIN: postgres12
+      SQL_HOST: temporal-postgres
+      SQL_PORT: "5432"
+      SQL_USER: temporal
+      SQL_PASSWORD: temporal
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        for db in temporal temporal_visibility; do
+          temporal-sql-tool --db "$$db" create-database || true
+        done
+        temporal-sql-tool --db temporal setup-schema -v 0.0 || true
+        temporal-sql-tool --db temporal update-schema -d /etc/temporal/schema/postgresql/v12/temporal/versioned
+        temporal-sql-tool --db temporal_visibility setup-schema -v 0.0 || true
+        temporal-sql-tool --db temporal_visibility update-schema -d /etc/temporal/schema/postgresql/v12/visibility/versioned
+
+  temporal-persistent:
+    profiles: ["temporal-persistent"]
+    image: temporalio/server:1.32.2
+    depends_on:
+      temporal-schema:
+        condition: service_completed_successfully
+    environment:
+      DB: postgres12
+      DB_PORT: "5432"
+      POSTGRES_SEEDS: temporal-postgres
+      POSTGRES_USER: temporal
+      POSTGRES_PWD: temporal
+      DBNAME: temporal
+      VISIBILITY_DBNAME: temporal_visibility
+      BIND_ON_IP: 0.0.0.0
+      TEMPORAL_BROADCAST_ADDRESS: 127.0.0.1
+      DYNAMIC_CONFIG_FILE_PATH: /etc/temporal/config/dynamicconfig/lambda.yaml
+    volumes:
+      - ./temporal/dynamicconfig.yaml:/etc/temporal/config/dynamicconfig/lambda.yaml:ro
+    ports:
+      - "57234:7233"
+
+  # Registers the application namespace with an explicit retention (idempotent).
+  temporal-namespace:
+    profiles: ["temporal-persistent"]
+    image: temporalio/admin-tools:1.32.3
+    depends_on:
+      - temporal-persistent
+    environment:
+      TEMPORAL_ADDRESS: temporal-persistent:7233
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        until temporal operator cluster health; do sleep 2; done
+        temporal operator namespace describe --namespace lambda ||
+          temporal operator namespace create --namespace lambda --retention 168h
+
 volumes:
   postgres:
+  temporal-postgres:

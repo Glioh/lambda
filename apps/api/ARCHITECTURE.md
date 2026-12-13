@@ -415,6 +415,14 @@ replayable projection in `agent/observe.go`. No owner imports `durable`.
   browser disconnect does not cancel a durable run. `AGENT_DURABLE_ENABLED` requires
   `TEMPORAL_ADDRESS`; routes stay engineering-only. `agent.DurableModelFor` runs scripted
   scenarios on the mock model and other requests on the configured live adapter (none by default).
+- **Production Temporal.** Durable mode requires persistent Temporal: history and visibility
+  in a durable store (PostgreSQL 12+ via `temporal-sql-tool` schema setup and upgrade on every
+  server upgrade, or Temporal Cloud), a dedicated namespace with explicit retention (7 days, the
+  payload rule makes longer retention unnecessary), backups of the Temporal database, and TLS
+  plus per-namespace credentials on the frontend. The in-memory dev server loses every open
+  workflow on restart and is for tests only. `compose.yaml` profile `temporal-persistent`
+  (frontend 57234, namespace `lambda`, 168 h retention) is the local reference setup;
+  `TestPersistentTemporalSurvivesServerRestart` restarts it while a workflow waits.
 - **Tests.** `internal/durable` tests need `TEST_TEMPORAL_ADDRESS` (compose service `temporal`,
   port 57233, namespace `lambda-test`) and `TEST_DATABASE_URL`; they skip otherwise.
 
