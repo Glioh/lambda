@@ -60,7 +60,7 @@ operational choice, not a raw-performance one — which is also why Rust is defe
 Temporal became the job queue (ADR 0017), so the temporary cleanup above is replaced:
 
 - Every Attachment or Artifact row that deletes or releases its object key records the key in
-  `object_deletions` in the same transaction. PostgreSQL triggers (migration 00023) write the
+  `object_deletions` in the same transaction. PostgreSQL triggers (migration 00026) write the
   record, so foreign-key cascades (User, Project Workspace, Chat, Message and agent-run
   deletion) are covered without each initiating owner collecting keys. An object that never had
   a row (a finalized copy whose row update lost a race) is recorded explicitly.

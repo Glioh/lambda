@@ -45,7 +45,7 @@ const (
 )
 
 // Deletions is the durable queue of object keys that no row references any more
-// (object_deletions, migration 00023). Owners never delete an object without a record: a
+// (object_deletions, migration 00026). Owners never delete an object without a record: a
 // PostgreSQL trigger records each key in the transaction that deletes its row or replaces its
 // key, and Enqueue records objects that never had a row. Delete is the immediate attempt after
 // that transaction commits; Drain is the retrying scheduler (a Temporal maintenance job, or an

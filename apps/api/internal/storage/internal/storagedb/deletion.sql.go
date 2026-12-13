@@ -71,7 +71,7 @@ ON CONFLICT (object_key) DO NOTHING
 `
 
 // Records objects that never had a row (for example a finalized copy whose row update lost a
-// race). Rows that release a key are recorded by the migration 00023 triggers instead.
+// race). Rows that release a key are recorded by the migration 00026 triggers instead.
 func (q *Queries) EnqueueObjectDeletions(ctx context.Context, objectKeys []string) error {
 	_, err := q.db.Exec(ctx, enqueueObjectDeletions, objectKeys)
 	return err

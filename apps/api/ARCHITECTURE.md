@@ -735,7 +735,7 @@ database pool closes.
 
 ### Object deletion queue (ADR 0004 amendment)
 
-`storage.Deletions` owns `object_deletions` (migration 00023), the outbox of object keys no
+`storage.Deletions` owns `object_deletions` (migration 00026), the outbox of object keys no
 row references any more. Triggers on `attachments` and `artifacts` record a key in the
 transaction that deletes the row or replaces/releases its key, so FK cascades from User,
 Project Workspace, Chat, Message and run deletion are covered and owners write no record in

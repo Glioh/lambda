@@ -34,7 +34,7 @@ WHERE a.id = sqlc.arg(id) AND a.status = 'pending'
 RETURNING *;
 
 -- name: FailArtifact :one
--- Releasing the key records it in object_deletions in the same statement (migration 00023).
+-- Releasing the key records it in object_deletions in the same statement (migration 00026).
 UPDATE artifacts
 SET status = 'incomplete', error_class = sqlc.arg(error_class), object_key = NULL, updated_at = clock_timestamp()
 WHERE id = sqlc.arg(id) AND status = 'pending'

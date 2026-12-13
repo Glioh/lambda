@@ -163,7 +163,7 @@ type FailArtifactParams struct {
 	ID         uuid.UUID
 }
 
-// Releasing the key records it in object_deletions in the same statement (migration 00023).
+// Releasing the key records it in object_deletions in the same statement (migration 00026).
 func (q *Queries) FailArtifact(ctx context.Context, arg FailArtifactParams) (Artifact, error) {
 	row := q.db.QueryRow(ctx, failArtifact, arg.ErrorClass, arg.ID)
 	var i Artifact

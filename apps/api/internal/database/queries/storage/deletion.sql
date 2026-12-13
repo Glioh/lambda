@@ -1,6 +1,6 @@
 -- name: EnqueueObjectDeletions :exec
 -- Records objects that never had a row (for example a finalized copy whose row update lost a
--- race). Rows that release a key are recorded by the migration 00023 triggers instead.
+-- race). Rows that release a key are recorded by the migration 00026 triggers instead.
 INSERT INTO object_deletions (object_key)
 SELECT unnest(sqlc.arg(object_keys)::text[])
 ON CONFLICT (object_key) DO NOTHING;
