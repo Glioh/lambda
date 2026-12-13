@@ -1,0 +1,35 @@
+{
+	"evaluation_id": "ah44-token-qualification-v1",
+	"model": "gpt-4.1-2025-04-14",
+	"input_usd_per_million": 2,
+	"output_usd_per_million": 8,
+	"model_spend_cap_micro_usd": 1850000,
+	"per_call_hold_micro_usd": 148192,
+	"per_call_hold_basis": "64 KiB serialized request cap bounds input at 65,536 tokens; 70,000 allows provider message overhead. 70,000 x $2/M + 1,024 output x $8/M.",
+	"max_provider_calls": 400,
+	"original_rounds": 4,
+	"original_pairs": 60,
+	"public_derived_pairs": 4,
+	"max_vm_creates": 65,
+	"max_vm_seconds": 30,
+	"sandbox_rate_reserve_micro_usd_per_second": 31,
+	"sandbox_compute_reserve_micro_usd": 60450,
+	"owner_budget_micro_usd": 2000000,
+	"prior_report_sha256": "de39e198cdae0bc863c556a62ac1c702b473698e204e9f17e4d02be30b7d3777",
+	"authorization_source": "Owner, 2026-12-12: chose Code Mode option (a) - qualify on paired task success with the latency/cost tradeoff documented - and authorized up to $2 for Phase 3 to quantify API token savings of Code Mode versus direct tool calling.",
+	"qualification_criteria": {
+		"success": "one-sided exact 95% upper bound on Code-only failures across original matched pairs <= 5 percentage points",
+		"call_count": "reported, not gating (replaced by owner decision)",
+		"latency": "reported and documented as an accepted tradeoff, not gating",
+		"tokens_and_cost": "reported per task class with matched-pair totals"
+	},
+	"unchanged": [
+		"original corpus, user prompts, grader and limits",
+		"public-derived tasks and grader",
+		"model snapshot, 1024 output tokens, four model invocations, 64KiB input bytes, 16384 input tokens",
+		"single parent Code Mode and three nested reads, thirty-second sandbox lifetime",
+		"fail closed, create-only claim, private captures, no automatic retries"
+	],
+	"automatic_retries": 0,
+	"production_code_mode_enabled": false
+}

@@ -221,6 +221,7 @@ func (m *measuredEvaluationModel) Invoke(
 
 type evaluationObservation struct {
 	Task          string                   `json:"task"`
+	Round         int                      `json:"round,omitempty"`
 	Arm           string                   `json:"arm"`
 	RunID         string                   `json:"run_id"`
 	PromptHash    string                   `json:"prompt_sha256"`

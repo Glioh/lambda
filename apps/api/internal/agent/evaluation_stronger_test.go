@@ -290,26 +290,58 @@ func TestCodeInterfaceAgentEvaluation(t *testing.T) {
 	runStrongerAgentEvaluation(t, true)
 }
 
+// liveEvaluationRound is one bounded, create-only paid collection over the original
+// corpus (repeated originalRounds times) followed by optional public-derived pairs.
+type liveEvaluationRound struct {
+	id, outputDirectory string
+	manifest            []byte
+	historicalSandbox   int64
+	priorModelCost      int64
+	policy              *evaluationMeterPolicy
+	maxCreates          int
+	originalRounds      int
+	publicPairs         bool
+}
+
 func runStrongerAgentEvaluation(t *testing.T, interfaceRound bool) {
 	t.Helper()
 
 	assertStrongerManifest(t)
 
-	manifest := strongerEvaluationManifest
-	evaluationID := strongerEvaluationID
-	outputDirectory := "ah44-stronger-evaluation"
-	historicalSandbox := int64(9_000_000)
-	priorModelCost := int64(0)
+	round := liveEvaluationRound{
+		id:                strongerEvaluationID,
+		outputDirectory:   "ah44-stronger-evaluation",
+		manifest:          strongerEvaluationManifest,
+		historicalSandbox: 9_000_000,
+		policy:            strongerMeterPolicy(),
+		maxCreates:        20,
+		originalRounds:    1,
+		publicPairs:       true,
+	}
 
 	if interfaceRound {
 		assertInterfaceManifest(t)
 
-		manifest = interfaceEvaluationManifest
-		evaluationID = "ah44-interface-public-v1"
-		outputDirectory = "ah44-interface-evaluation"
-		historicalSandbox += 18_600
-		priorModelCost = 378_714
+		round.manifest = interfaceEvaluationManifest
+		round.id = "ah44-interface-public-v1"
+		round.outputDirectory = "ah44-interface-evaluation"
+		round.historicalSandbox += 18_600
+		round.priorModelCost = 378_714
 	}
+
+	runLiveEvaluation(t, round, func(root string) {
+		if interfaceRound {
+			verifyInterfacePriorEvidence(t, root)
+		}
+	})
+}
+
+//nolint:gocyclo,cyclop,funlen,maintidx // One linear, fail-closed paid collection.
+func runLiveEvaluation(t *testing.T, round liveEvaluationRound, verifyPrior func(root string)) {
+	t.Helper()
+
+	manifest, evaluationID, outputDirectory := round.manifest, round.id, round.outputDirectory
+	historicalSandbox, priorModelCost, policy := round.historicalSandbox, round.priorModelCost, round.policy
 
 	manifestHash := sha256.Sum256(manifest)
 	commit := evaluationGit(t, "rev-parse", "HEAD")
@@ -337,9 +369,7 @@ func runStrongerAgentEvaluation(t *testing.T, interfaceRound bool) {
 	}
 
 	root := evaluationGit(t, "rev-parse", "--show-toplevel")
-	if interfaceRound {
-		verifyInterfacePriorEvidence(t, root)
-	}
+	verifyPrior(root)
 
 	privateDir := os.Getenv("LAMBDA_AGENT_EVAL_PRIVATE_DIR")
 	relative, err := filepath.Rel(root, privateDir)
@@ -357,8 +387,8 @@ func runStrongerAgentEvaluation(t *testing.T, interfaceRound bool) {
 		"evaluation_id":                         evaluationID,
 		"commit":                                commit,
 		"manifest_sha256":                       hex.EncodeToString(manifestHash[:]),
-		"model_cap_micro_usd":                   20_000_000,
-		"max_vm_creates":                        20,
+		"model_cap_micro_usd":                   policy.ceiling,
+		"max_vm_creates":                        round.maxCreates,
 		"historical_sandbox_reserved_micro_usd": historicalSandbox,
 		"prior_model_cost_upper_micro_usd":      priorModelCost,
 		"state":                                 "started",
@@ -387,7 +417,7 @@ func runStrongerAgentEvaluation(t *testing.T, interfaceRound bool) {
 	t.Cleanup(provider.CloseIdleConnections)
 
 	environment := "stronger-evaluation-" + uuid.NewString()
-	measured := &evaluationSandbox{Provider: provider, maxCreates: 20}
+	measured := &evaluationSandbox{Provider: provider, maxCreates: round.maxCreates}
 
 	boxes, err := sandbox.NewService(
 		f.pool,
@@ -425,7 +455,7 @@ func runStrongerAgentEvaluation(t *testing.T, interfaceRound bool) {
 		Manifest:                  hex.EncodeToString(manifestHash[:]),
 		PublicSource:              hex.EncodeToString(sourceHash[:]),
 		Model:                     strongerEvaluationModel,
-		PerCallHold:               2_103_344,
+		PerCallHold:               policy.reserve,
 		HistoricalSandboxReserved: historicalSandbox,
 		PriorModelUpperMicroUSD:   priorModelCost,
 		PreflightControl:          "not_attempted",
@@ -494,7 +524,14 @@ func runStrongerAgentEvaluation(t *testing.T, interfaceRound bool) {
 
 	var originalRows, publicRows []evaluationObservation
 
-	for index := range 19 {
+	originalPairs := round.originalRounds * 15
+
+	pairs := originalPairs
+	if round.publicPairs {
+		pairs += len(publicCases())
+	}
+
+	for index := range pairs {
 		for order := range 2 {
 			arm := []string{"direct", "code"}[(index+order)%2]
 			meter := &measuredEvaluationModel{
@@ -503,15 +540,15 @@ func runStrongerAgentEvaluation(t *testing.T, interfaceRound bool) {
 				arm:         arm,
 				allFinal:    true,
 				privateDir:  privateDir,
-				meterPolicy: strongerMeterPolicy(),
+				meterPolicy: policy,
 			}
 
 			var started time.Time
 
 			var row evaluationObservation
 
-			if index < 15 {
-				task := evaluationCases(t)[index]
+			if index < originalPairs {
+				task := evaluationCases(t)[index%15]
 				u, run, key, request := startEvaluation(t, f, task, arm)
 				started = time.Now()
 				result, runErr := f.runs.Execute(t.Context(), u, run.ID, key, request, meter)
@@ -534,11 +571,12 @@ func runStrongerAgentEvaluation(t *testing.T, interfaceRound bool) {
 					success,
 					failure,
 				)
+				row.Round = index/15 + 1
 				_ = clean(run.ID)
 				row.SandboxEvents = measured.drain()
 				originalRows = append(originalRows, row)
 			} else {
-				task := publicCases()[index-15]
+				task := publicCases()[index-originalPairs]
 				u, run, key, request := startPublicEvaluation(t, f, task, arm)
 				started = time.Now()
 				meter.directTools = publicInvocationTools(arm)
@@ -594,7 +632,7 @@ func runStrongerAgentEvaluation(t *testing.T, interfaceRound bool) {
 		t.Fatal("suite stopped; preserve evidence and do not retry")
 	}
 
-	if len(report.Observations) != 38 {
+	if len(report.Observations) != 2*pairs {
 		t.Fatal(errors.New("incomplete suite"))
 	}
 }
