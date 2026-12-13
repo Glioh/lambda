@@ -1,0 +1,38 @@
+[
+	{
+		"concurrency": 400,
+		"mockTtftMs": 300,
+		"mockItlMs": 20,
+		"ttftMs": {
+			"p50": 562.05,
+			"p95": 571.87,
+			"p99": 573.04
+		},
+		"ttftOverheadMsP50": 262.05,
+		"interTokenMs": {
+			"p50": 20.44,
+			"p99": 21.14
+		},
+		"totalMs": {
+			"p50": 252.49,
+			"p99": 6765.49
+		},
+		"failures": 249,
+		"failureSamples": [
+			"event: error\ndata: {\"code\":\"provider_error\",\"error\":\"Generation failed. The answer may be incomplete.\",\"outcome\":\"provider_error\"}",
+			"event: error\ndata: {\"code\":\"provider_error\",\"error\":\"Generation failed. The answer may be incomplete.\",\"outcome\":\"provider_error\"}",
+			"event: error\ndata: {\"code\":\"provider_error\",\"error\":\"Generation failed. The answer may be incomplete.\",\"outcome\":\"provider_error\"}"
+		],
+		"persistedResponses": 151,
+		"server": {
+			"windowMs": 7296.7609,
+			"cpuPercent": 45.396855473227845,
+			"memoryMb": {
+				"rss": 194.80078125,
+				"heapUsed": 55.59351348876953
+			},
+			"goroutines": 120,
+			"gc": 777
+		}
+	}
+]

@@ -1,0 +1,225 @@
+{
+	"root_group": {
+		"checks": {
+			"GET /api/projects succeeded": {
+				"fails": 0,
+				"name": "GET /api/projects succeeded",
+				"path": "::GET /api/projects succeeded",
+				"id": "48bb5e659bd08b5ed5ba6088b4cc4faa",
+				"passes": 18
+			},
+			"GET /api/usage succeeded": {
+				"path": "::GET /api/usage succeeded",
+				"id": "91601bd88c95fa5f5c1f4e8bfa5d549f",
+				"passes": 21,
+				"fails": 0,
+				"name": "GET /api/usage succeeded"
+			},
+			"POST /api/projects succeeded": {
+				"path": "::POST /api/projects succeeded",
+				"id": "bed374f8bd4886d2eafcaf0c0afcf0b5",
+				"passes": 3,
+				"fails": 0,
+				"name": "POST /api/projects succeeded"
+			},
+			"GET /api/projects/:id succeeded": {
+				"name": "GET /api/projects/:id succeeded",
+				"path": "::GET /api/projects/:id succeeded",
+				"id": "c3f2af04dd250ab8897096eec4a4f70b",
+				"passes": 7,
+				"fails": 0
+			},
+			"GET /api/projects/:id/messages succeeded": {
+				"fails": 0,
+				"name": "GET /api/projects/:id/messages succeeded",
+				"path": "::GET /api/projects/:id/messages succeeded",
+				"id": "9c2429a3e51f0c3fc6a524939818c201",
+				"passes": 21
+			},
+			"chat stream completed": {
+				"passes": 10,
+				"fails": 0,
+				"name": "chat stream completed",
+				"path": "::chat stream completed",
+				"id": "e8617c7a42182a9f333bf57f44c369a6"
+			},
+			"chat stream has no error event": {
+				"name": "chat stream has no error event",
+				"path": "::chat stream has no error event",
+				"id": "e692838734ce578d8bc97af97b10dc03",
+				"passes": 10,
+				"fails": 0
+			},
+			"POST /api/projects/:id/messages succeeded": {
+				"path": "::POST /api/projects/:id/messages succeeded",
+				"id": "2b0274e011ca93e12d20bfa94f51405d",
+				"passes": 7,
+				"fails": 0,
+				"name": "POST /api/projects/:id/messages succeeded"
+			},
+			"DELETE /api/projects/:id succeeded": {
+				"path": "::DELETE /api/projects/:id succeeded",
+				"id": "8f2d1bbb32caef7804391a6468e79bdf",
+				"passes": 1,
+				"fails": 0,
+				"name": "DELETE /api/projects/:id succeeded"
+			}
+		},
+		"name": "",
+		"path": "",
+		"id": "d41d8cd98f00b204e9800998ecf8427e",
+		"groups": {}
+	},
+	"metrics": {
+		"checks": {
+			"fails": 0,
+			"passes": 98,
+			"thresholds": {
+				"rate>0.99": false
+			},
+			"value": 1
+		},
+		"chat_stream_duration": {
+			"avg": 4385.2873082999995,
+			"med": 4131.384669,
+			"p(90)": 5995.2938422,
+			"p(95)": 6199.720549599999,
+			"p(99)": 6363.26191552,
+			"max": 6404.147257
+		},
+		"http_req_connecting": {
+			"avg": 0.052525258928571426,
+			"med": 0,
+			"p(90)": 0,
+			"p(95)": 0,
+			"p(99)": 1.66717157,
+			"max": 1.75119
+		},
+		"data_received": {
+			"count": 366818,
+			"rate": 10597.673532637427
+		},
+		"iterations": {
+			"rate": 0.11556328787177758,
+			"count": 4
+		},
+		"http_reqs": {
+			"count": 112,
+			"rate": 3.2357720604097726
+		},
+		"http_req_duration{expected_response:true}": {
+			"avg": 393.7171532053571,
+			"med": 2.154368,
+			"p(90)": 7.569632800000002,
+			"p(95)": 3620.5945359999987,
+			"p(99)": 5904.01262181,
+			"max": 6404.147257
+		},
+		"http_req_blocked": {
+			"avg": 0.09447447321428583,
+			"med": 0.0031385,
+			"p(90)": 0.005999000000000001,
+			"p(95)": 0.011579949999999986,
+			"p(99)": 2.7460458600000006,
+			"max": 4.525287
+		},
+		"http_req_receiving": {
+			"avg": 391.38130992857134,
+			"med": 0.063328,
+			"p(90)": 1.651116400000001,
+			"p(95)": 3617.3097087499987,
+			"p(99)": 5901.0310613500005,
+			"max": 6400.655026
+		},
+		"http_req_tls_handshaking": {
+			"avg": 0,
+			"med": 0,
+			"p(90)": 0,
+			"p(95)": 0,
+			"p(99)": 0,
+			"max": 0
+		},
+		"http_req_failed{kind:api}": {
+			"passes": 0,
+			"fails": 102,
+			"thresholds": {
+				"rate<0.01": false
+			},
+			"value": 0
+		},
+		"http_req_waiting": {
+			"avg": 2.314477508928571,
+			"med": 1.9268640000000001,
+			"p(90)": 4.430957900000001,
+			"p(95)": 5.6300034999999875,
+			"p(99)": 7.3886578,
+			"max": 8.590684
+		},
+		"vus_max": {
+			"value": 2,
+			"min": 2,
+			"max": 2
+		},
+		"http_req_duration": {
+			"p(99)": 5904.01262181,
+			"max": 6404.147257,
+			"avg": 393.7171532053571,
+			"med": 2.154368,
+			"p(90)": 7.569632800000002,
+			"p(95)": 3620.5945359999987
+		},
+		"http_req_sending": {
+			"avg": 0.021365767857142854,
+			"med": 0.0130955,
+			"p(90)": 0.03953360000000001,
+			"p(95)": 0.07897734999999974,
+			"p(99)": 0.12420072000000001,
+			"max": 0.132172
+		},
+		"http_req_failed": {
+			"passes": 0,
+			"fails": 112,
+			"value": 0
+		},
+		"vus": {
+			"value": 1,
+			"min": 1,
+			"max": 2
+		},
+		"data_sent": {
+			"count": 18665,
+			"rate": 539.2471920316822
+		},
+		"iteration_duration": {
+			"med": 15808.4056375,
+			"p(90)": 19694.156756200002,
+			"p(95)": 20140.914213099997,
+			"p(99)": 20498.32017862,
+			"max": 20587.67167,
+			"avg": 14970.0221435
+		},
+		"http_req_duration{kind:api}": {
+			"p(95)": 6.376474249999987,
+			"p(99)": 7.588462779999999,
+			"max": 8.707449,
+			"avg": 2.3867458431372555,
+			"med": 2.0076525,
+			"p(90)": 4.4673969,
+			"thresholds": {
+				"p(95)<500": false
+			}
+		},
+		"chat_stream_tokens": {
+			"avg": 184.8,
+			"med": 162,
+			"p(90)": 262.3,
+			"p(95)": 281.65,
+			"p(99)": 297.13,
+			"max": 301
+		},
+		"sessions_completed": {
+			"count": 4,
+			"rate": 0.11556328787177758
+		}
+	}
+}

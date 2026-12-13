@@ -1,0 +1,107 @@
+[
+	{
+		"calls": 761,
+		"mean_ms": 0.1326075571616294,
+		"query": "-- name: AppendCompletion :exec INSERT INTO messages (chat_id, position, role, type, content, generation_id, completion_status) SELECT $1, coalesce(max(position",
+		"rows": 761,
+		"total_ms": 100.9143510000001
+	},
+	{
+		"calls": 761,
+		"mean_ms": 0.12404842312746397,
+		"query": "-- name: AppendMessage :one INSERT INTO messages (chat_id, position, role, type, content) SELECT $1, coalesce(max(position), $5) + $6, $2, $3, $4 FROM messages ",
+		"rows": 761,
+		"total_ms": 94.40084999999995
+	},
+	{
+		"calls": 1522,
+		"mean_ms": 0.04791170630749013,
+		"query": "-- name: ListOwnedChatHistory :many SELECT m.id, m.role, m.type, m.content, m.created_at, m.updated_at, m.completion_status, a.id AS attachment_id, a.mime_type,",
+		"rows": 2283,
+		"total_ms": 72.92161700000011
+	},
+	{
+		"calls": 761,
+		"mean_ms": 0.08210899605781861,
+		"query": "-- name: CreateProjectWorkspace :one INSERT INTO project_workspaces (user_id, name) VALUES ($1, $2) RETURNING id, user_id, name, created_at, updated_at, name_so",
+		"rows": 761,
+		"total_ms": 62.48494600000003
+	},
+	{
+		"calls": 1522,
+		"mean_ms": 0.03321446254927715,
+		"query": "-- name: LockOwnedChat :one SELECT c.id, c.project_workspace_id FROM chats c JOIN project_workspaces p ON p.id = c.project_workspace_id WHERE c.id = $1 AND p.us",
+		"rows": 1522,
+		"total_ms": 50.552412000000025
+	},
+	{
+		"calls": 761,
+		"mean_ms": 0.06244701971090665,
+		"query": "-- name: CreateChat :one INSERT INTO chats (project_workspace_id) VALUES ($1) RETURNING id, project_workspace_id, created_at, updated_at, pending_generation_id,",
+		"rows": 761,
+		"total_ms": 47.522182
+	},
+	{
+		"calls": 761,
+		"mean_ms": 0.061877282522996124,
+		"query": "-- name: ChargeCredit :one INSERT INTO credit_usage AS u (user_id, window_started_at, credits_used) VALUES ($1, now(), $4) ON CONFLICT (user_id) DO UPDATE SET w",
+		"rows": 761,
+		"total_ms": 47.08861200000002
+	},
+	{
+		"calls": 3044,
+		"mean_ms": 0.013787812746386328,
+		"query": "-- name: GetUserByWorkOSID :one SELECT id, workos_user_id, plan, created_at, updated_at, workos_external_id_synced_at, workos_external_id_conflict FROM users WH",
+		"rows": 3044,
+		"total_ms": 41.970102000000004
+	},
+	{
+		"calls": 761,
+		"mean_ms": 0.05081221024967146,
+		"query": "-- name: StartGeneration :exec UPDATE chats SET pending_generation_id = gen_random_uuid() WHERE id = $1",
+		"rows": 761,
+		"total_ms": 38.668091999999994
+	},
+	{
+		"calls": 761,
+		"mean_ms": 0.04243347437582131,
+		"query": "-- name: CompletionHistory :many SELECT id, position, role, type, content, summary_through_position, ARRAY(SELECT a.width FROM attachments a WHERE a.message_id=",
+		"rows": 761,
+		"total_ms": 32.291874000000014
+	},
+	{
+		"calls": 761,
+		"mean_ms": 0.02793347437582128,
+		"query": "-- name: ClaimGeneration :one UPDATE chats SET claimed_generation_id = pending_generation_id WHERE id = $1 AND pending_generation_id IS NOT NULL AND claimed_gen",
+		"rows": 761,
+		"total_ms": 21.257374
+	},
+	{
+		"calls": 663,
+		"mean_ms": 0.030588788838612404,
+		"query": "-- name: SetGeneratedProjectWorkspaceName :execrows UPDATE project_workspaces SET name = $1, name_source = $4 WHERE id = $2 AND user_id = $3 AND name_source = $",
+		"rows": 663,
+		"total_ms": 20.280367000000027
+	},
+	{
+		"calls": 761,
+		"mean_ms": 0.02586711169513796,
+		"query": "-- name: FinishGeneration :execrows UPDATE chats SET pending_generation_id = $3 WHERE id = $1 AND pending_generation_id = $2 AND claimed_generation_id = $2",
+		"rows": 761,
+		"total_ms": 19.684872000000013
+	},
+	{
+		"calls": 1522,
+		"mean_ms": 0.0074385624178712265,
+		"query": "SELECT $2 FROM ONLY \"public\".\"chats\" x WHERE \"id\" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x",
+		"rows": 1522,
+		"total_ms": 11.321491999999997
+	},
+	{
+		"calls": 1161,
+		"mean_ms": 0.008794965546942287,
+		"query": "SELECT $2 FROM ONLY \"public\".\"users\" x WHERE \"id\" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x",
+		"rows": 1161,
+		"total_ms": 10.210955000000022
+	}
+]

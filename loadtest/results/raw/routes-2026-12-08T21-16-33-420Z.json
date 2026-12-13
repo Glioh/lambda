@@ -1,0 +1,264 @@
+[
+	{
+		"route": "GET /api/health",
+		"connections": 50,
+		"durationS": 20,
+		"requests": 694080,
+		"requestsPerSec": 34703.6,
+		"latencyMs": {
+			"mean": 1.1,
+			"p50": 1,
+			"p90": 1,
+			"p99": 3,
+			"max": 15
+		},
+		"errors": 1,
+		"timeouts": 0,
+		"non2xx": 0,
+		"statusCodes": {
+			"200": {
+				"count": 694080
+			}
+		},
+		"server": {
+			"windowMs": 20270.6548,
+			"cpuPercent": 261.9241979297087,
+			"memoryMb": {
+				"rss": 35.40234375,
+				"heapUsed": 3.5803375244140625
+			},
+			"goroutines": 7,
+			"gc": 1918
+		}
+	},
+	{
+		"route": "GET /api/projects",
+		"connections": 50,
+		"durationS": 20,
+		"requests": 219525,
+		"requestsPerSec": 10976.4,
+		"latencyMs": {
+			"mean": 4.04,
+			"p50": 4,
+			"p90": 5,
+			"p99": 7,
+			"max": 50
+		},
+		"errors": 0,
+		"timeouts": 0,
+		"non2xx": 0,
+		"statusCodes": {
+			"200": {
+				"count": 219525
+			}
+		},
+		"server": {
+			"windowMs": 20271.680900000003,
+			"cpuPercent": 501.0838790383682,
+			"memoryMb": {
+				"rss": 44.15625,
+				"heapUsed": 7.236656188964844
+			},
+			"goroutines": 25,
+			"gc": 3406
+		}
+	},
+	{
+		"route": "GET /api/projects/:id",
+		"connections": 50,
+		"durationS": 20,
+		"requests": 210423,
+		"requestsPerSec": 10521.6,
+		"latencyMs": {
+			"mean": 4.23,
+			"p50": 4,
+			"p90": 6,
+			"p99": 8,
+			"max": 35
+		},
+		"errors": 0,
+		"timeouts": 0,
+		"non2xx": 0,
+		"statusCodes": {
+			"200": {
+				"count": 210423
+			}
+		},
+		"server": {
+			"windowMs": 20298.235099999998,
+			"cpuPercent": 413.4441964365661,
+			"memoryMb": {
+				"rss": 44.76953125,
+				"heapUsed": 8.942649841308594
+			},
+			"goroutines": 9,
+			"gc": 4027
+		}
+	},
+	{
+		"route": "GET /api/projects/:id/messages",
+		"connections": 50,
+		"durationS": 20,
+		"requests": 129365,
+		"requestsPerSec": 6469.2,
+		"latencyMs": {
+			"mean": 7.2,
+			"p50": 7,
+			"p90": 10,
+			"p99": 15,
+			"max": 34
+		},
+		"errors": 0,
+		"timeouts": 0,
+		"non2xx": 0,
+		"statusCodes": {
+			"200": {
+				"count": 129365
+			}
+		},
+		"server": {
+			"windowMs": 20283.191,
+			"cpuPercent": 613.1924705535732,
+			"memoryMb": {
+				"rss": 58.34375,
+				"heapUsed": 9.222892761230469
+			},
+			"goroutines": 27,
+			"gc": 7719
+		}
+	},
+	{
+		"route": "GET /api/usage",
+		"connections": 50,
+		"durationS": 20,
+		"requests": 226223,
+		"requestsPerSec": 11311.2,
+		"latencyMs": {
+			"mean": 3.9,
+			"p50": 4,
+			"p90": 5,
+			"p99": 9,
+			"max": 39
+		},
+		"errors": 0,
+		"timeouts": 0,
+		"non2xx": 0,
+		"statusCodes": {
+			"200": {
+				"count": 226223
+			}
+		},
+		"server": {
+			"windowMs": 20270.122300000003,
+			"cpuPercent": 391.50910796428684,
+			"memoryMb": {
+				"rss": 46.69921875,
+				"heapUsed": 6.992431640625
+			},
+			"goroutines": 13,
+			"gc": 8265
+		}
+	},
+	{
+		"route": "PATCH /api/projects/:id",
+		"connections": 50,
+		"durationS": 20,
+		"requests": 173395,
+		"requestsPerSec": 8670.4,
+		"latencyMs": {
+			"mean": 5.25,
+			"p50": 5,
+			"p90": 6,
+			"p99": 8,
+			"max": 50
+		},
+		"errors": 0,
+		"timeouts": 0,
+		"non2xx": 0,
+		"statusCodes": {
+			"200": {
+				"count": 173395
+			}
+		},
+		"server": {
+			"windowMs": 20269.2534,
+			"cpuPercent": 368.9393413967581,
+			"memoryMb": {
+				"rss": 47.3125,
+				"heapUsed": 7.489738464355469
+			},
+			"goroutines": 39,
+			"gc": 8762
+		}
+	},
+	{
+		"route": "POST /api/projects/:id/messages",
+		"connections": 50,
+		"durationS": 20,
+		"requests": 50620,
+		"requestsPerSec": 2531.6,
+		"latencyMs": {
+			"mean": 19.21,
+			"p50": 19,
+			"p90": 22,
+			"p99": 29,
+			"max": 81
+		},
+		"errors": 0,
+		"timeouts": 0,
+		"non2xx": 2348,
+		"statusCodes": {
+			"201": {
+				"count": 48272
+			},
+			"429": {
+				"count": 2348
+			}
+		},
+		"server": {
+			"windowMs": 20261.285099999994,
+			"cpuPercent": 310.32088877718826,
+			"memoryMb": {
+				"rss": 51.1328125,
+				"heapUsed": 7.17803955078125
+			},
+			"goroutines": 55,
+			"gc": 9079
+		}
+	},
+	{
+		"route": "POST /api/projects",
+		"connections": 50,
+		"durationS": 20,
+		"requests": 63167,
+		"requestsPerSec": 3158.6,
+		"latencyMs": {
+			"mean": 15.29,
+			"p50": 15,
+			"p90": 18,
+			"p99": 27,
+			"max": 67
+		},
+		"errors": 0,
+		"timeouts": 0,
+		"non2xx": 13174,
+		"statusCodes": {
+			"201": {
+				"count": 49993
+			},
+			"429": {
+				"count": 13174
+			}
+		},
+		"server": {
+			"windowMs": 20264.08070000002,
+			"cpuPercent": 311.74310808977356,
+			"memoryMb": {
+				"rss": 52.3984375,
+				"heapUsed": 7.577842712402344
+			},
+			"goroutines": 53,
+			"gc": 9413
+		}
+	}
+]

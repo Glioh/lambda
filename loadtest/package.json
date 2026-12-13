@@ -5,12 +5,20 @@
 	"type": "module",
 	"scripts": {
 		"test": "node --import tsx --test \"test/**/*.test.ts\"",
-		"typecheck": "tsc --noEmit -p tsconfig.json",
-		"bench": "go test ../apps/api/test -run TestCutoverBenchmark -count=1 -v -timeout 15m"
+		"typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p k6/tsconfig.json",
+		"bench": "go test ../apps/api/test -run TestCutoverBenchmark -count=1 -v -timeout 15m",
+		"bench:routes": "node --import tsx src/route-bench.ts",
+		"bench:streams": "node --import tsx src/stream-probe.ts",
+		"k6": "node --import tsx src/k6.ts",
+		"bench:sessions": "node --import tsx src/session-suite.ts",
+		"bench:capacity": "node --import tsx src/capacity.ts"
 	},
 	"devDependencies": {
 		"@types/node": "^24.0.0",
 		"tsx": "^4.20.6",
-		"typescript": "^5.9.0"
+		"typescript": "^5.9.0",
+		"autocannon": "^8.0.0",
+		"@types/autocannon": "^7.12.7",
+		"@types/k6": "^2.4.1"
 	}
 }

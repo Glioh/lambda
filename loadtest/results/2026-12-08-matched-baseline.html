@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+	<meta charset="utf-8" /><meta
+		name="viewport"
+		content="width=device-width,initial-scale=1"
+	/><title>Lambda benchmark comparison</title
+	><style>
+		body {
+			font-family: var(--font-sans, system-ui);
+			color: var(--foreground);
+			margin: 0;
+		}
+		section {
+			background: var(--card);
+			border: 1px solid var(--border);
+			border-radius: var(--radius, 10px);
+			padding: 16px;
+		}
+		select,
+		button {
+			font: inherit;
+			color: var(--foreground);
+			background: var(--secondary);
+			border: 1px solid var(--border);
+			border-radius: 6px;
+			padding: 6px;
+		}
+		header {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 8px;
+			margin-bottom: 12px;
+		}
+		small,
+		p {
+			color: var(--muted-foreground);
+			font-size: 12px;
+			line-height: 1.5;
+		}
+		.legend {
+			display: flex;
+			gap: 18px;
+			font-size: 12px;
+			margin: 12px 0;
+		}
+		.dot {
+			display: inline-block;
+			width: 9px;
+			height: 9px;
+			border-radius: 50%;
+			margin-right: 5px;
+		}
+		.ts {
+			background: var(--chart-1, var(--primary));
+		}
+		.go {
+			background: var(--chart-2, var(--success));
+		}
+		.row {
+			display: grid;
+			grid-template-columns: minmax(95px, 155px) 1fr;
+			gap: 10px;
+			margin: 15px 0;
+			align-items: center;
+			font-size: 12px;
+		}
+		.bars {
+			display: grid;
+			gap: 5px;
+		}
+		.track {
+			display: flex;
+			align-items: center;
+			gap: 7px;
+			min-height: 13px;
+		}
+		.bar {
+			height: 9px;
+			border-radius: 3px;
+			min-width: 2px;
+		}
+		.value {
+			white-space: nowrap;
+			font-variant-numeric: tabular-nums;
+			font-size: 11px;
+		}
+		#chart {
+			min-height: 320px;
+		}
+		label {
+			font-size: 13px;
+		}
+		strong {
+			font-size: 13px;
+		}
+	</style>
+	<section>
+		<header>
+			<label for="view">Compare</label
+			><select id="view">
+				<option value="routes">Route throughput</option>
+				<option value="latency">Route p99</option>
+				<option value="streams">Synchronized TTFT p50</option>
+				<option value="sessions">Session API p95</option></select
+			><strong id="unit"></strong>
+		</header>
+		<div class="legend">
+			<span><i class="dot ts"></i>TypeScript baseline</span
+			><span><i class="dot go"></i>Go matched harness</span>
+		</div>
+		<div id="chart" role="img" aria-label="TypeScript and Go benchmark comparison"></div>
+		<p id="note"></p>
+		<small
+			>One local run per profile. Synthetic model and images; real R2/WorkOS excluded. Full raw
+			data, failed endpoint runs and methodology are preserved in the accompanying report.</small
+		>
+	</section>
+	<script>
+		const data = {
+			routes: [
+				{ label: "GET health", ts: 38126.4, go: 34704.0, ts99: 2, go99: 3 },
+				{ label: "GET Workspaces", ts: 7456.1, go: 10976.25, ts99: 11, go99: 7 },
+				{ label: "GET Workspace", ts: 7239.7, go: 10521.15, ts99: 11, go99: 8 },
+				{ label: "GET Chat messages", ts: 2271.65, go: 6468.25, ts99: 29, go99: 15 },
+				{ label: "GET usage", ts: 7066.6, go: 11311.15, ts99: 11, go99: 9 },
+				{ label: "PATCH Workspace", ts: 5238.2, go: 8669.75, ts99: 15, go99: 8 },
+				{ label: "POST Chat messages", ts: 1141.66, go: 2413.6, ts99: 79, go99: 29 },
+				{ label: "POST Workspaces", ts: 1754.6, go: 2499.65, ts99: 42, go99: 27 },
+			],
+			streams: [
+				{ label: "1 streams", ts: 362.55, go: 306.09 },
+				{ label: "10 streams", ts: 343.55, go: 307.8 },
+				{ label: "50 streams", ts: 386.22, go: 313.86 },
+				{ label: "100 streams", ts: 442.01, go: 328.96 },
+				{ label: "200 streams", ts: 536.32, go: 343.34 },
+				{ label: "400 streams", ts: 698.35, go: 382.39 },
+			],
+			sessions: [
+				{ label: "load API p95", ts: 7.73914745, go: 4.554582550000001 },
+				{ label: "stress API p95", ts: 8.609253599999992, go: 5.484775999999993 },
+			],
+		};
+		const view = document.getElementById("view");
+		function render() {
+			const mode = view.value;
+			let rows =
+				mode === "latency" ? data.routes.map(r => ({ ...r, ts: r.ts99, go: r.go99 })) : data[mode];
+			const max = Math.max(...rows.flatMap(r => [r.ts, r.go]));
+			document.getElementById("unit").textContent =
+				mode === "routes"
+					? "Successful requests/s - higher is better"
+					: "Milliseconds - lower is better";
+			document.getElementById("chart").innerHTML = rows
+				.map(
+					r =>
+						`<div class="row"><span>${r.label}</span><div class="bars">${["ts", "go"].map(k => `<div class="track"><div class="bar ${k}" style="width:${(r[k] / max) * 72}%"></div><span class="value">${r[k].toLocaleString(undefined, { maximumFractionDigits: 2 })}</span></div>`).join("")}</div></div>`,
+				)
+				.join("");
+			document.getElementById("note").textContent =
+				mode === "routes"
+					? "Paid-action 429s excluded from successful throughput. Health was slower; history reads improved 2.85x."
+					: mode === "streams"
+						? "Chats prepared first, all streams started together. Corrected explicit-IPv4 run: zero failures, 400/400 complete answers saved. Mock timer differences affect token gaps."
+						: mode === "sessions"
+							? "Same full load/stress schedules and natural think times. Go recorded 2 and 36 SSE errors; all 36 stress errors were superseded generations."
+							: "Same autocannon configuration. Paid-action 429s remain in latency distributions; title work is measured separately in SSE.";
+		}
+		view.addEventListener("change", render);
+		render();
+	</script>
+</html>

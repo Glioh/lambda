@@ -1,0 +1,194 @@
+[
+	{
+		"concurrency": 1,
+		"mockTtftMs": 300,
+		"mockItlMs": 20,
+		"ttftMs": {
+			"p50": 306.09,
+			"p95": 306.09,
+			"p99": 306.09
+		},
+		"ttftOverheadMsP50": 6.09,
+		"interTokenMs": {
+			"p50": 20.33,
+			"p99": 21.21
+		},
+		"totalMs": {
+			"p50": 3371.26,
+			"p99": 3371.26
+		},
+		"failures": 0,
+		"failureSamples": [],
+		"persistedResponses": 1,
+		"server": {
+			"windowMs": 3615.686,
+			"cpuPercent": 1.7285793069420297,
+			"memoryMb": {
+				"rss": 27.02734375,
+				"heapUsed": 2.1999893188476562
+			},
+			"goroutines": 11,
+			"gc": 3
+		}
+	},
+	{
+		"concurrency": 10,
+		"mockTtftMs": 300,
+		"mockItlMs": 20,
+		"ttftMs": {
+			"p50": 307.8,
+			"p95": 308.74,
+			"p99": 308.74
+		},
+		"ttftOverheadMsP50": 7.8,
+		"interTokenMs": {
+			"p50": 20.32,
+			"p99": 20.97
+		},
+		"totalMs": {
+			"p50": 4967.53,
+			"p99": 6410.07
+		},
+		"failures": 0,
+		"failureSamples": [],
+		"persistedResponses": 10,
+		"server": {
+			"windowMs": 6647.6708,
+			"cpuPercent": 5.170984098671071,
+			"memoryMb": {
+				"rss": 31.2890625,
+				"heapUsed": 3.7889938354492188
+			},
+			"goroutines": 18,
+			"gc": 14
+		}
+	},
+	{
+		"concurrency": 50,
+		"mockTtftMs": 300,
+		"mockItlMs": 20,
+		"ttftMs": {
+			"p50": 313.86,
+			"p95": 320.88,
+			"p99": 322.75
+		},
+		"ttftOverheadMsP50": 13.86,
+		"interTokenMs": {
+			"p50": 20.36,
+			"p99": 20.85
+		},
+		"totalMs": {
+			"p50": 4412.56,
+			"p99": 6753.73
+		},
+		"failures": 0,
+		"failureSamples": [],
+		"persistedResponses": 50,
+		"server": {
+			"windowMs": 6999.3012,
+			"cpuPercent": 19.868054828101982,
+			"memoryMb": {
+				"rss": 39.9375,
+				"heapUsed": 6.788360595703125
+			},
+			"goroutines": 51,
+			"gc": 36
+		}
+	},
+	{
+		"concurrency": 100,
+		"mockTtftMs": 300,
+		"mockItlMs": 20,
+		"ttftMs": {
+			"p50": 328.96,
+			"p95": 340.71,
+			"p99": 341.42
+		},
+		"ttftOverheadMsP50": 28.96,
+		"interTokenMs": {
+			"p50": 20.42,
+			"p99": 21.06
+		},
+		"totalMs": {
+			"p50": 4062.76,
+			"p99": 6604.71
+		},
+		"failures": 0,
+		"failureSamples": [],
+		"persistedResponses": 100,
+		"server": {
+			"windowMs": 7052.640799999997,
+			"cpuPercent": 33.01068445170213,
+			"memoryMb": {
+				"rss": 46.38671875,
+				"heapUsed": 7.9864959716796875
+			},
+			"goroutines": 93,
+			"gc": 61
+		}
+	},
+	{
+		"concurrency": 200,
+		"mockTtftMs": 300,
+		"mockItlMs": 20,
+		"ttftMs": {
+			"p50": 343.34,
+			"p95": 366.7,
+			"p99": 367.46
+		},
+		"ttftOverheadMsP50": 43.34,
+		"interTokenMs": {
+			"p50": 20.5,
+			"p99": 21.53
+		},
+		"totalMs": {
+			"p50": 4633.58,
+			"p99": 6807.18
+		},
+		"failures": 0,
+		"failureSamples": [],
+		"persistedResponses": 200,
+		"server": {
+			"windowMs": 7089.610100000002,
+			"cpuPercent": 43.63780174596625,
+			"memoryMb": {
+				"rss": 56.4609375,
+				"heapUsed": 7.525947570800781
+			},
+			"goroutines": 177,
+			"gc": 93
+		}
+	},
+	{
+		"concurrency": 400,
+		"mockTtftMs": 300,
+		"mockItlMs": 20,
+		"ttftMs": {
+			"p50": 382.39,
+			"p95": 429.02,
+			"p99": 431.74
+		},
+		"ttftOverheadMsP50": 82.39,
+		"interTokenMs": {
+			"p50": 20.5,
+			"p99": 21.64
+		},
+		"totalMs": {
+			"p50": 4359.36,
+			"p99": 6868.71
+		},
+		"failures": 0,
+		"failureSamples": [],
+		"persistedResponses": 400,
+		"server": {
+			"windowMs": 7198.1379000000015,
+			"cpuPercent": 113.96176502814706,
+			"memoryMb": {
+				"rss": 78.35546875,
+				"heapUsed": 17.61717987060547
+			},
+			"goroutines": 328,
+			"gc": 125
+		}
+	}
+]
