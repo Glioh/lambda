@@ -105,6 +105,7 @@ func TestBaselineServer(t *testing.T) {
 		if os.Getenv("GO_BASELINE_CAPACITY") == "1" {
 			seedSQL = strings.Replace(seedSQL, "generate_series(0,499)", "generate_series(0,3999)", 1)
 		}
+
 		return exec(ctx, seedSQL)
 	}
 	if err := reseed(t.Context()); err != nil {
