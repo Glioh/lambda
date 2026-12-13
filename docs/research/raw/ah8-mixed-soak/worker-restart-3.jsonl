@@ -1,0 +1,4 @@
+{"at":"2026-12-10T19:01:24.6643452Z","pid":26728,"goroutines":15,"live_heap_bytes":3650120,"pool_connections":0}
+{"at":"2026-12-10T19:01:54.6642837Z","pid":26728,"goroutines":37,"live_heap_bytes":8109648,"pool_connections":3}
+{"at":"2026-12-10T19:02:24.6641691Z","pid":26728,"goroutines":37,"live_heap_bytes":11880632,"pool_connections":3}
+{"at":"2026-12-10T19:02:54.6674936Z","pid":26728,"goroutines":37,"live_heap_bytes":11874808,"pool_connections":3}

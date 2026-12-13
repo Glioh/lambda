@@ -1,0 +1,8 @@
+{"at":"2026-12-10T18:53:24.3356882Z","pid":34044,"goroutines":15,"live_heap_bytes":3645520,"pool_connections":0}
+{"at":"2026-12-10T18:53:54.3371177Z","pid":34044,"goroutines":35,"live_heap_bytes":8447800,"pool_connections":0}
+{"at":"2026-12-10T18:54:24.3361034Z","pid":34044,"goroutines":35,"live_heap_bytes":6844544,"pool_connections":0}
+{"at":"2026-12-10T18:54:54.3381608Z","pid":34044,"goroutines":35,"live_heap_bytes":5698232,"pool_connections":0}
+{"at":"2026-12-10T18:55:24.3378896Z","pid":34044,"goroutines":35,"live_heap_bytes":7882104,"pool_connections":0}
+{"at":"2026-12-10T18:55:54.338819Z","pid":34044,"goroutines":40,"live_heap_bytes":12904136,"pool_connections":3}
+{"at":"2026-12-10T18:56:24.340134Z","pid":34044,"goroutines":44,"live_heap_bytes":11721856,"pool_connections":3}
+{"at":"2026-12-10T18:56:54.3396633Z","pid":34044,"goroutines":45,"live_heap_bytes":11852056,"pool_connections":3}

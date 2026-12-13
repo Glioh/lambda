@@ -1,0 +1,3 @@
+ok  	github.com/Glioh/lambda/apps/api/internal/agent	69.734s
+ok  	github.com/Glioh/lambda/apps/api/internal/durable	18.491s
+ok  	github.com/Glioh/lambda/apps/api/internal/chat	33.786s

@@ -1,0 +1,152 @@
+2026/12/10 14:19:28 INFO agent tool dispatch execution_id=3cba8bc7-42ea-9987-634b-170f3e6987ea argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:19:28 INFO agent tool dispatch execution_id=d5df2827-a613-0edb-c95a-7a0a01e5bd90 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:19:29 INFO agent tool dispatch execution_id=9f09fd89-671c-9793-509e-834047938ab0 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:19:29 INFO agent tool dispatch execution_id=6d7d6cb7-9f97-fc12-0c51-c98413cebebb argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:19:33 INFO agent tool dispatch execution_id=fb03156c-0d00-a791-8f99-6f0b8dfca3ac argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:19:33 INFO agent tool dispatch execution_id=f85d9fe7-5f1e-de36-ff3b-6778a4f4eef5 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:19:33 INFO agent tool dispatch execution_id=d685a4ef-d81f-ce32-dd2f-963ebe4b3468 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:19:34 INFO agent tool dispatch execution_id=5a52c3e1-8811-cb2b-c01f-ba9023c8cf8a argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:19:34 INFO agent tool dispatch execution_id=f011ae4b-d2f3-ccc0-0288-845d75cf6bbb argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:19:38 INFO agent tool dispatch execution_id=667b3344-c54e-13be-1962-ebfeeac51662 argument_digest=501db0f055fb13b8d2b605b05e69c7023c9cc367b42879d40cf24bbe16b84bda tool=mock.v1.write tool_version=1 outcome=allowed
+2026/12/10 14:19:38 INFO agent tool dispatch execution_id=243c37ce-1935-69d0-6ed3-97ded10a3d71 argument_digest=501db0f055fb13b8d2b605b05e69c7023c9cc367b42879d40cf24bbe16b84bda tool=mock.v1.write tool_version=1 outcome=allowed
+2026/12/10 14:19:39 INFO agent tool dispatch execution_id=729ac0a7-b941-e9c6-5db1-db8174ec9e26 argument_digest=501db0f055fb13b8d2b605b05e69c7023c9cc367b42879d40cf24bbe16b84bda tool=mock.v1.write tool_version=1 outcome=allowed
+2026/12/10 14:19:39 INFO agent tool dispatch execution_id=78b8aad3-5d0f-22a3-1b27-b0494cb7fe18 argument_digest=501db0f055fb13b8d2b605b05e69c7023c9cc367b42879d40cf24bbe16b84bda tool=mock.v1.write tool_version=1 outcome=allowed
+2026/12/10 14:19:43 INFO agent tool dispatch execution_id=be1d892e-cae3-ddea-f91e-134e87d613f1 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:19:43 INFO agent tool dispatch execution_id=4a6c956d-6cf3-68b7-9b99-e9ca250369dc argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:19:43 INFO agent tool dispatch execution_id=33fd2fc4-9bb7-719a-afd1-14cee844327b argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:19:44 INFO agent tool dispatch execution_id=18f21f3c-c66c-9705-9ec2-5088e9f3197e argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:19:44 INFO agent tool dispatch execution_id=3d042acb-e4ff-24b1-257d-a5185fa04a6b argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:19:48 INFO agent tool dispatch execution_id=f08cb974-05fb-9aa9-4938-ada471932ef5 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:19:48 INFO agent tool dispatch execution_id=5090c8f1-2072-7b6f-3305-691b51731b21 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:19:48 INFO agent tool dispatch execution_id=9bdb4755-c5fb-2845-d608-54c04ab0f5e1 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:19:49 INFO agent tool dispatch execution_id=651f5d36-ebde-8f38-36fc-bbf64ba0c297 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:19:53 INFO agent tool dispatch execution_id=a01034ec-f46c-5be6-b1a2-f1076f015fdc argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:19:53 INFO agent tool dispatch execution_id=e0db4184-c255-276d-928f-41afd6fe243e argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:19:53 INFO agent tool dispatch execution_id=7c348cef-d062-a40e-1405-5348e447900b argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:19:54 INFO agent tool dispatch execution_id=c87b282e-3650-96ed-5173-37495d6068db argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:19:54 INFO agent tool dispatch execution_id=4e328e2d-fc31-817c-7be6-7397beeb9622 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:19:56 INFO agent tool dispatch execution_id=bd80aa1e-f135-f2b7-3b47-e802aa9b6449 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:19:58 INFO agent tool dispatch execution_id=9002be69-0c5d-d98a-f034-f589a9194560 argument_digest=501db0f055fb13b8d2b605b05e69c7023c9cc367b42879d40cf24bbe16b84bda tool=mock.v1.write tool_version=1 outcome=allowed
+2026/12/10 14:19:58 INFO agent tool dispatch execution_id=bd9e20d0-075f-c516-74a7-f65ca9813073 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:19:58 INFO agent tool dispatch execution_id=4ce700d7-3d13-42fa-28f4-0d58821a080c argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:19:58 INFO agent tool dispatch execution_id=5fdc93e0-7c7c-d452-6b6c-95ec5c5951d5 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:19:59 INFO agent tool dispatch execution_id=a3b2f56e-e5a6-30b1-2dca-54f53292a71c argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:19:59 INFO agent tool dispatch execution_id=bf7f9636-c98c-d84c-ac9d-afdb88b140ae argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:00 INFO agent tool dispatch execution_id=6e009249-c7f4-4039-d776-41ff3b2d8eb1 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:03 INFO agent tool dispatch execution_id=12f67d1f-1c6c-6e86-b84d-9d1364f321e2 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:03 INFO agent tool dispatch execution_id=767b5b2c-bb2f-d8fd-4316-1199fe4e01ce argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:03 INFO agent tool dispatch execution_id=7a2e32fe-fdfb-8aae-0ec2-b71d33908f58 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:04 INFO agent tool dispatch execution_id=5b9e9b0b-4706-874d-0e67-37c0a4081af1 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:04 INFO agent tool dispatch execution_id=5edcb1ca-2d02-4997-634e-f54573832a4b argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:08 INFO agent tool dispatch execution_id=c272b192-85a4-39fe-7a1a-7423ff29c632 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:08 INFO agent tool dispatch execution_id=41c9d0c7-92ec-649b-fa17-12f315328b96 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:09 INFO agent tool dispatch execution_id=56307c38-26ca-ce80-8f9e-4e363055a14b argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:09 INFO agent tool dispatch execution_id=3a9288c6-2fc0-4711-1bc8-0b0a231c6ad5 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:09 INFO agent tool dispatch execution_id=17d8c3b2-5ec1-f9a4-a429-9e8f16d122b7 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:13 INFO agent tool dispatch execution_id=352609a3-2c08-942a-26ad-ecf538202878 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:13 INFO agent tool dispatch execution_id=bb6e690f-4a2c-0651-6b1e-7da261fc8b86 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:13 INFO agent tool dispatch execution_id=9cdadeb9-82ea-3736-2a36-47e36d29ab1e argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:14 INFO agent tool dispatch execution_id=04a95e4d-6ff2-de8e-e46f-ddd10f68d82d argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:14 INFO agent tool dispatch execution_id=c079206a-348c-dc23-001e-ca628a63ae1e argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:18 INFO agent tool dispatch execution_id=f743fad2-2722-7e49-1772-a1b9693092ac argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:18 INFO agent tool dispatch execution_id=6b326b26-ed20-f674-c548-ed706e0e0314 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:18 INFO agent tool dispatch execution_id=cf1703fc-c7a4-3738-a067-b5f2980b9b88 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:19 INFO agent tool dispatch execution_id=a6a0205e-be7f-90d9-69d1-b2aa6a7adedb argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:19 INFO agent tool dispatch execution_id=cf4e4176-03ee-a137-260f-3d6873fb3400 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:23 INFO agent tool dispatch execution_id=a15c2913-1a7c-aa96-d7d1-6f13b6b2ba8a argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:23 INFO agent tool dispatch execution_id=6f3d9078-c7e6-1e17-b110-824dad98e3a0 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:23 INFO agent tool dispatch execution_id=2b199b66-6ed9-8f83-d29f-8cf90e402f69 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:24 INFO agent tool dispatch execution_id=d302c12b-e45c-1501-6547-fdd5e2debe12 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:24 INFO agent tool dispatch execution_id=819a73db-9274-a23a-f370-5742380a05ea argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:28 INFO agent tool dispatch execution_id=9b567f0e-9293-a3d1-a44f-a465971255a0 argument_digest=501db0f055fb13b8d2b605b05e69c7023c9cc367b42879d40cf24bbe16b84bda tool=mock.v1.write tool_version=1 outcome=allowed
+2026/12/10 14:20:28 INFO agent tool dispatch execution_id=e9634a3a-f79a-25c5-35c2-a9b752fc3353 argument_digest=501db0f055fb13b8d2b605b05e69c7023c9cc367b42879d40cf24bbe16b84bda tool=mock.v1.write tool_version=1 outcome=allowed
+2026/12/10 14:20:28 INFO agent tool dispatch execution_id=a3b1f683-9e9a-fc44-ad68-bd98aa51b141 argument_digest=501db0f055fb13b8d2b605b05e69c7023c9cc367b42879d40cf24bbe16b84bda tool=mock.v1.write tool_version=1 outcome=allowed
+2026/12/10 14:20:29 INFO agent tool dispatch execution_id=ea69f473-866d-25f7-7583-52dd89160623 argument_digest=501db0f055fb13b8d2b605b05e69c7023c9cc367b42879d40cf24bbe16b84bda tool=mock.v1.write tool_version=1 outcome=allowed
+2026/12/10 14:20:29 INFO agent tool dispatch execution_id=d5641caa-2435-0349-7bbd-9d148f3078c3 argument_digest=501db0f055fb13b8d2b605b05e69c7023c9cc367b42879d40cf24bbe16b84bda tool=mock.v1.write tool_version=1 outcome=allowed
+2026/12/10 14:20:33 INFO agent tool dispatch execution_id=577370aa-62b3-206a-2b7e-74ac7938f053 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:33 INFO agent tool dispatch execution_id=c7b5e69a-641d-b8e9-6896-1606950b1e5e argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:33 INFO agent tool dispatch execution_id=5ebf5ae1-1fc6-1ed7-d56e-3e041ba1ea2c argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:34 INFO agent tool dispatch execution_id=0205cd65-cf94-a52d-a0c9-be64864e226f argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:34 INFO agent tool dispatch execution_id=c96f1a57-ad2b-703a-38e3-048727a71a88 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:38 INFO agent tool dispatch execution_id=d583afae-98bc-0cdf-b699-ff1096db31a5 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:38 INFO agent tool dispatch execution_id=eb12f67e-9ac3-01dc-737d-6ca202b2c42c argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:38 INFO agent tool dispatch execution_id=2d723ee3-3f96-4b34-3059-c1c26df54869 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:39 INFO agent tool dispatch execution_id=e4f890a1-7c87-e784-b8ce-902eef259ffb argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:39 INFO agent tool dispatch execution_id=a0a0275f-7764-ef19-471a-2f921cb7514c argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:43 INFO agent tool dispatch execution_id=d5c6da3e-2084-998c-9ca4-59a7c545e396 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:43 INFO agent tool dispatch execution_id=d5745c41-8a07-1c69-2d22-0ec34736c1f4 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:43 INFO agent tool dispatch execution_id=fdf7db6f-6a36-2bcb-37ad-4102b534fb9b argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:44 INFO agent tool dispatch execution_id=0d00e455-8483-85a4-dfcf-56cc4bd4237a argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:44 INFO agent tool dispatch execution_id=6f6fef65-f89b-f410-f435-0765f5723ce7 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:48 INFO agent tool dispatch execution_id=7a8a684e-29bf-13a3-5270-5ba39241dc9c argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:48 INFO agent tool dispatch execution_id=75c1f954-8101-7d95-b8f9-fe0d5c88c102 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:48 INFO agent tool dispatch execution_id=9d7c355c-1cec-7c62-3f31-cfa8959cbd99 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:49 INFO agent tool dispatch execution_id=29cce2d5-d703-8c59-9564-9c20e9537f43 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:49 INFO agent tool dispatch execution_id=b3d5db36-6dc0-587d-9e1f-5df55bf06360 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:53 INFO agent tool dispatch execution_id=e922b9a5-fbf4-4cc2-886e-72fd9a82e113 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:53 INFO agent tool dispatch execution_id=60f72356-4140-eda7-c2e3-9609ce08330d argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:53 INFO agent tool dispatch execution_id=fe4c180e-8506-e0aa-fe7c-67e7af103070 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:54 INFO agent tool dispatch execution_id=cc899ed2-6d97-0414-d079-db5d9b506f9e argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:54 INFO agent tool dispatch execution_id=8aba941a-3784-ac14-6f76-61ff263eab33 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:58 INFO agent tool dispatch execution_id=c0400e67-52d6-4648-8e20-a17df25494f2 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:58 INFO agent tool dispatch execution_id=dfbe90d6-1561-a607-278d-ff68e78924eb argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:58 INFO agent tool dispatch execution_id=6dbb01fa-361e-60b7-a7a2-071ff42276a5 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:59 INFO agent tool dispatch execution_id=f6dabf26-f774-faf0-4c49-37403c34a2ea argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:20:59 INFO agent tool dispatch execution_id=0c393a45-0aa0-4c95-6897-c631258f88a7 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:21:03 INFO agent tool dispatch execution_id=96688546-9d5b-ae0b-f45a-d9092ae91fdd argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:21:03 INFO agent tool dispatch execution_id=dc38fa6b-0d19-e6ad-8a9f-b1d547b74527 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:21:03 INFO agent tool dispatch execution_id=7bb73a3d-8d4d-ac8a-4e23-4585182c84ad argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:21:04 INFO agent tool dispatch execution_id=7c36a2f5-1397-fbcf-2031-978ecba820dd argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:21:04 INFO agent tool dispatch execution_id=6b8b69cc-8d5c-e6b8-31f1-2645b122656a argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:21:08 INFO agent tool dispatch execution_id=a37d9371-2541-bc6b-749e-c40816814a80 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:21:08 INFO agent tool dispatch execution_id=3a84e240-8238-471d-16d9-72256776bd39 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:21:08 INFO agent tool dispatch execution_id=54d046a6-78f2-735e-83b3-fbc34aa2a5ba argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:21:09 INFO agent tool dispatch execution_id=96899e10-a8a4-7ab9-8271-d923b603cb8b argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:21:09 INFO agent tool dispatch execution_id=39788ffd-d15b-8586-bb96-82e47a8c5854 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:21:13 INFO agent tool dispatch execution_id=cee7f470-1b6c-f281-4390-b82d963e2429 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:21:13 INFO agent tool dispatch execution_id=3415d874-9366-68a4-0c98-89c747c18d93 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:21:14 INFO agent tool dispatch execution_id=9b40d19d-2a91-71c9-a6b7-a09f48a758f5 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:21:14 INFO agent tool dispatch execution_id=7a4ce229-c8c5-300a-61a7-2665845de515 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:21:14 INFO agent tool dispatch execution_id=70f01504-ed64-754f-d11d-29f28c7edf01 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:21:18 INFO agent tool dispatch execution_id=a77b34f0-0ea5-7095-2ccf-ecd5632f76ac argument_digest=501db0f055fb13b8d2b605b05e69c7023c9cc367b42879d40cf24bbe16b84bda tool=mock.v1.write tool_version=1 outcome=allowed
+2026/12/10 14:21:18 INFO agent tool dispatch execution_id=56735508-570a-7cc4-2e8e-d0199109edf1 argument_digest=501db0f055fb13b8d2b605b05e69c7023c9cc367b42879d40cf24bbe16b84bda tool=mock.v1.write tool_version=1 outcome=allowed
+2026/12/10 14:21:18 INFO agent tool dispatch execution_id=26e61305-94df-09e1-d65c-5617f17774fe argument_digest=501db0f055fb13b8d2b605b05e69c7023c9cc367b42879d40cf24bbe16b84bda tool=mock.v1.write tool_version=1 outcome=allowed
+2026/12/10 14:21:19 INFO agent tool dispatch execution_id=675a8988-5770-80bf-0ea1-811218c8ca5b argument_digest=501db0f055fb13b8d2b605b05e69c7023c9cc367b42879d40cf24bbe16b84bda tool=mock.v1.write tool_version=1 outcome=allowed
+2026/12/10 14:21:19 INFO agent tool dispatch execution_id=f0023b5f-db79-1af5-b7f0-333392e691cc argument_digest=501db0f055fb13b8d2b605b05e69c7023c9cc367b42879d40cf24bbe16b84bda tool=mock.v1.write tool_version=1 outcome=allowed
+2026/12/10 14:21:23 INFO agent tool dispatch execution_id=55a9b57f-fbd8-0177-aa59-ba3648c0e1b2 argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:21:23 INFO agent tool dispatch execution_id=db9cdc93-74a9-5161-6076-3bbc6f81d62c argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:21:24 INFO agent tool dispatch execution_id=3cb4fc0f-7965-1ac6-24b5-6dbd6770de1b argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+2026/12/10 14:21:24 WARN agent tool dispatch run_id=580c0a18-55a7-4139-8dc4-96b0806772bc tool_version=1 outcome=denied
+PASS
+goleak: Errors on successful test run: found unexpected goroutines:
+[Goroutine 655 in state IO wait, with internal/poll.runtime_pollWait on top of the stack:
+internal/poll.runtime_pollWait(0x1df595a6600, 0x72)
+	C:/Program Files/Go/src/runtime/netpoll.go:351 +0x85
+internal/poll.(*pollDesc).wait(0x3221c7331a01?, 0x7ff600000001?, 0x0)
+	C:/Program Files/Go/src/internal/poll/fd_poll_runtime.go:84 +0x27
+internal/poll.(*FD).waitIO(0x3221c7da80e0, 0x3221c7796240)
+	C:/Program Files/Go/src/internal/poll/fd_windows.go:233 +0x45
+internal/poll.(*FD).execIO(0x3221c7da80e0, 0x72, 0x3221c7331bd0, {0x3221c7331b90, 0x1, 0x3221c7331b58?})
+	C:/Program Files/Go/src/internal/poll/fd_windows.go:310 +0x27e
+internal/poll.(*FD).Read(0x3221c7da80e0, {0x3221c7bb9000, 0x1000, 0x1000})
+	C:/Program Files/Go/src/internal/poll/fd_windows.go:633 +0x227
+net.(*netFD).Read(0x3221c7da80e0, {0x3221c7bb9000?, 0x7ff67444883c?, 0x7ff677c28970?})
+	C:/Program Files/Go/src/net/fd_posix.go:68 +0x25
+net.(*conn).Read(0x3221c6e031f0, {0x3221c7bb9000?, 0x3221c7bee6c0?, 0x7ff677c27540?})
+	C:/Program Files/Go/src/net/net.go:196 +0x45
+net/http.(*persistConn).Read(0x3221c74c1540, {0x3221c7bb9000?, 0x7ff67841a7e0?, 0x7ff6784cdb10?})
+	C:/Program Files/Go/src/net/http/transport.go:2300 +0x47
+bufio.(*Reader).fill(0x3221c7ba8ae0)
+	C:/Program Files/Go/src/bufio/bufio.go:113 +0x103
+bufio.(*Reader).Peek(0x3221c7ba8ae0, 0x1)
+	C:/Program Files/Go/src/bufio/bufio.go:152 +0x52
+net/http.(*persistConn).readLoop(0x3221c74c1540)
+	C:/Program Files/Go/src/net/http/transport.go:2493 +0x17e
+created by net/http.(*Transport).dialConn in goroutine 654
+	C:/Program Files/Go/src/net/http/transport.go:2123 +0x1da5
+ Goroutine 656 in state select, with net/http.(*persistConn).writeLoop on top of the stack:
+net/http.(*persistConn).writeLoop(0x3221c74c1540)
+	C:/Program Files/Go/src/net/http/transport.go:2833 +0xe6
+created by net/http.(*Transport).dialConn in goroutine 654
+	C:/Program Files/Go/src/net/http/transport.go:2124 +0x1e05
+]

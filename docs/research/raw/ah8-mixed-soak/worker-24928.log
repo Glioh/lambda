@@ -1,0 +1,2 @@
+2026/12/10 14:25:26 INFO agent tool dispatch execution_id=36d97f60-ef7b-8fc1-226b-2e1a72dd660b argument_digest=5f95508fda8ff9af5d379e1650666bcff80bc0689c361cae4c593da7d2a81a6c tool=mock.v1.read tool_version=1 outcome=allowed
+PASS

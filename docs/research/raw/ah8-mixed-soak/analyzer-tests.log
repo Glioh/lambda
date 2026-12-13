@@ -1,0 +1,23 @@
+
+> @lambda/loadtest@0.1.0 test
+> node --import tsx --test "test/**/*.test.ts"
+
+▶ assertBenchEnvironment
+  ✔ accepts a local database and a mock model endpoint (0.7686ms)
+  ✔ rejects a remote database unless explicitly allowed (0.4099ms)
+  ✔ rejects the real OpenAI API unless explicitly allowed (0.2523ms)
+  ✔ requires both URLs (0.1759ms)
+✔ assertBenchEnvironment (2.6615ms)
+▶ mixed soak evidence gates
+  ✔ normalizes Docker memory units without treating missing data as zero (3.3541ms)
+  ✔ uses nearest rank and accepts empty distributions (0.2493ms)
+  ✔ accepts stable resources, rejects sustained growth and refuses short evidence (0.6603ms)
+✔ mixed soak evidence gates (5.1661ms)
+ℹ tests 7
+ℹ suites 2
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 312.853
