@@ -381,8 +381,10 @@ replayable projection in `agent/observe.go`. No owner imports `durable`.
   and the completed tool results, with a deterministic invocation ID and deadline, so a retry has
   the same step fingerprint. A committed result replays without a model call. A `started`
   attempt without a recorded result is marked `unknown`; at most two invocations per step, and
-  retries consume the run's invocation budget. Durable steps never offload context to artifacts
-  and refuse opaque continuation (`incomplete/unsupported_continuation`).
+  retries consume the run's invocation budget. Context is offloaded to Artifacts under
+  identities derived from the run and call (`artifact.PublishJSONOnce`), so a retried step
+  republishes nothing; opaque continuation is stored in `agent_durable_continuations` with its
+  attempt and reloaded, digest-checked and route-bound, by the next step (ADR 0017 amendment).
 - **Tools.** `DispatchDurable` reuses `dispatchCalls`/`DispatchTool`; completed calls replay. A
   reservation without a result is an unknown effect: the run ends `incomplete/tool_effect_unknown`
   and the call is never re-executed (AH7.2 adds per-effect-class reconciliation).
@@ -399,8 +401,8 @@ replayable projection in `agent/observe.go`. No owner imports `durable`.
   `GET /api/agent-runs/{runId}/observe` streams `agent.event.v1` with monotonic `id`s derived
   from committed rows and resumes from `Last-Event-ID`; observers never block workers and a
   browser disconnect does not cancel a durable run. `AGENT_DURABLE_ENABLED` requires
-  `TEMPORAL_ADDRESS`; routes stay engineering-only. Durable mode uses the scripted mock model,
-  like the request-owned routes.
+  `TEMPORAL_ADDRESS`; routes stay engineering-only. `agent.DurableModelFor` runs scripted
+  scenarios on the mock model and other requests on the configured live adapter (none by default).
 - **Tests.** `internal/durable` tests need `TEST_TEMPORAL_ADDRESS` (compose service `temporal`,
   port 57233, namespace `lambda-test`) and `TEST_DATABASE_URL`; they skip otherwise.
 

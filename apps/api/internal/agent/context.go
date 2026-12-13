@@ -27,6 +27,9 @@ type runContext struct {
 	route        ai.ContinuationRoute
 	continuation *ai.Continuation
 	references   map[string]json.RawMessage
+	// durable derives each offloaded result's Artifact identity from the run and call, so a
+	// retried activity republishes nothing (ADR 0017).
+	durable bool
 }
 
 func continuationDigest(value *ai.Continuation) string {
@@ -196,6 +199,12 @@ func (c *runContext) cloneMessages(request ai.InvocationRequest) (ai.InvocationR
 	return request, used
 }
 
+// durableContextArtifactID is the stable identity of one offloaded tool result. Call IDs are
+// unique within a run's history, so one result maps to exactly one Artifact.
+func durableContextArtifactID(runID uuid.UUID, callID string) uuid.UUID {
+	return uuid.NewSHA1(runID, []byte("agent-durable-context:"+callID))
+}
+
 func (s *Service) referenceContextResult(
 	ctx context.Context,
 	c *runContext,
@@ -205,13 +214,32 @@ func (s *Service) referenceContextResult(
 		return nil, err
 	}
 
-	meta, err := s.contextArtifacts.PublishJSON(
-		ctx,
-		c.scope.userID,
-		c.scope.runID,
-		"tool-result-"+uuid.NewString()+".json",
-		result.Value,
+	var (
+		meta artifact.Metadata
+		err  error
 	)
+
+	if c.durable {
+		id := durableContextArtifactID(c.scope.runID, result.CallID)
+		meta, err = s.contextArtifacts.PublishJSONOnce(
+			ctx, c.scope.userID, c.scope.runID, id, "tool-result-"+id.String()+".json", result.Value,
+		)
+	} else {
+		meta, err = s.contextArtifacts.PublishJSON(
+			ctx,
+			c.scope.userID,
+			c.scope.runID,
+			"tool-result-"+uuid.NewString()+".json",
+			result.Value,
+		)
+	}
+
+	if transientDurable(ctx, err) && !errors.Is(err, artifact.ErrInvalid) &&
+		!errors.Is(err, artifact.ErrPublicationIncomplete) && !errors.Is(err, artifact.ErrRunNotActive) &&
+		!errors.Is(err, artifact.ErrNotFound) {
+		return nil, err
+	}
+
 	if err != nil {
 		return nil, ErrToolBackend
 	}

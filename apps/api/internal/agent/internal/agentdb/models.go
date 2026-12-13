@@ -55,6 +55,16 @@ type AgentDurableAttempt struct {
 	UpdatedAt  time.Time
 }
 
+type AgentDurableContinuation struct {
+	RunID         uuid.UUID
+	AttemptID     uuid.UUID
+	RouteProvider string
+	RouteModel    string
+	RouteVersion  string
+	State         []byte
+	CreatedAt     time.Time
+}
+
 type AgentDurableRun struct {
 	RunID             uuid.UUID
 	UserID            uuid.UUID

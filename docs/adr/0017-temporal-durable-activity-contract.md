@@ -162,3 +162,33 @@ the payload rule) and Temporal Cloud vs self-hosting are deployment decisions ou
 - Rejected: Temporal as source of truth for run state (breaks deletion and existing transactions);
   an in-Go workflow engine (#112 forbids it); a separate message broker for maintenance (Temporal
   task queues and schedules already provide retryable, leased delivery).
+
+## Amendment 2026-12-12: real effects inside durable steps (#113)
+
+Durable steps originally ran only the scripted mock model, refused opaque continuation and never
+offloaded context. This amendment records how real effects keep the payload rule and converge
+after retries. Everything below stays behind `AGENT_DURABLE_ENABLED`.
+
+### Model, connector, continuation and context
+
+- **Live model.** `agent.DurableModelFor(live)` runs a request that names a scripted scenario on
+  the deterministic mock and any other request on the configured `ai` adapter; with none
+  configured it fails closed (`failed/invalid_config`). The GitHub MCP configuration may run
+  durably when its connector is wired; dispatch keeps the shared trusted boundary, with a
+  per-activity connector time budget (each call keeps its own timeout and the run keeps its
+  four-execution cap).
+- **Continuation.** An accepted continuation is written to `agent_durable_continuations` in the
+  transaction that records its attempt; the attempt's committed result already carries its
+  digest. The next step reloads it from the previous step's authoritative attempt, re-checks the
+  digest and resumes only on the identical adapter route. A missing or altered row ends the run
+  `incomplete/continuation_lost`; another route ends it `incomplete/unsupported_continuation`.
+  Continuation is content: it never enters workflow history and cascades with the Chat.
+- **Context offload (AH5.1).** Steps prepare context exactly like request-owned runs, but each
+  offloaded tool result is published with `artifact.PublishJSONOnce` under the identity
+  `uuidv5(run, "agent-durable-context:" + call)`. A retried step recomputes the same decisions
+  and gets the committed Artifact back; a pending row from an interrupted attempt is completed
+  under its identity-derived key; a spent (incomplete) identity is never reused. Context is
+  prepared before the attempt row is started, so a failed or retried publication never consumes
+  one of the step's two paid attempts. Artifact publication therefore runs inside the versioned
+  `agent.v1.step` activity, fenced by the epoch check and idempotent by identity, rather than as
+  a separate activity: it has no effect beyond its committed row.

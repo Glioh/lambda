@@ -70,3 +70,20 @@ func ScriptedModelFor(request []byte) (ai.InvocationModel, error) {
 
 	return ScriptedModel{Scenario: body.Scenario}, nil
 }
+
+// DurableModelFor routes a committed durable request: a request naming a scripted scenario runs
+// the deterministic mock model; any other request runs live, the configured provider adapter. With
+// no live model configured such a request fails closed.
+func DurableModelFor(live ai.InvocationModel) func(request []byte) (ai.InvocationModel, error) {
+	return func(request []byte) (ai.InvocationModel, error) {
+		if model, err := ScriptedModelFor(request); err == nil {
+			return model, nil
+		}
+
+		if live == nil {
+			return nil, ErrInvalidRequest
+		}
+
+		return live, nil
+	}
+}

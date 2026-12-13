@@ -424,7 +424,18 @@ func (s *Service) persist(
 	data, sum []byte,
 	res Result,
 ) Result {
-	id := uuid.New()
+	return s.persistAs(ctx, scope, uuid.New(), name, data, sum, res)
+}
+
+// persistAs is persist under a caller-chosen Artifact identity.
+func (s *Service) persistAs(
+	ctx context.Context,
+	scope artifactdb.GetArtifactRunScopeRow,
+	id uuid.UUID,
+	name string,
+	data, sum []byte,
+	res Result,
+) Result {
 	key := keyPrefix + scope.UserID.String() + "/artifacts/" + scope.RunID.String() + "/" + id.String()
 
 	reason, err := s.reserve(ctx, scope, id, name, key, res)

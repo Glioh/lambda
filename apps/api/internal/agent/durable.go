@@ -93,7 +93,7 @@ func (s *Service) PrepareDurable(
 		return Run{}, ErrInvalidRequest
 	}
 
-	if !s.enabledConfig(run.ConfigVersion) || !s.Available() {
+	if !s.durableConfig(run.ConfigVersion) {
 		return Run{}, ErrInvalidRequest
 	}
 
@@ -216,7 +216,22 @@ func (s *Service) ClaimDurable(ctx context.Context, runID uuid.UUID, workflowRun
 	return DurableClaim{Epoch: epoch, MaxSteps: limitsFor(run.ConfigVersion).attempts, Deadline: durable.Deadline}, nil
 }
 
+// githubConfig is the read-only GitHub MCP connector configuration.
+const githubConfig = "github-mcp-v1"
+
+// durableConfig reports whether a run configuration may execute durably: every enabled
+// configuration, plus the GitHub connector configuration when its connector is wired.
+func (s *Service) durableConfig(config string) bool {
+	return s.Available() && (s.enabledConfig(config) || config == githubConfig && s.connector != nil)
+}
+
 type durableExecutionKey struct{}
+
+// durableExecution marks a context as a durable activity. route is the model route of a step,
+// used to bind a recorded continuation to the adapter contract that produced it.
+type durableExecution struct {
+	route ai.ContinuationRoute
+}
 
 // transientDurable reports an error a durable activity should retry rather than record as a
 // terminal failure: anything that is not a definite refusal or classified tool outcome, such
@@ -379,9 +394,11 @@ func durableInvocationID(runID uuid.UUID, step int16) uuid.UUID {
 
 // StepDurable runs or replays model step `step`. A committed result is replayed without a model
 // call. An attempt that started but never recorded is unknown: it is never treated as success,
-// and at most maxDurableStepAttempts invocations are made for one step.
+// and at most maxDurableStepAttempts invocations are made for one step. Context is offloaded to
+// Artifacts under stable identities and opaque continuation is reloaded from PostgreSQL, so a
+// retried step rebuilds the identical request before any paid call.
 //
-//nolint:gocognit // The replay, unknown-attempt and record paths are one ordered protocol.
+//nolint:gocognit,gocyclo // The replay, context, unknown-attempt and record paths are one ordered protocol.
 func (s *Service) StepDurable(
 	ctx context.Context, runID uuid.UUID, epoch int64, step int16,
 	modelFor func(request []byte) (ai.InvocationModel, error),
@@ -446,16 +463,32 @@ func (s *Service) StepDurable(
 		return s.durableTerminal(ctx, d, "incomplete", "invocation_unknown")
 	}
 
-	attemptID := uuid.New()
-	if err := s.startDurableAttempt(ctx, d, step, attemptID); err != nil {
-		if errors.Is(err, errDurableAttemptsExhausted) {
-			return s.durableTerminal(ctx, d, "incomplete", "invocation_unknown")
-		}
+	route := modelRoute(model)
 
+	continuation, recordedRoute, err := s.durableContinuation(ctx, d, h, step)
+	if errors.Is(err, errContinuation) {
+		return s.durableTerminal(ctx, d, "incomplete", "continuation_lost")
+	}
+
+	if err != nil {
 		return DurableStep{}, err
 	}
 
-	tools, err := s.DiscoverTools(ctx, d.user, runID, "", maxDiscoveryPage)
+	// Opaque state resumes only on the exact route that produced it.
+	if continuation != nil && recordedRoute != route {
+		return s.durableTerminal(ctx, d, "incomplete", "unsupported_continuation")
+	}
+
+	stepCtx, cancel := context.WithDeadline(
+		context.WithValue(ctx, durableExecutionKey{}, durableExecution{route: route}), d.durable.Deadline,
+	)
+	defer cancel()
+
+	if d.run.ConfigVersion == githubConfig {
+		stepCtx = context.WithValue(stepCtx, connectorBudgetKey{}, &connectorBudget{})
+	}
+
+	tools, err := s.DiscoverTools(stepCtx, d.user, runID, "", maxDiscoveryPage)
 	if err != nil {
 		return DurableStep{}, err
 	}
@@ -473,6 +506,7 @@ func (s *Service) StepDurable(
 		})
 	}
 
+	attemptID := uuid.New()
 	request := ai.InvocationRequest{
 		InvocationID: durableInvocationID(runID, step).String(),
 		AttemptID:    attemptID.String(),
@@ -482,22 +516,34 @@ func (s *Service) StepDurable(
 		Deadline:     d.durable.Deadline.UTC(),
 	}
 
-	// Durable steps do not offload context to artifacts: a retried offload would publish twice.
-	if ai.ValidateInvocation(request, ai.InvocationResult{
-		InvocationID: request.InvocationID, AttemptID: request.AttemptID, Stop: ai.StopFinal,
-		Usage: ai.Usage{Certainty: ai.UsageUnknown},
-	}) != nil {
-		return s.durableTerminal(ctx, d, "failed", "context_unavailable")
-	}
+	// Context is prepared (and offloaded) before the attempt is recorded as started, so a
+	// failed or retried publication never consumes one of the step's paid attempts.
+	inputContext := &runContext{scope: d.scope, route: route, continuation: continuation, durable: true}
 
-	if invocationRequestBytes(request) > limits.inputBytes {
+	request, err = s.prepareContext(stepCtx, inputContext, request, limits.inputBytes)
+	if errors.Is(err, errContextBudget) {
 		return s.durableTerminal(ctx, d, "budget_exhausted", "input_tokens")
 	}
 
-	stepCtx, cancel := context.WithDeadline(context.WithValue(ctx, durableExecutionKey{}, true), d.durable.Deadline)
-	defer cancel()
+	if transientDurable(stepCtx, err) {
+		return DurableStep{}, err
+	}
 
-	inputContext := &runContext{scope: d.scope, route: modelRoute(model)}
+	if errors.Is(err, ErrRunTerminal) || errors.Is(err, ErrSuperseded) {
+		return DurableStep{}, err
+	}
+
+	if err != nil {
+		return s.durableTerminal(ctx, d, "failed", "context_unavailable")
+	}
+
+	if err := s.startDurableAttempt(ctx, d, step, attemptID); err != nil {
+		if errors.Is(err, errDurableAttemptsExhausted) {
+			return s.durableTerminal(ctx, d, "incomplete", "invocation_unknown")
+		}
+
+		return DurableStep{}, err
+	}
 
 	result, _, terminal, err := s.runStep(
 		stepCtx, d.user, runID, step, request, model, h.toolCalls, h.eventBytes, limits, inputContext,
@@ -516,17 +562,68 @@ func (s *Service) StepDurable(
 		return DurableStep{Terminal: true}, nil
 	}
 
-	if inputContext.continuation != nil {
-		// Opaque provider state cannot cross activities without persisting it; refuse explicitly.
-		return s.durableTerminal(ctx, d, "incomplete", "unsupported_continuation")
-	}
-
 	record := durableStepRecord{
 		invocationID: durableInvocationID(runID, step), attemptID: attemptID,
 		result: storedInvocation{Content: result.Content, ToolCalls: result.ToolCalls, Stop: result.Stop},
 	}
 
 	return s.replayDurableStep(ctx, d, record)
+}
+
+// durableContinuation reloads the opaque continuation the previous step's authoritative attempt
+// recorded. Its digest is part of that attempt's committed result, so a missing or altered row is
+// detected (errContinuation) instead of silently resuming without provider state.
+func (s *Service) durableContinuation(
+	ctx context.Context, d durableRun, h durableHistory, step int16,
+) (*ai.Continuation, ai.ContinuationRoute, error) {
+	previous, ok := h.steps[step-1]
+	if !ok || previous.result.ContinuationDigest == "" {
+		return nil, ai.ContinuationRoute{}, nil
+	}
+
+	row, err := s.q.GetAgentDurableContinuation(ctx, agentdb.GetAgentDurableContinuationParams{
+		RunID: d.run.ID, AttemptID: previous.attemptID,
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ai.ContinuationRoute{}, errContinuation
+	}
+
+	if err != nil {
+		return nil, ai.ContinuationRoute{}, err
+	}
+
+	value := &ai.Continuation{
+		Provider: row.RouteProvider, Version: row.RouteVersion, Bytes: append([]byte{}, row.State...),
+	}
+	if continuationDigest(value) != previous.result.ContinuationDigest {
+		return nil, ai.ContinuationRoute{}, errContinuation
+	}
+
+	return value, ai.ContinuationRoute{
+		Provider: row.RouteProvider, Model: row.RouteModel, Version: row.RouteVersion,
+	}, nil
+}
+
+// recordDurableContinuation stores an accepted continuation in the transaction that records its
+// attempt. Only durable steps call it with a route; request-owned runs keep continuation in memory.
+func recordDurableContinuation(
+	ctx context.Context, q *agentdb.Queries, runID, attemptID uuid.UUID, outcome string, value *ai.Continuation,
+) error {
+	marker, ok := ctx.Value(durableExecutionKey{}).(durableExecution)
+	if !ok || outcome != "completed" || value == nil {
+		return nil
+	}
+
+	route := marker.route
+	if route.Provider == "" || route.Model == "" || route.Version == "" || value.Provider != route.Provider ||
+		value.Version != route.Version || len(value.Bytes) > maxResultBytes {
+		return ErrInvalidRequest
+	}
+
+	return q.CreateAgentDurableContinuation(ctx, agentdb.CreateAgentDurableContinuationParams{
+		RunID: runID, AttemptID: attemptID, RouteProvider: route.Provider, RouteModel: route.Model,
+		RouteVersion: route.Version, State: append([]byte{}, value.Bytes...),
+	})
 }
 
 func (s *Service) startDurableAttempt(ctx context.Context, d durableRun, step int16, attemptID uuid.UUID) error {
@@ -606,11 +703,15 @@ func (s *Service) durableTerminal(ctx context.Context, d durableRun, status, rea
 // without a result may have reached its backend: that is an unknown effect, finalized as
 // incomplete rather than re-executed (AH7.2 adds reconciliation per effect class).
 func (s *Service) DispatchDurable(ctx context.Context, runID uuid.UUID, epoch int64, step int16) (DurableStep, error) {
-	ctx = context.WithValue(ctx, durableExecutionKey{}, true)
+	ctx = context.WithValue(ctx, durableExecutionKey{}, durableExecution{})
 
 	d, err := s.fenceDurable(ctx, runID, epoch)
 	if err != nil {
 		return DurableStep{}, err
+	}
+
+	if d.run.ConfigVersion == githubConfig {
+		ctx = context.WithValue(ctx, connectorBudgetKey{}, &connectorBudget{})
 	}
 
 	h, err := s.durableHistory(ctx, d, step)

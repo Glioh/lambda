@@ -518,6 +518,10 @@ func (s *Service) RecordAttempt(
 		return true, nil
 	}
 
+	if err := recordDurableContinuation(ctx, q, runID, attemptID, outcome, result.Continuation); err != nil {
+		return false, err
+	}
+
 	count, err := q.CountAgentAttempts(ctx, runID)
 	if err != nil {
 		return false, err

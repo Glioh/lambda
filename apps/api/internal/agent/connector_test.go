@@ -248,6 +248,8 @@ func fixtureOutput(mode string) *fixtureReply {
 		}
 
 		return content(blocks...)
+	case "large":
+		return text(strings.Repeat("fixture issue body line. ", 80))
 	case "nul":
 		return text("before\x00after")
 	case "nontext":
