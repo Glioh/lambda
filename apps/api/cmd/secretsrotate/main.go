@@ -47,7 +47,7 @@ func run(logger *slog.Logger) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	pool, err := database.Open(ctx, databaseURL)
+	pool, err := database.Open(ctx, databaseURL, config.DatabasePool{MaxConns: 2})
 	if err != nil {
 		return err
 	}

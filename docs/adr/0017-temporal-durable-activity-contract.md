@@ -128,8 +128,9 @@ reconciliation or AH7.3 approval before another attempt. External writes stay di
 ### Queue: workflow-mediated vs direct jobs
 
 Temporal task queue `lambda-agent` carries agent workflows and their activities. Task queue
-`lambda-maintenance` carries scheduled maintenance: attachment sweep, artifact sweep, sandbox
-cleanup sweep, AH5 billing reconciliation and durable-run reconciliation. Each job runs through
+`lambda-maintenance` carries scheduled maintenance: object deletion retries (ADR 0004
+amendment), attachment and artifact expiry and daily orphan sweeps, sandbox cleanup sweep, AH5
+billing reconciliation and durable-run reconciliation. Each job runs through
 exactly one path: when `TEMPORAL_ADDRESS` is configured, `cmd/api` does not start the in-process
 sweepers and the worker registers Temporal Schedules instead; without Temporal, the in-process
 loops remain. Run-scoped cleanup (`release`) is scheduled only by the run workflow, never also by a

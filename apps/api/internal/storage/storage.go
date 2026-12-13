@@ -1,4 +1,5 @@
-// Package storage defines the object operations needed by Attachments.
+// Package storage defines the private object operations used by Attachments and Artifacts and
+// owns the durable queue of pending object deletions.
 package storage
 
 import (

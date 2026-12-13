@@ -660,7 +660,28 @@ WHEN (NEW.status = 'committed') EXECUTE FUNCTION fail_artifact_commit();`); err 
 	assertNoReadable(t, f, 0, "incomplete")
 }
 
-func TestRunEndingBeforeCommitLeavesOnlyASweepableRow(t *testing.T) {
+// drain retries the recorded object deletions, as the object_deletions maintenance job does.
+func (f *fixture) drain(t *testing.T) {
+	t.Helper()
+
+	if err := storage.NewDeletions(f.pool, f.store, storage.DeletionRetry{}, slog.New(slog.DiscardHandler)).
+		Drain(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func (f *fixture) queued(t *testing.T) int {
+	t.Helper()
+
+	var n int
+	if err := f.pool.QueryRow(t.Context(), "SELECT count(*) FROM object_deletions").Scan(&n); err != nil {
+		t.Fatal(err)
+	}
+
+	return n
+}
+
+func TestRunEndingBeforeCommitLeavesOnlyAQueuedDeletion(t *testing.T) {
 	f := newFixture(t, artifact.Limits{})
 	run := f.newRun(t, f.newUser(t))
 	box := f.boxID(t, run)
@@ -683,17 +704,19 @@ publication_id=gen_random_uuid() WHERE id=$1`, run.ID)
 		t.Fatalf("a publication racing the run's end must not commit: %+v", res)
 	}
 
-	if f.count(t, "status = 'committed'") != 0 || f.count(t, "status = 'incomplete' AND object_key IS NOT NULL") != 1 {
-		t.Fatal("expected one incomplete row that still names its object")
+	if f.count(t, "status = 'committed'") != 0 || f.count(t, "status = 'incomplete' AND object_key IS NULL") != 1 ||
+		f.queued(t) != 1 || len(f.artifactObjects()) != 1 {
+		t.Fatal("expected one incomplete row whose object awaits a recorded deletion")
 	}
 
 	f.store.deleteErr = nil
-
-	if err := f.svc.Sweep(t.Context()); err != nil {
-		t.Fatal(err)
-	}
+	f.drain(t)
 
 	assertNoReadable(t, f, 0, "incomplete")
+
+	if f.queued(t) != 0 {
+		t.Fatal("deletion record remains after the object was deleted")
+	}
 }
 
 func TestEndedRunCannotPublish(t *testing.T) {
@@ -756,8 +779,19 @@ func TestSweepDeletesAbandonedAndOrphanedObjects(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// Expiry queues the abandoned object; the drain deletes it and leaves the unrecorded orphan.
+	f.drain(t)
+
+	if keys := f.artifactObjects(); len(keys) != 1 || keys[0] != orphan {
+		t.Fatalf("drain left %v", keys)
+	}
+
+	if err := f.svc.SweepOrphans(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+
 	if keys := f.artifactObjects(); len(keys) != 0 {
-		t.Fatalf("sweep left %v", keys)
+		t.Fatalf("orphan sweep left %v", keys)
 	}
 
 	if _, err := f.svc.Read(t.Context(), u.ID, res.ArtifactID); !errors.Is(err, artifact.ErrNotFound) {

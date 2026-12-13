@@ -40,12 +40,21 @@ type Service struct {
 	pool    *pgxpool.Pool
 	queries *attachmentdb.Queries
 	store   storage.Store
+	deleted *storage.Deletions
 	logger  *slog.Logger
 }
 
+// OrphanSweepEvery is how often the orphan sweep lists the bucket. Every row deletion records its
+// object in the deletion queue, so the sweep is only a backstop for objects that never had a row
+// (for example a PUT through a still-valid upload URL after its Attachment was deleted).
+const OrphanSweepEvery = 24 * time.Hour
+
 // NewService connects Attachment operations to the database and object store.
 func NewService(pool *pgxpool.Pool, store storage.Store, logger *slog.Logger) *Service {
-	return &Service{pool: pool, queries: attachmentdb.New(pool), store: store, logger: logger}
+	return &Service{
+		pool: pool, queries: attachmentdb.New(pool), store: store, logger: logger,
+		deleted: storage.NewDeletions(pool, store, storage.DeletionRetry{}, logger),
+	}
 }
 
 // Metadata contains no image payload or storage key.
@@ -185,9 +194,11 @@ func (s *Service) Complete(ctx context.Context, userID, id uuid.UUID) (Metadata,
 		},
 	)
 	if err != nil {
-		s.removeObject(ctx, key)
-
 		if errors.Is(err, pgx.ErrNoRows) {
+			// The row was not pending, so it can never reference this attempt's key. Any other
+			// error may hide a committed update; the orphan sweep re-checks references then.
+			s.discardUnreferenced(ctx, key)
+
 			current, getErr := s.owned(ctx, userID, id)
 			if getErr == nil && current.Status == attachmentdb.AttachmentStatusReady {
 				return metadata(current), nil
@@ -199,7 +210,8 @@ func (s *Service) Complete(ctx context.Context, userID, id uuid.UUID) (Metadata,
 		return Metadata{}, err
 	}
 
-	s.removeObject(ctx, a.ObjectKey)
+	// The trigger recorded the replaced staging key in the update's transaction.
+	s.deleted.Delete(ctx, a.ObjectKey)
 
 	return metadata(ready), nil
 }
@@ -214,15 +226,19 @@ func (s *Service) discardPending(ctx context.Context, id uuid.UUID) error {
 		return err
 	}
 
-	s.removeObject(ctx, key)
+	s.deleted.Delete(ctx, key)
 
 	return nil
 }
 
-func (s *Service) removeObject(ctx context.Context, key string) {
-	if err := s.store.Delete(ctx, key); err != nil {
-		s.logger.WarnContext(ctx, "Attachment object deletion deferred to sweep", "error", err)
+func (s *Service) discardUnreferenced(ctx context.Context, key string) {
+	if err := s.deleted.Enqueue(ctx, key); err != nil {
+		s.logger.WarnContext(ctx, "Attachment object deletion deferred to orphan sweep", "error", err)
+
+		return
 	}
+
+	s.deleted.Delete(ctx, key)
 }
 
 // Read returns an owner-only, hourly stable read capability for a ready image.
@@ -239,7 +255,8 @@ func (s *Service) Read(ctx context.Context, userID, id uuid.UUID) (string, error
 	return s.store.ReadURL(ctx, a.ObjectKey, time.Now())
 }
 
-// Delete removes an unused Attachment's row before attempting object deletion.
+// Delete removes an unused Attachment's row, which records its object in the deletion queue,
+// then attempts the object deletion.
 // Linked Attachments are removed only with their Message or Project Workspace.
 func (s *Service) Delete(ctx context.Context, userID, id uuid.UUID) error {
 	key, err := s.queries.DeleteUnattached(ctx, attachmentdb.DeleteUnattachedParams{ID: id, UserID: userID})
@@ -251,7 +268,7 @@ func (s *Service) Delete(ctx context.Context, userID, id uuid.UUID) error {
 		return err
 	}
 
-	s.removeObject(ctx, key)
+	s.deleted.Delete(ctx, key)
 
 	return nil
 }
@@ -273,18 +290,23 @@ func (s *Service) LinkTx(
 	return link(ctx, q, userID, messageID, ids)
 }
 
-// Sweep removes expired unattached rows, then old unreferenced objects. Recent objects
-// get a 24-hour grace period so in-flight finalizations and upload URLs are untouched.
+// Sweep removes unattached rows older than 24 hours; their objects are recorded in the deletion
+// queue by the same statement and attempted at once.
 func (s *Service) Sweep(ctx context.Context) error {
 	keys, err := s.queries.DeleteExpiredAttachments(ctx)
 	if err != nil {
 		return err
 	}
 
-	for _, key := range keys {
-		s.removeObject(ctx, key)
-	}
+	s.deleted.Delete(ctx, keys...)
 
+	return nil
+}
+
+// SweepOrphans is the backstop for objects that never got a deletion record: it deletes
+// Lambda-shaped objects older than 24 hours that no row references. Recent objects get the
+// grace period so in-flight finalizations and upload URLs are untouched.
+func (s *Service) SweepOrphans(ctx context.Context) error {
 	cutoff := time.Now().Add(-24 * time.Hour)
 
 	return s.store.List(ctx, func(object storage.Object) error {
@@ -305,14 +327,22 @@ func (s *Service) Sweep(ctx context.Context) error {
 	})
 }
 
-// RunSweep owns the temporary periodic cleanup loop until ctx is cancelled.
+// RunSweep runs Sweep hourly and SweepOrphans every OrphanSweepEvery until ctx is cancelled. It is
+// the in-process scheduler used only when Temporal is not configured.
 func (s *Service) RunSweep(ctx context.Context) {
 	ticker := time.NewTicker(time.Hour)
 	defer ticker.Stop()
 
+	var orphansSwept time.Time
+
 	for {
 		sweepCtx, cancel := context.WithTimeout(ctx, 5*time.Minute)
 		err := s.Sweep(sweepCtx)
+
+		if time.Since(orphansSwept) >= OrphanSweepEvery {
+			orphansSwept = time.Now()
+			err = errors.Join(err, s.SweepOrphans(sweepCtx))
+		}
 
 		cancel()
 

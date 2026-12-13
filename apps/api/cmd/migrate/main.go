@@ -8,6 +8,7 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/Glioh/lambda/apps/api/internal/config"
 	"github.com/Glioh/lambda/apps/api/internal/database"
 )
 
@@ -28,7 +29,7 @@ func run(logger *slog.Logger) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	pool, err := database.Open(ctx, databaseURL)
+	pool, err := database.Open(ctx, databaseURL, config.DatabasePool{MaxConns: 2})
 	if err != nil {
 		return err
 	}

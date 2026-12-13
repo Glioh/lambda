@@ -24,6 +24,7 @@ type Config struct {
 	Address                 string
 	LogLevel                slog.Level
 	DatabaseURL             string
+	DatabasePools           DatabasePools
 	WorkOSClientID          string
 	WorkOSAPIKey            string
 	AgentEngineeringUsers   []string
@@ -58,6 +59,11 @@ func Load(getenv func(string) string) (Config, error) {
 	databaseURL := getenv("DATABASE_URL")
 	if databaseURL == "" {
 		return Config{}, errors.New("DATABASE_URL is required")
+	}
+
+	pools, err := LoadDatabasePools(getenv)
+	if err != nil {
+		return Config{}, err
 	}
 
 	workosClientID := getenv("WORKOS_CLIENT_ID")
@@ -169,6 +175,7 @@ func Load(getenv func(string) string) (Config, error) {
 		Address:                 net.JoinHostPort(host, port),
 		LogLevel:                level,
 		DatabaseURL:             databaseURL,
+		DatabasePools:           pools,
 		WorkOSClientID:          workosClientID,
 		WorkOSAPIKey:            workosAPIKey,
 		AgentEngineeringUsers:   agentEngineeringUsers,

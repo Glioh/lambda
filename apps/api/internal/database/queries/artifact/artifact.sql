@@ -34,25 +34,18 @@ WHERE a.id = sqlc.arg(id) AND a.status = 'pending'
 RETURNING *;
 
 -- name: FailArtifact :one
+-- Releasing the key records it in object_deletions in the same statement (migration 00023).
 UPDATE artifacts
-SET status = 'incomplete', error_class = sqlc.arg(error_class), updated_at = clock_timestamp()
+SET status = 'incomplete', error_class = sqlc.arg(error_class), object_key = NULL, updated_at = clock_timestamp()
 WHERE id = sqlc.arg(id) AND status = 'pending'
 RETURNING *;
-
--- name: ClearArtifactObject :execrows
-UPDATE artifacts SET object_key = NULL, updated_at = clock_timestamp()
-WHERE id = sqlc.arg(id) AND status = 'incomplete' AND object_key = sqlc.arg(object_key);
 
 -- name: ExpireStalePendingArtifacts :many
 -- A publication that never finished (crash, lost connection) becomes incomplete.
 UPDATE artifacts
-SET status = 'incomplete', error_class = 'abandoned', updated_at = clock_timestamp()
+SET status = 'incomplete', error_class = 'abandoned', object_key = NULL, updated_at = clock_timestamp()
 WHERE status = 'pending' AND updated_at < clock_timestamp() - sqlc.arg(max_age)::interval
 RETURNING id;
-
--- name: ListIncompleteArtifactObjects :many
-SELECT id, object_key FROM artifacts
-WHERE status = 'incomplete' AND object_key IS NOT NULL ORDER BY updated_at LIMIT sqlc.arg(max_rows);
 
 -- name: GetOwnedCommittedArtifact :one
 SELECT * FROM artifacts WHERE id = sqlc.arg(id) AND user_id = sqlc.arg(user_id) AND status = 'committed';

@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/Glioh/lambda/apps/api/internal/config"
 	"github.com/Glioh/lambda/apps/api/internal/database"
 )
 
@@ -103,7 +104,7 @@ func NewEmpty(tb testing.TB) *pgxpool.Pool {
 
 	databaseURL.Path = "/" + name
 
-	pool, err := database.Open(ctx, databaseURL.String())
+	pool, err := database.Open(ctx, databaseURL.String(), config.DatabasePool{})
 	if err != nil {
 		tb.Fatal(err)
 	}
