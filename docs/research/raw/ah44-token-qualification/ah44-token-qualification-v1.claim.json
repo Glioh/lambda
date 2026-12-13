@@ -1,0 +1,10 @@
+{
+	"commit": "8e25521c233443cafa0a6c2263f569172e8a7206",
+	"evaluation_id": "ah44-token-qualification-v1",
+	"historical_sandbox_reserved_micro_usd": 9037200,
+	"manifest_sha256": "0ed420c735943ae5baf0056ff88aa501e1a06a6d5f6f18ead8ad45075e6e723f",
+	"max_vm_creates": 65,
+	"model_cap_micro_usd": 1850000,
+	"prior_model_cost_upper_micro_usd": 0,
+	"state": "started"
+}
