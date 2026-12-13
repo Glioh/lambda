@@ -144,6 +144,15 @@ func (s *Service) runDurableCode(
 		}
 	}
 
+	attempt := row.Attempts
+	if !created {
+		attempt++
+	}
+
+	if err := s.admitDurableCode(ctx, d, key, attempt); err != nil {
+		return s.refuseDurableCode(ctx, d, key, err)
+	}
+
 	pinned := context.WithValue(ctx, codeDeterminismKey{}, codeDeterminism{seed: row.Seed, clock: row.ClockMs})
 
 	out, _, err := s.dispatchDurableCall(pinned, d, record, request, call, seen, eventBytes)
@@ -312,4 +321,22 @@ func (s *Service) retryDurableCode(
 	}
 
 	return true, nil
+}
+
+// refuseDurableCode ends a Code Mode call whose sandbox time the hold cannot cover; other
+// admission errors are returned for a retry.
+func (s *Service) refuseDurableCode(
+	ctx context.Context, d durableRun, key agentdb.GetAgentDurableCodeParams, err error,
+) (DurableStep, error) {
+	if !errors.Is(err, errBillingRefused) {
+		return DurableStep{}, err
+	}
+
+	if err := s.q.FinishAgentDurableCode(ctx, agentdb.FinishAgentDurableCodeParams{
+		RunID: key.RunID, InvocationID: key.InvocationID, ProviderCallID: key.ProviderCallID, State: "failed",
+	}); err != nil {
+		return DurableStep{}, err
+	}
+
+	return s.durableTerminal(ctx, d, "budget_exhausted", "billing")
 }

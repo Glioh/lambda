@@ -219,3 +219,42 @@ after retries. Everything below stays behind `AGENT_DURABLE_ENABLED`.
   activity attempt that classifies it.
 - **Wiring.** `cmd/worker` enables durable Code Mode only when E2B is configured and both
   `AGENT_CODE_DISABLED` and `AGENT_SANDBOX_DISABLED` are false; both default to disabled.
+
+### Billing inside durable steps (AH5, ADR 0013)
+
+- **Quote.** With a rate card configured (`AGENT_DURABLE_MODEL`, `AGENT_DURABLE_RATE_VERSION`,
+  `AGENT_DURABLE_RATES`; a live model without one fails config), detach freezes a quote on
+  `agent_durable_runs.quote`: rate card, ceiling = (model invocation budget + 1 paid retry) ×
+  the uncached worst case of one invocation, plus one 30 s sandbox budget when Code Mode is
+  wired; a five-minute expiry and dispatch window; a fingerprint over run, rate version,
+  ceilings and request. A ceiling over $1 refuses the detach. Detach is the owner's confirmation
+  on the engineering route; the user-facing quote screen is still product work.
+- **Reserve.** `agent.v1.reserve` (short retry policy, version 2) converts the quote into the
+  run's hold with `usage.ReserveAgent`, idempotent by run and fingerprint. An unaffordable hold or
+  a quote that expired before its first reservation ends the run `budget_exhausted/billing`
+  before any paid work. A billed deployment refuses a paid model for an unquoted run
+  (`failed/billing_unavailable`).
+- **Admission.** Every paid operation is admitted before I/O under a stable identity: each model
+  attempt by its attempt ID (admitted before the attempt row starts, so a crash in between only
+  over-reserves), each Code Mode execution by `uuidv5(run, invocation, call, attempt)`. A
+  refused admission ends the run `budget_exhausted/billing`; replays admit nothing.
+- **Settle.** `agent.v1.settle` runs when the workflow closes (after release, disconnected, 20
+  attempts) and computes facts only from committed rows that cannot change once the run is
+  terminal: summed attempt usage, durable attempts without a recorded result, Code Mode calls.
+  All-final usage settles one charge; any unknown component (an unrecorded attempt, unmetered
+  sandbox time under a non-zero sandbox rate) keeps the bill pending for
+  `agent_billing_reconcile`; platform faults (`durable_activity_failed`, `durable_claim_failed`,
+  `workflow_lost`, `continuation_lost`, `billing_identity`) are waived. Retries compute identical
+  facts, and `usage.SettleAgent` accepts only the identical settlement digest, so a retry, a
+  second closing workflow or the reconciler never settles twice.
+- **Approval waits: bounded dispatch-window extension (decision).** An approval may wait up to
+  five minutes, so the post-approval model step can fall outside the quote's five-minute
+  dispatch window. A re-quote would need a fresh user confirmation in the middle of a run and
+  could change prices, which AH5.2 forbids after confirmation. Instead, when dispatch consumes a
+  resolved approval (approved, denied or expired), `usage.ExtendAgentDispatch` moves the hold's
+  last-dispatch deadline to now + 5 min, keyed by the approval ID (idempotent), at most four
+  times and never past 30 minutes after the hold. Ceiling, rate card and exposure limits do not
+  change, so an extension adds no liability; `reconcile_by` moves with it (72 h after the last
+  dispatch). A refused extension is not hidden: the next paid step is refused admission and the
+  run ends `budget_exhausted/billing`. A run that idles past its window without an approval is
+  refused the same way.

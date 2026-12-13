@@ -122,8 +122,17 @@ func (s *Service) PrepareDurable(
 		return Run{}, ErrInvalidRequest
 	}
 
+	// With billing enabled the detach confirms a quote frozen on the run (ADR 0013, ADR 0017).
+	var quote []byte
+
+	if s.billing != nil {
+		if quote, err = s.quoteDurable(runID, run.ConfigVersion, stored, time.Now()); err != nil {
+			return Run{}, err
+		}
+	}
+
 	if _, err := s.q.CreateAgentDurableRun(ctx, agentdb.CreateAgentDurableRunParams{
-		RunID: runID, UserID: u.ID, Request: stored, Deadline: time.Now().Add(maxDurableRunDuration),
+		RunID: runID, UserID: u.ID, Request: stored, Deadline: time.Now().Add(maxDurableRunDuration), Quote: quote,
 	}); err != nil {
 		return Run{}, err
 	}
@@ -420,6 +429,12 @@ func (s *Service) StepDurable(
 		return s.durableTerminal(ctx, d, "failed", "invalid_config")
 	}
 
+	// A billed deployment never makes a paid call for a run that was not quoted (prepared
+	// before billing was enabled); only the free scripted model may run it.
+	if _, scripted := model.(ScriptedModel); s.billing != nil && len(d.durable.Quote) == 0 && !scripted {
+		return s.durableTerminal(ctx, d, "failed", "billing_unavailable")
+	}
+
 	limits := limitsFor(d.run.ConfigVersion)
 	if step > limits.attempts {
 		return s.durableTerminal(ctx, d, "budget_exhausted", "model_invocations")
@@ -538,6 +553,14 @@ func (s *Service) StepDurable(
 
 	if err != nil {
 		return s.durableTerminal(ctx, d, "failed", "context_unavailable")
+	}
+
+	if err := s.admitDurableInvocation(ctx, d, attemptID); err != nil {
+		if errors.Is(err, errBillingRefused) {
+			return s.durableTerminal(ctx, d, "budget_exhausted", "billing")
+		}
+
+		return DurableStep{}, err
 	}
 
 	if err := s.startDurableAttempt(ctx, d, step, attemptID); err != nil {
@@ -757,6 +780,10 @@ func (s *Service) dispatchDurableStep(
 
 			if granted == nil {
 				return DurableStep{AwaitApproval: wait}, nil
+			}
+
+			if err := s.extendDurableDispatch(ctx, d, record.invocationID, call.ID); err != nil {
+				return DurableStep{}, err
 			}
 
 			callCtx = granted

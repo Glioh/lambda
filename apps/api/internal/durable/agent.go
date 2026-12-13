@@ -29,10 +29,12 @@ const (
 	activityFinish   = "agent.v1.finish"
 	activityCode     = "agent.v1.code"
 	activityRelease  = "agent.v1.release"
+	activityReserve  = "agent.v1.reserve"
+	activitySettle   = "agent.v1.settle"
 	// effectsChange versions the workflow's effect activities (ADR 0017 amendment 2026-12-12):
-	// 1 adds Code Mode and sandbox release.
+	// 1 adds Code Mode and sandbox release; 2 adds AH5 billing reservation and settlement.
 	effectsChange     = "agent-effects"
-	effectsVersion    = 1
+	effectsVersion    = 2
 	agentHeartbeat    = 2 * time.Second
 	agentWorkflowSlop = 5 * time.Minute
 )
@@ -79,16 +81,16 @@ func AgentRunWorkflow(ctx workflow.Context, in AgentRunInput) error {
 	err := runAgent(ctx, in, effects)
 
 	if effects >= 1 {
-		closeRun(ctx, in.RunID)
+		closeRun(ctx, in.RunID, effects)
 	}
 
 	return err
 }
 
-// closeRun releases run-scoped resources once the run is decided, in a disconnected context so
+// closeRun releases run-scoped resources and settles billing once the run is decided, in a disconnected context so
 // it also runs after cancellation. Exhausted retries leave the allocation cleanup_pending for
 // the sandbox sweep; they never fail the workflow.
-func closeRun(ctx workflow.Context, runID string) {
+func closeRun(ctx workflow.Context, runID string, effects workflow.Version) {
 	ctx, _ = workflow.NewDisconnectedContext(ctx)
 	ctx = workflow.WithActivityOptions(ctx, workflow.ActivityOptions{
 		StartToCloseTimeout: time.Minute,
@@ -101,6 +103,12 @@ func closeRun(ctx workflow.Context, runID string) {
 	})
 
 	_ = workflow.ExecuteActivity(ctx, activityRelease, runID).Get(ctx, nil)
+
+	// Settlement is derived from committed facts and idempotent; exhausted retries leave the
+	// hold pending for agent_billing_reconcile, which waives it at its deadline.
+	if effects >= 2 {
+		_ = workflow.ExecuteActivity(ctx, activitySettle, runID).Get(ctx, nil)
+	}
 }
 
 //nolint:gocognit,gocyclo // One linear protocol: claim, steps, approval and code hand-offs, cancellation and deadline.
@@ -130,6 +138,21 @@ func runAgent(ctx workflow.Context, in AgentRunInput, effects workflow.Version) 
 		}
 
 		return finish(ctx, in.RunID, "incomplete", "durable_claim_failed")
+	}
+
+	// The confirmed quote becomes the run's hold before any paid work.
+	if effects >= 2 {
+		var reserved AgentStep
+		if err := workflow.ExecuteActivity(short, activityReserve, in.RunID, claim.Epoch).
+			Get(ctx, &reserved); err != nil {
+			if stopped(err) {
+				return nil
+			}
+
+			return finish(ctx, in.RunID, "incomplete", "durable_activity_failed")
+		} else if reserved.Terminal {
+			return nil
+		}
 	}
 
 	runCtx, cancelRun := workflow.WithCancel(ctx)
@@ -288,6 +311,8 @@ func (a *AgentActivities) register(w worker.Worker) {
 	w.RegisterActivityWithOptions(a.finish, activity.RegisterOptions{Name: activityFinish})
 	w.RegisterActivityWithOptions(a.code, activity.RegisterOptions{Name: activityCode})
 	w.RegisterActivityWithOptions(a.release, activity.RegisterOptions{Name: activityRelease})
+	w.RegisterActivityWithOptions(a.reserve, activity.RegisterOptions{Name: activityReserve})
+	w.RegisterActivityWithOptions(a.settle, activity.RegisterOptions{Name: activitySettle})
 }
 
 func (a *AgentActivities) claim(ctx context.Context, runID, workflowRunID string) (AgentClaim, error) {
@@ -350,6 +375,29 @@ func (a *AgentActivities) code(ctx context.Context, runID string, epoch int64, s
 	}
 
 	return AgentStep{Terminal: out.Terminal}, nil
+}
+
+func (a *AgentActivities) reserve(ctx context.Context, runID string, epoch int64) (AgentStep, error) {
+	id, err := uuid.Parse(runID)
+	if err != nil {
+		return AgentStep{}, sanitize(ctx, Classify(err, ClassInvalid, false))
+	}
+
+	out, err := a.Runs.ReserveDurable(ctx, id, epoch)
+	if err != nil {
+		return AgentStep{}, sanitize(ctx, classifyAgent(err))
+	}
+
+	return AgentStep{Terminal: out.Terminal}, nil
+}
+
+func (a *AgentActivities) settle(ctx context.Context, runID string) error {
+	id, err := uuid.Parse(runID)
+	if err != nil {
+		return sanitize(ctx, Classify(err, ClassInvalid, false))
+	}
+
+	return sanitize(ctx, classifyAgent(a.Runs.SettleDurable(ctx, id)))
 }
 
 func (a *AgentActivities) release(ctx context.Context, runID string) error {

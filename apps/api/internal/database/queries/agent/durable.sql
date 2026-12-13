@@ -1,6 +1,6 @@
 -- name: CreateAgentDurableRun :execrows
-INSERT INTO agent_durable_runs (run_id, user_id, request, deadline)
-VALUES (sqlc.arg(run_id), sqlc.arg(user_id), sqlc.arg(request), sqlc.arg(deadline))
+INSERT INTO agent_durable_runs (run_id, user_id, request, deadline, quote)
+VALUES (sqlc.arg(run_id), sqlc.arg(user_id), sqlc.arg(request), sqlc.arg(deadline), sqlc.narg(quote))
 ON CONFLICT DO NOTHING;
 
 -- name: GetAgentDurableRun :one

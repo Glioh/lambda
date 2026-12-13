@@ -11,6 +11,25 @@ import (
 	"github.com/google/uuid"
 )
 
+const countAgentUnsettledDurableWork = `-- name: CountAgentUnsettledDurableWork :one
+SELECT (SELECT count(*) FROM agent_durable_attempts a WHERE a.run_id = $1 AND a.state <> 'recorded')::int AS attempts,
+    (SELECT count(*) FROM agent_durable_code_executions c WHERE c.run_id = $1)::int AS code
+`
+
+type CountAgentUnsettledDurableWorkRow struct {
+	Attempts int32
+	Code     int32
+}
+
+// Durable work whose usage is unknown: attempts that never recorded a result and Code Mode calls
+// that never finished.
+func (q *Queries) CountAgentUnsettledDurableWork(ctx context.Context, runID uuid.UUID) (CountAgentUnsettledDurableWorkRow, error) {
+	row := q.db.QueryRow(ctx, countAgentUnsettledDurableWork, runID)
+	var i CountAgentUnsettledDurableWorkRow
+	err := row.Scan(&i.Attempts, &i.Code)
+	return i, err
+}
+
 const createAgentDurableCode = `-- name: CreateAgentDurableCode :execrows
 INSERT INTO agent_durable_code_executions (run_id, invocation_id, provider_call_id, epoch, code_sha256,
     bootstrap_sha256, runtime, seed, clock_ms, state)
@@ -104,6 +123,29 @@ func (q *Queries) FinishAgentDurableCode(ctx context.Context, arg FinishAgentDur
 	return err
 }
 
+const getAgentApprovalState = `-- name: GetAgentApprovalState :one
+SELECT id, state FROM agent_approvals
+WHERE run_id = $1 AND invocation_id = $2 AND provider_call_id = $3
+`
+
+type GetAgentApprovalStateParams struct {
+	RunID          uuid.UUID
+	InvocationID   uuid.UUID
+	ProviderCallID string
+}
+
+type GetAgentApprovalStateRow struct {
+	ID    uuid.UUID
+	State string
+}
+
+func (q *Queries) GetAgentApprovalState(ctx context.Context, arg GetAgentApprovalStateParams) (GetAgentApprovalStateRow, error) {
+	row := q.db.QueryRow(ctx, getAgentApprovalState, arg.RunID, arg.InvocationID, arg.ProviderCallID)
+	var i GetAgentApprovalStateRow
+	err := row.Scan(&i.ID, &i.State)
+	return i, err
+}
+
 const getAgentDurableCode = `-- name: GetAgentDurableCode :one
 SELECT run_id, invocation_id, provider_call_id, epoch, attempts, code_sha256, bootstrap_sha256, runtime, seed, clock_ms, state, sandbox_allocation_id, created_at, updated_at FROM agent_durable_code_executions
 WHERE run_id = $1 AND invocation_id = $2 AND provider_call_id = $3
@@ -189,6 +231,48 @@ func (q *Queries) GetAgentToolExecutionState(ctx context.Context, arg GetAgentTo
 	var i GetAgentToolExecutionStateRow
 	err := row.Scan(&i.State, &i.ExecutionID)
 	return i, err
+}
+
+const listAgentAttemptUsage = `-- name: ListAgentAttemptUsage :many
+SELECT id, outcome, usage_certainty, usage_input, usage_output, usage_detail FROM agent_attempts
+WHERE run_id = $1 ORDER BY created_at, id
+`
+
+type ListAgentAttemptUsageRow struct {
+	ID             uuid.UUID
+	Outcome        string
+	UsageCertainty string
+	UsageInput     int64
+	UsageOutput    int64
+	UsageDetail    []byte
+}
+
+// Committed usage facts of a run's model attempts, for settlement.
+func (q *Queries) ListAgentAttemptUsage(ctx context.Context, runID uuid.UUID) ([]ListAgentAttemptUsageRow, error) {
+	rows, err := q.db.Query(ctx, listAgentAttemptUsage, runID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListAgentAttemptUsageRow
+	for rows.Next() {
+		var i ListAgentAttemptUsageRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Outcome,
+			&i.UsageCertainty,
+			&i.UsageInput,
+			&i.UsageOutput,
+			&i.UsageDetail,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const retryAgentDurableCode = `-- name: RetryAgentDurableCode :execrows

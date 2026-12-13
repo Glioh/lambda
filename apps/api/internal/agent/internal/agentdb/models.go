@@ -92,6 +92,7 @@ type AgentDurableRun struct {
 	CancelRequestedAt pgtype.Timestamptz
 	CreatedAt         time.Time
 	UpdatedAt         time.Time
+	Quote             []byte
 }
 
 type AgentNestedCall struct {

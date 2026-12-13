@@ -34,3 +34,18 @@ WHERE run_id = sqlc.arg(run_id) AND invocation_id = sqlc.arg(invocation_id)
 SELECT state, execution_id FROM agent_tool_executions
 WHERE run_id = sqlc.arg(run_id) AND invocation_id = sqlc.arg(invocation_id)
   AND provider_call_id = sqlc.arg(provider_call_id) AND tool_name = sqlc.arg(tool_name);
+
+-- name: ListAgentAttemptUsage :many
+-- Committed usage facts of a run's model attempts, for settlement.
+SELECT id, outcome, usage_certainty, usage_input, usage_output, usage_detail FROM agent_attempts
+WHERE run_id = sqlc.arg(run_id) ORDER BY created_at, id;
+
+-- name: CountAgentUnsettledDurableWork :one
+-- Durable work whose usage is unknown: attempts that never recorded a result and Code Mode calls
+-- that never finished.
+SELECT (SELECT count(*) FROM agent_durable_attempts a WHERE a.run_id = sqlc.arg(run_id) AND a.state <> 'recorded')::int AS attempts,
+    (SELECT count(*) FROM agent_durable_code_executions c WHERE c.run_id = sqlc.arg(run_id))::int AS code;
+
+-- name: GetAgentApprovalState :one
+SELECT id, state FROM agent_approvals
+WHERE run_id = sqlc.arg(run_id) AND invocation_id = sqlc.arg(invocation_id) AND provider_call_id = sqlc.arg(provider_call_id);

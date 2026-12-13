@@ -109,8 +109,8 @@ func (q *Queries) CreateAgentDurableAttempt(ctx context.Context, arg CreateAgent
 }
 
 const createAgentDurableRun = `-- name: CreateAgentDurableRun :execrows
-INSERT INTO agent_durable_runs (run_id, user_id, request, deadline)
-VALUES ($1, $2, $3, $4)
+INSERT INTO agent_durable_runs (run_id, user_id, request, deadline, quote)
+VALUES ($1, $2, $3, $4, $5)
 ON CONFLICT DO NOTHING
 `
 
@@ -119,6 +119,7 @@ type CreateAgentDurableRunParams struct {
 	UserID   uuid.UUID
 	Request  []byte
 	Deadline time.Time
+	Quote    []byte
 }
 
 func (q *Queries) CreateAgentDurableRun(ctx context.Context, arg CreateAgentDurableRunParams) (int64, error) {
@@ -127,6 +128,7 @@ func (q *Queries) CreateAgentDurableRun(ctx context.Context, arg CreateAgentDura
 		arg.UserID,
 		arg.Request,
 		arg.Deadline,
+		arg.Quote,
 	)
 	if err != nil {
 		return 0, err
@@ -291,7 +293,7 @@ func (q *Queries) GetAgentApprovalForUpdate(ctx context.Context, arg GetAgentApp
 }
 
 const getAgentDurableRun = `-- name: GetAgentDurableRun :one
-SELECT run_id, user_id, request, epoch, workflow_run_id, deadline, cancel_requested_at, created_at, updated_at FROM agent_durable_runs WHERE run_id = $1
+SELECT run_id, user_id, request, epoch, workflow_run_id, deadline, cancel_requested_at, created_at, updated_at, quote FROM agent_durable_runs WHERE run_id = $1
 `
 
 func (q *Queries) GetAgentDurableRun(ctx context.Context, runID uuid.UUID) (AgentDurableRun, error) {
@@ -307,12 +309,13 @@ func (q *Queries) GetAgentDurableRun(ctx context.Context, runID uuid.UUID) (Agen
 		&i.CancelRequestedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Quote,
 	)
 	return i, err
 }
 
 const getAgentDurableRunForUpdate = `-- name: GetAgentDurableRunForUpdate :one
-SELECT run_id, user_id, request, epoch, workflow_run_id, deadline, cancel_requested_at, created_at, updated_at FROM agent_durable_runs WHERE run_id = $1 FOR UPDATE
+SELECT run_id, user_id, request, epoch, workflow_run_id, deadline, cancel_requested_at, created_at, updated_at, quote FROM agent_durable_runs WHERE run_id = $1 FOR UPDATE
 `
 
 func (q *Queries) GetAgentDurableRunForUpdate(ctx context.Context, runID uuid.UUID) (AgentDurableRun, error) {
@@ -328,6 +331,7 @@ func (q *Queries) GetAgentDurableRunForUpdate(ctx context.Context, runID uuid.UU
 		&i.CancelRequestedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Quote,
 	)
 	return i, err
 }

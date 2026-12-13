@@ -394,6 +394,12 @@ replayable projection in `agent/observe.go`. No owner imports `durable`.
   them in the guest. After a crash the call replays, retries once if no sandbox was ever
   allocated, or ends `incomplete/code_effect_unknown`; `agent.v1.release` destroys a terminal
   run's sandbox when the workflow closes. Both are behind `workflow.GetVersion("agent-effects")`.
+- **Billing.** With `AGENT_DURABLE_MODEL` and its rate card set, detach freezes a quote on the
+  durable run; `agent.v1.reserve` creates the AH5 hold, every model attempt and Code Mode
+  execution is admitted under a stable operation ID before I/O, and `agent.v1.settle` settles
+  once from committed facts when the workflow closes (unknown usage stays pending; platform
+  faults are waived). A resolved approval extends the hold's dispatch window by up to five
+  minutes, keyed by the approval (`usage.ExtendAgentDispatch`); ceiling and prices never change.
 - **Worker loss.** Worker shutdown cancels an activity with cause `ErrExecutorLost`;
   `finishInterrupted` then records nothing and Temporal retries the activity on another worker.
   Workflow cancellation cancels normally and the workflow finalizes `cancelled` in a disconnected
