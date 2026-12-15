@@ -55,3 +55,34 @@ Limit each deployment role to its state key and corresponding `.tflock` object. 
 The staging budget is **USD 20 total**. Terraform does not enforce this cap. Budget for S3 requests and retained versions, including historical lock files, and ECR storage once images are published. Keep application files on R2.
 
 Before adding paid services, estimate the entire run including storage, networking, logging and teardown. Set an expiry, assign cleanup ownership and check for retained resources. A budget alert alone cannot stop spending. Compute, RDS, controlled egress, CloudWatch, runtime permissions and private access testing remain open. Deployment automation belongs to [#125](https://github.com/Glioh/lambda/issues/125).
+
+## Disposable tunnel test
+
+The separate `infra/environments/tunnel` root uses `staging/tunnel.tfstate`. It creates a single private test instance, two billed interface endpoints and temporary access controls. It serves only the literal text `lambda-private-probe` on the instance's loopback port 3000. It does not run Lambda, grant human access or prove that the caller is the sole administrator. Keep the application offline until owner-only access is established.
+
+Run the staging privacy check before and after the test. Its exact group inventory intentionally excludes the temporary groups. Use the same verified account and bucket as above, a working Session Manager plugin and an unused local port. Run from the repository root.
+
+```powershell
+session-manager-plugin --version
+terraform -chdir=infra/environments/tunnel init "-backend-config=bucket=$bucket"
+terraform -chdir=infra/environments/tunnel test
+terraform -chdir=infra/environments/tunnel plan '-out=probe.tfplan'
+# Review the plan for ten additions in the disposable state only.
+terraform -chdir=infra/environments/tunnel apply probe.tfplan
+$target = terraform -chdir=infra/environments/tunnel output -raw target
+# Registration can take several minutes. Wait for "connected" before starting the session.
+aws ssm get-connection-status --target $target
+aws ssm start-session --target $target --document-name AWS-StartPortForwardingSession --parameters 'portNumber=3000,localPortNumber=13000'
+```
+
+Once the node is online and the session opens, check `http://127.0.0.1:13000/` from a second terminal. End the session and immediately clean up, including on partial failure. The guest schedules shutdown after 30 minutes on successful boot. This does **not** remove the billed endpoints or protect against boot failure. The operator must supervise teardown.
+
+```powershell
+terraform -chdir=infra/environments/tunnel plan -destroy '-out=cleanup.tfplan'
+# Verify that only this probe's resources are selected.
+terraform -chdir=infra/environments/tunnel apply cleanup.tfplan
+terraform -chdir=infra/environments/tunnel state list
+./infra/environments/staging/verify-private.ps1
+```
+
+Confirm no tagged endpoints, instances in a billable state or retained disks remain. Never apply the cleanup plan against the persistent staging root.
