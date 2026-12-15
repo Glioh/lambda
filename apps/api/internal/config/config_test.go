@@ -20,6 +20,8 @@ func TestLoad(t *testing.T) {
 		invalid bool
 	}{
 		{name: "defaults", address: "localhost:4000"},
+		{name: "private staging must have an owner", env: map[string]string{"LAMBDA_PRIVATE_STAGING": "1"}, invalid: true},
+		{name: "private staging with owner", env: map[string]string{"LAMBDA_PRIVATE_STAGING": "1", "LAMBDA_OWNER_ID": "user_fixture"}, address: "localhost:4000"},
 		{name: "fallback", env: map[string]string{"HOST": "0.0.0.0", "PORT": "4100", "LOG_LEVEL": "debug"}, address: "0.0.0.0:4100", level: slog.LevelDebug},
 		{name: "API overrides fallback", env: map[string]string{"API_HOST": "::1", "HOST": "ignored", "API_PORT": "4200", "PORT": "invalid"}, address: "[::1]:4200"},
 		{name: "agent allowlist", env: map[string]string{"AGENT_ENGINEERING_USERS": " user-a, user-b ,,"}, address: "localhost:4000"},

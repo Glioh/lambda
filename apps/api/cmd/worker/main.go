@@ -28,10 +28,13 @@ import (
 	"github.com/Glioh/lambda/apps/api/internal/sandbox/e2b"
 	"github.com/Glioh/lambda/apps/api/internal/storage"
 	"github.com/Glioh/lambda/apps/api/internal/storage/s3"
+	"github.com/Glioh/lambda/apps/api/internal/telemetry"
 	"github.com/Glioh/lambda/apps/api/internal/usage"
 )
 
 func main() {
+	telemetry.ConfigureMetrics(os.Getenv("LAMBDA_METRICS_ENV"), os.Stdout)
+
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 
 	if err := run(logger); err != nil {

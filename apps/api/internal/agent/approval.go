@@ -17,6 +17,7 @@ import (
 
 	"github.com/Glioh/lambda/apps/api/internal/agent/internal/agentdb"
 	"github.com/Glioh/lambda/apps/api/internal/ai"
+	"github.com/Glioh/lambda/apps/api/internal/telemetry"
 	"github.com/Glioh/lambda/apps/api/internal/user"
 )
 
@@ -223,6 +224,8 @@ func (s *Service) DecideApproval(
 	if err := tx.Commit(ctx); err != nil {
 		return Approval{}, fmt.Errorf("%w: %w", ErrCommitUnconfirmed, err)
 	}
+
+	telemetry.Approval(approve)
 
 	a.State = state
 

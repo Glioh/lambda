@@ -73,6 +73,10 @@ func Load(getenv func(string) string) (Config, error) {
 		return Config{}, err
 	}
 
+	if getenv("LAMBDA_PRIVATE_STAGING") == "1" && getenv("LAMBDA_OWNER_ID") == "" {
+		return Config{}, errors.New("private staging requires LAMBDA_OWNER_ID")
+	}
+
 	workosClientID := getenv("WORKOS_CLIENT_ID")
 	if workosClientID == "" {
 		return Config{}, errors.New("WORKOS_CLIENT_ID is required")

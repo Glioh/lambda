@@ -9,6 +9,8 @@ import (
 	"go.temporal.io/sdk/activity"
 	"go.temporal.io/sdk/worker"
 	"go.temporal.io/sdk/workflow"
+
+	"github.com/Glioh/lambda/apps/api/internal/telemetry"
 )
 
 // WorkerOptions bounds one process's share of the queues. Zero values take conservative defaults.
@@ -91,7 +93,11 @@ func (c *Client) RunWorkers(ctx context.Context, opts WorkerOptions, jobs []Job,
 		started = append(started, w)
 	}
 
-	<-ctx.Done()
+	if agent != nil && telemetry.Enabled() {
+		c.monitorBacklog(ctx)
+	} else {
+		<-ctx.Done()
+	}
 
 	return nil
 }

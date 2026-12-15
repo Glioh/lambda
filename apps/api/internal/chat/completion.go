@@ -132,6 +132,12 @@ func (c *Completion) run(
 	modelCtx, cancel := context.WithTimeout(ctx, c.deadline(history))
 	defer cancel()
 
+	started := time.Now()
+	first := true
+
+	complete := false
+	defer func() { telemetry.ChatFinished(time.Since(started), !complete) }()
+
 	clientGone := false
 
 	send := func(e Event) bool {
@@ -145,6 +151,12 @@ func (c *Completion) run(
 			cancel()
 
 			return false
+		}
+
+		if first && e.Kind == "token" && e.Text != "" {
+			telemetry.FirstToken(time.Since(started))
+
+			first = false
 		}
 
 		return true
@@ -191,7 +203,7 @@ func (c *Completion) run(
 		send(Event{Kind: "error", Code: outcome, Text: completionError(outcome), Outcome: outcome})
 	}
 
-	send(Event{Kind: "completion", Outcome: outcome})
+	complete = send(Event{Kind: "completion", Outcome: outcome}) && outcome == "complete"
 
 	return nil
 }

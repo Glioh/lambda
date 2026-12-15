@@ -29,6 +29,7 @@ import (
 	"github.com/Glioh/lambda/apps/api/internal/secrets"
 	"github.com/Glioh/lambda/apps/api/internal/storage"
 	"github.com/Glioh/lambda/apps/api/internal/storage/s3"
+	"github.com/Glioh/lambda/apps/api/internal/telemetry"
 	"github.com/Glioh/lambda/apps/api/internal/usage"
 	"github.com/Glioh/lambda/apps/api/internal/user"
 )
@@ -37,6 +38,8 @@ import (
 const objectDeletionEvery = time.Minute
 
 func main() {
+	telemetry.ConfigureMetrics(os.Getenv("LAMBDA_METRICS_ENV"), os.Stdout)
+
 	var level slog.LevelVar
 
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: &level}))

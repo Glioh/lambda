@@ -39,6 +39,12 @@ func run(logger *slog.Logger) error {
 		return err
 	}
 
+	if password, ok := os.LookupEnv("TRIAL_API_PASSWORD"); ok {
+		if err := database.ProvisionTrialAPI(ctx, pool, password); err != nil {
+			return err
+		}
+	}
+
 	logger.Info("Database migrated")
 
 	return nil

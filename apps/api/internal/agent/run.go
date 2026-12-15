@@ -25,6 +25,7 @@ import (
 	"github.com/Glioh/lambda/apps/api/internal/artifact"
 	"github.com/Glioh/lambda/apps/api/internal/chat"
 	"github.com/Glioh/lambda/apps/api/internal/sandbox"
+	"github.com/Glioh/lambda/apps/api/internal/telemetry"
 	"github.com/Glioh/lambda/apps/api/internal/usage"
 	"github.com/Glioh/lambda/apps/api/internal/user"
 )
@@ -221,6 +222,8 @@ func (s *Service) Start(
 		return s.reconcileStart(ctx, u.ID, key, fingerprint, err)
 	}
 
+	telemetry.Start(false)
+
 	return fromDB(r), false, nil
 }
 
@@ -264,6 +267,8 @@ func replayStart(
 	if err := tx.Commit(ctx); err != nil {
 		return Run{}, false, err
 	}
+
+	telemetry.Start(true)
 
 	return fromDB(r), true, nil
 }
@@ -671,11 +676,15 @@ func (s *Service) finalizeRun(
 		committed, reconcileErr := s.q.GetAgentRun(ctx, agentdb.GetAgentRunParams{ID: runID, UserID: u.ID})
 		if reconcileErr == nil && committed.Status == status && committed.PublicationID.Valid &&
 			committed.PublicationID.UUID == publicationID {
+			telemetry.RunFinished(status, reason, time.Since(r.CreatedAt))
+
 			return fromDB(committed), nil
 		}
 
 		return Run{}, fmt.Errorf("%w: %w", ErrCommitUnconfirmed, err)
 	}
+
+	telemetry.RunFinished(status, reason, time.Since(r.CreatedAt))
 
 	r.Status, r.TerminalResult, r.PublicationID = status, terminal, uuid.NullUUID{UUID: publicationID, Valid: true}
 

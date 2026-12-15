@@ -169,6 +169,10 @@ func (m *Model) params(request ai.Request) (openaisdk.ChatCompletionNewParams, e
 func captureRequestID(id *string) option.Middleware {
 	return func(req *http.Request, next option.MiddlewareNext) (*http.Response, error) {
 		response, err := next(req)
+		if response != nil && response.StatusCode == http.StatusTooManyRequests {
+			telemetry.Throttled()
+		}
+
 		if response != nil {
 			*id = response.Header.Get("X-Request-ID")
 		}

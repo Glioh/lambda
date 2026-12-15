@@ -372,7 +372,11 @@ func (s *Service) runStep(
 	limits invocationLimits,
 	inputContext *runContext,
 ) (ai.InvocationResult, int, *Run, error) {
+	invoked := time.Now()
 	result, invokeErr := model.Invoke(ctx, request)
+	telemetry.Invocation(time.Since(invoked), invokeErr != nil || result.Err != nil, len(result.ToolCalls),
+		result.Usage.Input, result.Usage.Output, result.Usage.InputKnown, result.Usage.OutputKnown)
+
 	if result.Usage.Certainty == "" {
 		result.Usage.Certainty = ai.UsageUnknown
 	}
@@ -1213,7 +1217,10 @@ func (s *Service) DispatchTool(
 	runID, invocationID, attemptID uuid.UUID,
 	call ai.ToolCall,
 ) (out ToolResult, returnedErr error) {
+	started := time.Now()
 	defer func() {
+		telemetry.Tool(time.Since(started), returnedErr != nil)
+
 		if returnedErr != nil {
 			s.metrics.denied.Add(1)
 		}

@@ -16,6 +16,7 @@ import (
 
 	"github.com/Glioh/lambda/apps/api/internal/agent"
 	"github.com/Glioh/lambda/apps/api/internal/ai"
+	"github.com/Glioh/lambda/apps/api/internal/telemetry"
 )
 
 // AgentQueue is the task-queue suffix for agent run workflows and their activities.
@@ -315,7 +316,12 @@ func (a *AgentActivities) register(w worker.Worker) {
 	w.RegisterActivityWithOptions(a.settle, activity.RegisterOptions{Name: activitySettle})
 }
 
-func (a *AgentActivities) claim(ctx context.Context, runID, workflowRunID string) (AgentClaim, error) {
+func (a *AgentActivities) claim(
+	ctx context.Context,
+	runID, workflowRunID string,
+) (result AgentClaim, returnedErr error) {
+	defer measureActivity(ctx)(&returnedErr)
+
 	id, err := uuid.Parse(runID)
 	if err != nil {
 		return AgentClaim{}, sanitize(ctx, Classify(err, ClassInvalid, false))
@@ -329,7 +335,14 @@ func (a *AgentActivities) claim(ctx context.Context, runID, workflowRunID string
 	return AgentClaim{Epoch: c.Epoch, MaxSteps: c.MaxSteps, Deadline: c.Deadline}, nil
 }
 
-func (a *AgentActivities) step(ctx context.Context, runID string, epoch int64, step int16) (AgentStep, error) {
+func (a *AgentActivities) step(
+	ctx context.Context,
+	runID string,
+	epoch int64,
+	step int16,
+) (result AgentStep, returnedErr error) {
+	defer measureActivity(ctx)(&returnedErr)
+
 	id, err := uuid.Parse(runID)
 	if err != nil {
 		return AgentStep{}, sanitize(ctx, Classify(err, ClassInvalid, false))
@@ -345,7 +358,14 @@ func (a *AgentActivities) step(ctx context.Context, runID string, epoch int64, s
 	return AgentStep{Terminal: out.Terminal, Calls: out.Calls}, nil
 }
 
-func (a *AgentActivities) dispatch(ctx context.Context, runID string, epoch int64, step int16) (AgentStep, error) {
+func (a *AgentActivities) dispatch(
+	ctx context.Context,
+	runID string,
+	epoch int64,
+	step int16,
+) (result AgentStep, returnedErr error) {
+	defer measureActivity(ctx)(&returnedErr)
+
 	id, err := uuid.Parse(runID)
 	if err != nil {
 		return AgentStep{}, sanitize(ctx, Classify(err, ClassInvalid, false))
@@ -361,7 +381,14 @@ func (a *AgentActivities) dispatch(ctx context.Context, runID string, epoch int6
 	return AgentStep{Terminal: out.Terminal, AwaitApproval: out.AwaitApproval, AwaitCode: out.AwaitCode}, nil
 }
 
-func (a *AgentActivities) code(ctx context.Context, runID string, epoch int64, step int16) (AgentStep, error) {
+func (a *AgentActivities) code(
+	ctx context.Context,
+	runID string,
+	epoch int64,
+	step int16,
+) (result AgentStep, returnedErr error) {
+	defer measureActivity(ctx)(&returnedErr)
+
 	id, err := uuid.Parse(runID)
 	if err != nil {
 		return AgentStep{}, sanitize(ctx, Classify(err, ClassInvalid, false))
@@ -377,7 +404,13 @@ func (a *AgentActivities) code(ctx context.Context, runID string, epoch int64, s
 	return AgentStep{Terminal: out.Terminal}, nil
 }
 
-func (a *AgentActivities) reserve(ctx context.Context, runID string, epoch int64) (AgentStep, error) {
+func (a *AgentActivities) reserve(
+	ctx context.Context,
+	runID string,
+	epoch int64,
+) (result AgentStep, returnedErr error) {
+	defer measureActivity(ctx)(&returnedErr)
+
 	id, err := uuid.Parse(runID)
 	if err != nil {
 		return AgentStep{}, sanitize(ctx, Classify(err, ClassInvalid, false))
@@ -391,7 +424,9 @@ func (a *AgentActivities) reserve(ctx context.Context, runID string, epoch int64
 	return AgentStep{Terminal: out.Terminal}, nil
 }
 
-func (a *AgentActivities) settle(ctx context.Context, runID string) error {
+func (a *AgentActivities) settle(ctx context.Context, runID string) (returnedErr error) {
+	defer measureActivity(ctx)(&returnedErr)
+
 	id, err := uuid.Parse(runID)
 	if err != nil {
 		return sanitize(ctx, Classify(err, ClassInvalid, false))
@@ -400,7 +435,9 @@ func (a *AgentActivities) settle(ctx context.Context, runID string) error {
 	return sanitize(ctx, classifyAgent(a.Runs.SettleDurable(ctx, id)))
 }
 
-func (a *AgentActivities) release(ctx context.Context, runID string) error {
+func (a *AgentActivities) release(ctx context.Context, runID string) (returnedErr error) {
+	defer measureActivity(ctx)(&returnedErr)
+
 	id, err := uuid.Parse(runID)
 	if err != nil {
 		return sanitize(ctx, Classify(err, ClassInvalid, false))
@@ -409,7 +446,9 @@ func (a *AgentActivities) release(ctx context.Context, runID string) error {
 	return sanitize(ctx, classifyAgent(a.Runs.ReleaseDurable(ctx, id)))
 }
 
-func (a *AgentActivities) finish(ctx context.Context, runID, status, reason string) error {
+func (a *AgentActivities) finish(ctx context.Context, runID, status, reason string) (returnedErr error) {
+	defer measureActivity(ctx)(&returnedErr)
+
 	id, err := uuid.Parse(runID)
 	if err != nil {
 		return sanitize(ctx, Classify(err, ClassInvalid, false))
@@ -591,5 +630,19 @@ func (c *Client) reconcileRun(ctx context.Context, runs *agent.Service, r agent.
 		return nil
 	default:
 		return runs.FinishDurable(ctx, r.RunID, "incomplete", "workflow_lost")
+	}
+}
+
+// Measure activity attempts outside deterministic workflow execution.
+func measureActivity(ctx context.Context) func(*error) {
+	if !telemetry.Enabled() {
+		return func(*error) {}
+	}
+
+	started := time.Now()
+	info := activity.GetInfo(ctx)
+
+	return func(err *error) {
+		telemetry.Activity(info.StartedTime.Sub(info.ScheduledTime), time.Since(started), info.Attempt > 1, *err != nil)
 	}
 }

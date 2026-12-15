@@ -60,6 +60,10 @@ func (m *Model) Invoke(ctx context.Context, request ai.InvocationRequest) (ai.In
 		&response,
 		option.WithMiddleware(func(req *http.Request, next option.MiddlewareNext) (*http.Response, error) {
 			res, err := next(req)
+			if res != nil && res.StatusCode == http.StatusTooManyRequests {
+				telemetry.Throttled()
+			}
+
 			if res != nil && res.Body != nil {
 				res.Body = &boundedInvocationBody{
 					Reader: io.LimitReader(res.Body, maxOpenAIStreamBytes+1),

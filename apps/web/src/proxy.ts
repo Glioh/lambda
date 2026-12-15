@@ -14,6 +14,9 @@ export default async function proxy(request: NextRequest) {
 	const { session, headers, authorizationUrl } = await authkit(request);
 	const { pathname } = request.nextUrl;
 	const owner = process.env.LAMBDA_OWNER_ID;
+	if (process.env.LAMBDA_PRIVATE_STAGING === "1" && !owner) {
+		return new NextResponse("Forbidden", { status: 403 });
+	}
 	if (owner && session.user && session.user.id !== owner) {
 		return new NextResponse("Forbidden", { status: 403 });
 	}
