@@ -20,6 +20,26 @@ ECR release `ad6fe31409d83c97edb49f9fdd5b64a7d7aee09a` resolved to immutable ima
 
 The existing private R2 bucket passed a unique signed PUT, HEAD, authenticated GET, signed GET with private immutable caching and cleanup. Browser PUT preflight passed from http://localhost:3000 and failed with 403 from port 13000. No bucket settings changed. Database-backed tests covered attachment owner isolation, stream cancellation, foreign observer denial, replay after Last-Event-ID and cursor reset.
 
+## Second trial and agent telemetry
+
+Release `46a12335346bf77483ac363ae6bfaf963a1e8fcd` supplied the web, API, migration and worker images. ECR basic scans completed for all four linux/amd64 platform manifests with zero reported OS findings. This scan does not cover every application dependency. The trial used local Temporal and no paid model calls.
+
+- Terraform added four database and credential resources, then 42 network, compute and task resources. The private migration task exited 0 and logged completion at 10:35 UTC. The API now uses its own restricted login. Local PostgreSQL checks allowed data reads and rejected DDL, TRUNCATE and migration history changes. Only the migration task receives the administrator credential.
+- The persistent [harness dashboard](HARNESS.md) has 14 panels. The disposable monitoring plan added 22 resources including 17 alarms. A synthetic queue delay alarm reached the private SQS queue through SNS and was reset. Both dashboard and monitoring plans converged.
+- A scripted local workflow using PostgreSQL and Temporal produced 14 validated metric records. After opt-in publication to a synthetic staging log stream, CloudWatch returned one terminal run, two invocations, two tool dispatches, seven activity attempts, zero sampled activity backlog and a 231.86 ms run duration. Repeated finalization did not double-count the result. A record containing a prompt field failed validation. These samples demonstrate ingestion from a local fixture. The disconnected AWS trial runs no agent worker.
+
+### Rolling replacement under burst traffic
+
+Terraform added nine service and scaling resources. ECS registered two EC2 hosts across us-east-2a and us-east-2b. The private API target became healthy and the Fargate web service stabilized. The host capacity alarm reached the private queue when both hosts were in service.
+
+From 10:39:50 to 10:43:44 UTC, a Fargate probe sent 48 bursts of 50 concurrent requests through the internal ALB. All 1,200 health checks returned 200 and all 1,200 anonymous project requests returned 401. There were **zero unexpected responses or transport failures**. Combined p95 was 207.83 ms and p99 was 395.10 ms over 235.10 seconds (10.21 requests per second averaged across pauses). This includes client overhead. It measures neither authenticated traffic nor sustained capacity.
+
+After the first successful burst, ECS replaced the API task on the same revision. The replacement started at 10:40:44 UTC. Both targets were healthy before the original drained. Only the replacement remained registered and healthy at the end of the probe. The original stopped at 10:44:00 UTC. Host IDs stayed unchanged. A full serving plan returned exit 0.
+
+### Teardown
+
+Terraform removed 22 monitoring resources, nine service and scaling resources and 46 trial resources. All three disposable states were empty. The first inventory check caught a lingering automated RDS snapshot. AWS removed it asynchronously. The repeat check passed with zero trial hosts, attached or retained trial disks, databases, snapshots, endpoints, network interfaces, load balancers, scaling groups or trial alarms. The cluster was idle, the foundation privacy check passed and the staging plan returned exit 0. The harness dashboard remains available. Cost Explorer still showed provisional estimates for both days at the time of testing.
+
 ## Local performance
 
 Replayed [the mixed soak](../docs/research/agent-harness-ah8-mixed-soak.md) with isolated PostgreSQL and local Temporal, Go 1.27.4 on Windows amd64, 24 logical CPUs. The run recorded source 30d6a69. This is a service-level fixture with simulated model delays and no paid model requests. There was concurrent deployment work on the host. The AWS API used a different pool limit. Do not use these results to size production.
@@ -40,4 +60,4 @@ Using Ohio on-demand rates, the trial's modeled peak hourly subtotal is approxim
 
 A production baseline of two m6i.large at $0.096/hour each, Multi-AZ db.m6g.large at $0.318/hour and 14 endpoint interfaces at $0.01/hour totals **$474.50 per 730 hours** before disks, ALB, Fargate, storage, telemetry, egress or any scaling. Compute and database rates came from the AWS Price List API. The production baseline is outside the $20 trial budget and was never applied.
 
-Before a connected release, test a real owner callback, signed browser upload through finalization, sustained SSE across the entire proxy path, independent worker scaling, task replacement under burst traffic and application metrics for first-token latency, interruptions, throttling and backlog. Verify private egress and restrict the database login first. The local soak does not cover these AWS-path checks.
+Before a connected release, test a real owner callback, signed browser upload through finalization, sustained SSE across the entire proxy path, independent worker scaling and live application measurements for first-token latency, interruptions, throttling and backlog. Verify a restricted provider connection first. The production configuration covers the private foundation and remains incomplete for public edge and application delivery. The local soak does not cover these AWS-path checks.
