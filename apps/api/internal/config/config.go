@@ -26,6 +26,7 @@ type Config struct {
 	DatabaseURL             string
 	DatabasePools           DatabasePools
 	WorkOSClientID          string
+	OwnerID                 string
 	WorkOSAPIKey            string
 	AgentEngineeringUsers   []string
 	AgentDisabled           bool
@@ -184,6 +185,7 @@ func Load(getenv func(string) string) (Config, error) {
 		DatabaseURL:             databaseURL,
 		DatabasePools:           pools,
 		WorkOSClientID:          workosClientID,
+		OwnerID:                 getenv("LAMBDA_OWNER_ID"),
 		WorkOSAPIKey:            workosAPIKey,
 		AgentEngineeringUsers:   agentEngineeringUsers,
 	}, nil

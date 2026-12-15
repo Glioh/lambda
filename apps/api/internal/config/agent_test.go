@@ -2,6 +2,28 @@ package config
 
 import "testing"
 
+func TestTemporalCloudRequiresExplicitCredentials(t *testing.T) {
+	env := map[string]string{"TEMPORAL_ADDRESS": "example.tmprl.cloud:7233"}
+	get := func(key string) string { return env[key] }
+
+	if _, err := LoadTemporal(get); err == nil {
+		t.Fatal("accepted a cloud endpoint without credentials")
+	}
+
+	env["TEMPORAL_API_KEY"] = "fixture"
+
+	if _, err := LoadTemporal(get); err == nil {
+		t.Fatal("accepted API key without explicit namespace")
+	}
+
+	env["TEMPORAL_NAMESPACE"] = "lambda.staging"
+
+	cfg, err := LoadTemporal(get)
+	if err != nil || cfg.APIKey != "fixture" {
+		t.Fatalf("expected authenticated Temporal configuration: %v", err)
+	}
+}
+
 func TestDurableAgentModeRequiresTemporal(t *testing.T) {
 	env := map[string]string{
 		"DATABASE_URL": "fixture", "WORKOS_CLIENT_ID": "fixture", "WORKOS_API_KEY": "fixture",

@@ -10,6 +10,7 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
 
 FROM alpine:3.23 AS runtime
 RUN apk upgrade --no-cache
+ADD --checksum=sha256:d46e1bdfda05c8e7644e50930806a19b139a222542bf0348082fb59ece2b5fa5 --chmod=0444 https://truststore.pki.rds.amazonaws.com/us-east-2/us-east-2-bundle.pem /etc/ssl/rds-us-east-2.pem
 COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
 USER 65532:65532
 

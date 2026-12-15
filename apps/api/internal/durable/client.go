@@ -6,6 +6,7 @@ package durable
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -34,12 +35,18 @@ func Dial(ctx context.Context, cfg config.Temporal, logger *slog.Logger) (*Clien
 		return nil, ErrDisabled
 	}
 
-	c, err := client.DialContext(ctx, client.Options{
+	options := client.Options{
 		HostPort:      cfg.Address,
 		Namespace:     cfg.Namespace,
 		Logger:        tlog.NewStructuredLogger(logger.With("component", "temporal")),
 		DataConverter: dataConverter(),
-	})
+	}
+	if cfg.APIKey != "" {
+		options.ConnectionOptions.TLS = &tls.Config{MinVersion: tls.VersionTLS12}
+		options.Credentials = client.NewAPIKeyStaticCredentials(cfg.APIKey)
+	}
+
+	c, err := client.DialContext(ctx, options)
 	if err != nil {
 		return nil, fmt.Errorf("dial temporal: %w", err)
 	}

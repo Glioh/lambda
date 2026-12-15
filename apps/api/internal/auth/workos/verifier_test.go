@@ -136,6 +136,31 @@ func TestVerifierAcceptsAValidAccessToken(t *testing.T) {
 	}
 }
 
+func TestRestrictedVerifierRejectsOtherSignedUsers(t *testing.T) {
+	_, baseURL, key := newVerifier(t, true)
+
+	v, err := workos.NewRestrictedVerifier(t.Context(), clientID, baseURL, slog.New(slog.DiscardHandler), "user_01")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	claims := validClaims(baseURL)
+	if _, err := authenticate(v, "Bearer "+sign(t, jwt.SigningMethodRS256, claims, "key_1", key)); err != nil {
+		t.Fatal(err)
+	}
+
+	claims["sub"] = "user_other"
+	if _, err := authenticate(
+		v,
+		"Bearer "+sign(t, jwt.SigningMethodRS256, claims, "key_1", key),
+	); !errors.Is(
+		err,
+		auth.ErrUnauthenticated,
+	) {
+		t.Fatalf("other signed user was not denied: %v", err)
+	}
+}
+
 func TestVerifierToleratesSmallClockSkew(t *testing.T) {
 	v, baseURL, signingKey := newVerifier(t, true)
 

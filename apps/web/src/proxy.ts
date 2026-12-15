@@ -13,6 +13,10 @@ const matches = (pathname: string, paths: string[]) =>
 export default async function proxy(request: NextRequest) {
 	const { session, headers, authorizationUrl } = await authkit(request);
 	const { pathname } = request.nextUrl;
+	const owner = process.env.LAMBDA_OWNER_ID;
+	if (owner && session.user && session.user.id !== owner) {
+		return new NextResponse("Forbidden", { status: 403 });
+	}
 
 	const target = proxyTarget(pathname, request.nextUrl.search);
 	if (target) {

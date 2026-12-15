@@ -66,7 +66,7 @@ func run(logger *slog.Logger, level *slog.LevelVar) error {
 	}
 	defer pool.Close()
 
-	verifier, err := workos.NewVerifier(ctx, cfg.WorkOSClientID, workos.BaseURL, logger)
+	verifier, err := workos.NewRestrictedVerifier(ctx, cfg.WorkOSClientID, workos.BaseURL, logger, cfg.OwnerID)
 	if err != nil {
 		return err
 	}

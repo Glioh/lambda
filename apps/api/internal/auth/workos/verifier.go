@@ -29,6 +29,7 @@ var errJWKSUnavailable = errors.New("WorkOS JWKS unavailable")
 
 // Verifier authenticates requests carrying an AuthKit access token as a Bearer token.
 type Verifier struct {
+	ownerID  string
 	clientID string
 	logger   *slog.Logger
 	keys     keyfunc.Keyfunc
@@ -43,6 +44,17 @@ type Verifier struct {
 // keeps it fresh until ctx ends. A failed first fetch does not fail construction; requests
 // get a server error until a later fetch succeeds.
 func NewVerifier(ctx context.Context, clientID, baseURL string, logger *slog.Logger) (*Verifier, error) {
+	return NewRestrictedVerifier(ctx, clientID, baseURL, logger, "")
+}
+
+// NewRestrictedVerifier checks the signed subject before any Lambda User is provisioned.
+// An empty ownerID retains the ordinary multi-user behavior.
+func NewRestrictedVerifier(
+	ctx context.Context,
+	clientID, baseURL string,
+	logger *slog.Logger,
+	ownerID string,
+) (*Verifier, error) {
 	if clientID == "" {
 		return nil, errors.New("workos verifier: empty client ID")
 	}
@@ -74,6 +86,7 @@ func NewVerifier(ctx context.Context, clientID, baseURL string, logger *slog.Log
 	}
 
 	return &Verifier{
+		ownerID:  ownerID,
 		clientID: clientID,
 		logger:   logger,
 		keys:     keys,
@@ -118,6 +131,10 @@ func (v *Verifier) Authenticate(r *http.Request) (auth.Principal, error) {
 	if err != nil {
 		v.logger.DebugContext(r.Context(), "Rejected WorkOS access token", "reason", err)
 		return auth.Principal{}, fmt.Errorf("%w: %w", auth.ErrUnauthenticated, err)
+	}
+
+	if v.ownerID != "" && claims.Subject != v.ownerID {
+		return auth.Principal{}, auth.ErrUnauthenticated
 	}
 
 	return auth.Principal{WorkOSUserID: claims.Subject}, nil
