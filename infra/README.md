@@ -14,7 +14,7 @@ Use the full source commit as the immutable image tag. Review the ECR scan for e
 
 This environment has no public site, public load balancer, CloudFront distribution, internet gateway or SSH access. Each of two Ohio zones has an application subnet and a database subnet with local routes only. The default security group has no rules. The only permitted service connections are web to API on TCP 4000 and API, worker and migration tasks to PostgreSQL on TCP 5432. No inbound rule reaches the web tier.
 
-Session Manager forwarding is **not enabled**. Before enabling it, verify a dedicated developer identity and who can assume it, restrict the target and port, test denial for another identity, and keep WorkOS sign-in restricted to the owner. An assumed role alone does not prove exclusive access. Plan private connectivity for Systems Manager, container pulls, logs and external providers before starting tasks. Do not open public ingress as a fallback.
+Session Manager forwarding is disabled outside supervised tests. The owner confirmed exclusive control of both administrator identities. This is an operational assumption. An additional administrator could also initiate sessions. Before using real data, enforce owner-only sign-in in the application, restrict the tunnel identity, test denial for another identity and plan external provider connectivity. Do not open public ingress as a fallback.
 
 ## Verify in PowerShell
 
@@ -86,3 +86,20 @@ terraform -chdir=infra/environments/tunnel state list
 ```
 
 Confirm no tagged endpoints, instances in a billable state or retained disks remain. Never apply the cleanup plan against the persistent staging root.
+
+### Optional private frontend smoke test
+
+Use the same disposable root and cleanup procedure. From empty tunnel state, add `'-var=preview_web=true'` to the creation plan only. Review 26 additions. This starts one Fargate service running the scanned web image by digest, alongside the relay. A dedicated temporary subnet uses private ECR and CloudWatch endpoints and an S3 gateway restricted to regional ECR layers. There is no backend, database, real WorkOS session or outbound internet. Do not enter personal data.
+
+**Stay present until cleanup completes.** The EC2 timer does not stop Fargate or remove endpoints. If the service fails to start, check ECS events and run the same cleanup even after partial deployment.
+
+After ECS reports a running task and the relay is connected, use the remote-host session document instead of forwarding to the probe itself:
+
+```powershell
+$task = aws ecs list-tasks --cluster lambda-staging --service-name lambda-private-preview --query 'taskArns[0]' --output text
+$ip = aws ecs describe-tasks --cluster lambda-staging --tasks $task --query 'tasks[0].containers[0].networkInterfaces[0].privateIpv4Address' --output text
+if ($ip -notmatch '^10\.42\.32\.\d+$') { throw 'Unexpected preview task address' }
+aws ssm start-session --target $target --document-name AWS-StartPortForwardingSessionToRemoteHost --parameters "host=$ip,portNumber=3000,localPortNumber=13000"
+```
+
+Check the homepage and its JavaScript assets through `http://127.0.0.1:13000/`. Close the tunnel, destroy the disposable root and verify staging privacy as above. The service is temporary. Do not use these placeholder settings for an application release.
