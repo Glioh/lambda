@@ -2,7 +2,13 @@
 
 Staging for [#124](https://github.com/Glioh/lambda/issues/124) targets Ohio (`us-east-2`). Credentials come from the local AWS session. Never commit the account input, credentials, state, or plan files.
 
-The private S3 backend and four empty ECR repositories are provisioned. Bootstrap and application infrastructure have separate state keys and native S3 lock files. The initial staging apply targeted only `aws_ecr_repository.images` to prepare for publishing before creating the network. The full staging plan still proposes 14 additions (an empty ECS cluster and a VPC with two application and two database subnets, their route tables and associations). No internet path or running compute is configured. Review full plans for subsequent deployments.
+The private S3 backend, four ECR repositories, empty ECS cluster and isolated VPC are provisioned. Bootstrap and application infrastructure have separate state keys and native S3 lock files. Review full plans for subsequent deployments.
+
+## Private development only
+
+This environment has no public site, public load balancer, CloudFront distribution, internet gateway or SSH access. Each of two Ohio zones has an application subnet and a database subnet with local routes only. The default security group has no rules. The only permitted service connections are web to API on TCP 4000 and API, worker and migration tasks to PostgreSQL on TCP 5432. No inbound rule reaches the web tier.
+
+Session Manager forwarding is **not enabled**. Before enabling it, verify a dedicated developer identity and who can assume it, restrict the target and port, test denial for another identity, and keep WorkOS sign-in restricted to the owner. An assumed role alone does not prove exclusive access. Plan private connectivity for Systems Manager, container pulls, logs and external providers before starting tasks. Do not open public ingress as a fallback.
 
 ## Verify in PowerShell
 
@@ -27,6 +33,7 @@ terraform -chdir=infra/environments/staging test
 terraform -chdir=infra/modules/network init
 terraform -chdir=infra/modules/network test
 terraform -chdir=infra/environments/staging plan -input=false
+./infra/environments/staging/verify-private.ps1
 ```
 
 The mock tests need no credentials. For offline tests in a fresh checkout, use `init -backend=false` instead of connecting to S3 and skip the live plans. A live bootstrap plan should have no changes. Stop if a plan unexpectedly proposes replacing the bucket or recreating existing repositories.
@@ -41,4 +48,4 @@ Limit each deployment role to its state key and corresponding `.tflock` object. 
 
 The staging budget is **USD 20 total**. Terraform does not enforce this cap. Budget for S3 requests and retained versions, including historical lock files, and ECR storage once images are published. Keep application files on R2.
 
-Before adding paid services, estimate the entire run including storage, networking, public IPv4, logging and teardown. Set an expiry, assign cleanup ownership and check for retained resources. A budget alert alone cannot stop spending. Compute, RDS, load balancers, egress, CloudFront, WAF, CloudWatch, runtime permissions and live acceptance testing remain open. Deployment automation belongs to [#125](https://github.com/Glioh/lambda/issues/125).
+Before adding paid services, estimate the entire run including storage, networking, logging and teardown. Set an expiry, assign cleanup ownership and check for retained resources. A budget alert alone cannot stop spending. Compute, RDS, controlled egress, CloudWatch, runtime permissions and private access testing remain open. Deployment automation belongs to [#125](https://github.com/Glioh/lambda/issues/125).
