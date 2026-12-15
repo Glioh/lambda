@@ -1,0 +1,65 @@
+name: Publish staging images
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lambda-staging-mutations
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    uses: ./.github/workflows/aws-checks.yml
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    needs: checks
+    if: github.repository == 'Glioh/lambda' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      actions: read
+      deployments: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 infra/ci/guard.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+  publish:
+    needs: guard
+    environment: aws-staging-publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      id-token: write
+      contents: read
+      actions: read
+      deployments: read
+    env:
+      STAGING_ACCOUNT: ${{ vars.AWS_STAGING_ACCOUNT_ID }}
+      AWS_REGION: us-east-2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Recheck the release after environment approval
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$STAGING_ACCOUNT" =~ ^[0-9]{12}$ ]] || exit 1
+          python3 infra/ci/guard.py
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          aws-region: us-east-2
+          audience: sts.amazonaws.com
+          allowed-account-ids: ${{ vars.AWS_STAGING_ACCOUNT_ID }}
+          mask-aws-account-id: true
+          role-to-assume: arn:aws:iam::${{ vars.AWS_STAGING_ACCOUNT_ID }}:role/lambda-staging-github-publish
+          role-session-name: publish-${{ github.run_id }}-${{ github.run_attempt }}
+          role-duration-seconds: 2700
+      - name: Build, scan and record all four image digests
+        run: python3 infra/ci/publish.py
