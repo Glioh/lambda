@@ -1,5 +1,7 @@
 # AWS staging foundation
 
+See [Agent and Chat metrics](HARNESS.md) for the CloudWatch dashboard, alert thresholds and local harness instructions.
+
 See the [private mixed ECS trial](PRIVATE-TRIAL.md) and [validation results](TRIAL-EVIDENCE.md) for the disposable deployment.
 
 Staging for [#124](https://github.com/Glioh/lambda/issues/124) targets Ohio (`us-east-2`). Credentials come from the local AWS session. Never commit the account input, credentials, state, or plan files.

@@ -1,18 +1,28 @@
 locals {
-  name  = "lambda-staging-trial"
-  topic = "arn:aws:sns:us-east-2:${var.account_id}:${local.name}"
-  queue = "arn:aws:sqs:us-east-2:${var.account_id}:${local.name}"
-  alb   = { LoadBalancer = data.aws_lb.api.arn_suffix }
-  db    = { DBInstanceIdentifier = local.name }
+  name    = "lambda-staging-trial"
+  topic   = "arn:aws:sns:us-east-2:${var.account_id}:${local.name}"
+  queue   = "arn:aws:sqs:us-east-2:${var.account_id}:${local.name}"
+  alb     = { LoadBalancer = data.aws_lb.api.arn_suffix }
+  db      = { DBInstanceIdentifier = local.name }
+  harness = { Environment = "staging" }
   metrics = {
-    "alb-errors"   = ["AWS/ApplicationELB", "HTTPCode_ELB_5XX_Count", "Sum", 1, local.alb]
-    "api-errors"   = ["AWS/ApplicationELB", "HTTPCode_Target_5XX_Count", "Sum", 1, local.alb]
-    "unhealthy"    = ["AWS/ApplicationELB", "UnHealthyHostCount", "Maximum", 1, merge(local.alb, { TargetGroup = data.aws_lb_target_group.api.arn_suffix })]
-    "connections"  = ["AWS/RDS", "DatabaseConnections", "Maximum", 30, local.db]
-    "database-cpu" = ["AWS/RDS", "CPUUtilization", "Average", 80, local.db]
-    "hosts"        = ["AWS/AutoScaling", "GroupInServiceInstances", "Maximum", 2, { AutoScalingGroupName = local.name }]
-    "api-cpu"      = ["AWS/ECS", "CPUUtilization", "Average", 85, { ClusterName = "lambda-staging", ServiceName = "${local.name}-api" }]
-    "web-memory"   = ["AWS/ECS", "MemoryUtilization", "Average", 85, { ClusterName = "lambda-staging", ServiceName = "${local.name}-web" }]
+    "first-token"       = ["Lambda/Harness", "FirstToken", "p95", 2000, local.harness]
+    "interruptions"     = ["Lambda/Harness", "Interruptions", "Sum", 3, local.harness]
+    "throttles"         = ["Lambda/Harness", "Throttles", "Sum", 1, local.harness]
+    "queue-delay"       = ["Lambda/Harness", "QueueDelay", "p95", 5000, local.harness]
+    "activity-backlog"  = ["Lambda/Harness", "ActivityBacklog", "Maximum", 20, local.harness]
+    "workflow-backlog"  = ["Lambda/Harness", "WorkflowBacklog", "Maximum", 20, local.harness]
+    "queue-unavailable" = ["Lambda/Harness", "QueueSampleErrors", "Sum", 1, local.harness]
+    "failed-runs"       = ["Lambda/Harness", "Failed", "Sum", 2, local.harness]
+    "tool-errors"       = ["Lambda/Harness", "ToolErrors", "Sum", 3, local.harness]
+    "alb-errors"        = ["AWS/ApplicationELB", "HTTPCode_ELB_5XX_Count", "Sum", 1, local.alb]
+    "api-errors"        = ["AWS/ApplicationELB", "HTTPCode_Target_5XX_Count", "Sum", 1, local.alb]
+    "unhealthy"         = ["AWS/ApplicationELB", "UnHealthyHostCount", "Maximum", 1, merge(local.alb, { TargetGroup = data.aws_lb_target_group.api.arn_suffix })]
+    "connections"       = ["AWS/RDS", "DatabaseConnections", "Maximum", 30, local.db]
+    "database-cpu"      = ["AWS/RDS", "CPUUtilization", "Average", 80, local.db]
+    "hosts"             = ["AWS/AutoScaling", "GroupInServiceInstances", "Maximum", 2, { AutoScalingGroupName = local.name }]
+    "api-cpu"           = ["AWS/ECS", "CPUUtilization", "Average", 85, { ClusterName = "lambda-staging", ServiceName = "${local.name}-api" }]
+    "web-memory"        = ["AWS/ECS", "MemoryUtilization", "Average", 85, { ClusterName = "lambda-staging", ServiceName = "${local.name}-web" }]
   }
 }
 
@@ -55,7 +65,8 @@ resource "aws_cloudwatch_metric_alarm" "signal" {
   alarm_name          = "${local.name}-${each.key}"
   namespace           = each.value[0]
   metric_name         = each.value[1]
-  statistic           = each.value[2]
+  statistic           = startswith(each.value[2], "p") ? null : each.value[2]
+  extended_statistic  = startswith(each.value[2], "p") ? each.value[2] : null
   threshold           = each.value[3]
   dimensions          = each.value[4]
   period              = 60

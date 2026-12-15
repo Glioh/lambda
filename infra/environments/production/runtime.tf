@@ -72,7 +72,8 @@ resource "aws_ecs_task_definition" "app" {
     portMappings = contains(keys(local.ports), each.key) ? [{ containerPort = local.ports[each.key] }] : []
     environment = each.key == "web" ? [{ name = "API_URL", value = "http://${aws_lb.api.dns_name}:4000" }] : [
       { name = "DATABASE_URL", value = "postgresql://${local.login[each.key]}@${aws_db_instance.db.endpoint}/lambda?sslmode=verify-full&sslrootcert=/etc/ssl/rds-us-east-2.pem" },
-      { name = "AGENT_DISABLED", value = "true" }
+      { name = "AGENT_DISABLED", value = "true" },
+      { name = "LAMBDA_METRICS_ENV", value = "production" }
     ]
     secrets = each.key == "migrate" ? [{ name = "PGPASSWORD", valueFrom = "${local.secrets.migrate}:password::" }] : [for field in local.fields[each.key] : { name = field, valueFrom = "${local.secrets[each.key]}:${field}::" }]
     logConfiguration = {

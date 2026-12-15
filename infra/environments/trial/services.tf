@@ -32,7 +32,7 @@ resource "aws_ecs_service" "app" {
     }
   }
   health_check_grace_period_seconds = each.key == "api" ? 60 : null
-  depends_on                        = [aws_lb_listener.api, aws_iam_role_policy.database, aws_vpc_endpoint.private, aws_vpc_endpoint.layers]
+  depends_on                        = [aws_lb_listener.api, aws_iam_role_policy.database, aws_iam_role_policy.provider, aws_vpc_security_group_egress_rule.proxy, aws_vpc_endpoint.private, aws_vpc_endpoint.layers]
   lifecycle {
     ignore_changes = [desired_count, task_definition]
   }
