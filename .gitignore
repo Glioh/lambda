@@ -78,3 +78,14 @@ progress.txt
 
 # Go live-reload build output
 /apps/api/.tmp/
+
+# Terraform state, local inputs and saved plans
+!infra/README.md
+**/.terraform/
+/infra/modules/**/.terraform.lock.hcl
+*.tfstate*
+*.tfvars
+*.tfvars.json
+*.tfplan
+infra/**/crash*.log
+infra/**/backend.hcl
