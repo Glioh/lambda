@@ -1,0 +1,122 @@
+name: lambda-local
+
+x-go: &go
+  context: .
+  dockerfile: apps/api/Dockerfile
+
+x-identity: &identity
+  WORKOS_CLIENT_ID: ${LAMBDA_LOCAL_WORKOS_CLIENT_ID:-client_local}
+  WORKOS_API_KEY: ${LAMBDA_LOCAL_WORKOS_API_KEY:-sk_test_local}
+
+x-backend: &backend
+  <<: *identity
+  DATABASE_URL: &db postgres://lambda:lambda@postgres:5432/lambda?sslmode=disable
+  TEMPORAL_ADDRESS: temporal:7233
+  TEMPORAL_NAMESPACE: lambda-test
+  AGENT_DURABLE_ENABLED: "true"
+  OPENAI_BASE_URL: http://mockllm:4200/v1
+  OPENAI_API_KEY: local-mock
+
+x-ready: &ready
+  migrate:
+    condition: service_completed_successfully
+  temporal:
+    condition: service_healthy
+  mockllm:
+    condition: service_healthy
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: lambda
+      POSTGRES_PASSWORD: lambda
+      POSTGRES_DB: lambda
+    volumes:
+      - data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "lambda", "-d", "lambda"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  temporal:
+    image: temporalio/temporal:1.10.2
+    command: ["server", "start-dev", "--ip", "0.0.0.0", "--namespace", "lambda-test"]
+    healthcheck:
+      test: ["CMD", "temporal", "operator", "cluster", "health", "--address", "127.0.0.1:7233"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  mockllm:
+    build:
+      <<: *go
+      target: mockllm
+    environment:
+      MOCK_LLM_HOST: 0.0.0.0
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:4200/__mock/stats"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  migrate:
+    build:
+      <<: *go
+      target: migrate
+    environment:
+      DATABASE_URL: *db
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    build:
+      <<: *go
+      target: api
+    environment: *backend
+    depends_on: *ready
+    stop_grace_period: 60s
+    ports:
+      - "127.0.0.1:4000:4000"
+
+  worker:
+    build:
+      <<: *go
+      target: worker
+    environment: *backend
+    depends_on: *ready
+    stop_grace_period: 60s
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    environment:
+      <<: *identity
+      WORKOS_COOKIE_PASSWORD: ${LAMBDA_LOCAL_COOKIE_PASSWORD:-}
+      NEXT_PUBLIC_WORKOS_REDIRECT_URI: http://localhost:3000/callback
+      API_URL: http://api:4000
+    # Keep the default smoke-test session key private and disposable.
+    command:
+      - sh
+      - -ec
+      - |
+        if [ -z "$$WORKOS_COOKIE_PASSWORD" ]; then
+          export WORKOS_COOKIE_PASSWORD=$$(node -p 'crypto.randomBytes(32).toString("hex")')
+        fi
+        exec node apps/web/server.js
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3000:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+volumes:
+  data:

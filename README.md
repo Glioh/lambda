@@ -18,6 +18,38 @@ Web runs at [http://localhost:3000](http://localhost:3000). API runs at
 
 Run either application independently with `npm run dev:web` or `npm run dev:api`.
 
+## Local container stack
+
+From the repository root, run `docker compose up --build --wait` with Docker Compose v2 or
+newer. Open http://localhost:3000 and check http://localhost:4000/api/health. Use
+`docker compose ps -a` to check the stack. The migration task should exit successfully.
+Use `docker compose logs api worker` to inspect the services and `docker compose down`
+to stop them. PostgreSQL data persists in a local volume. The Temporal development server
+loses workflow history when stopped.
+
+Compose publishes only the web and API ports on loopback. It uses a separate PostgreSQL
+database, a local mock model and placeholder WorkOS settings. Expect a WorkOS key lookup
+warning and 401 responses on protected routes with the placeholders. To exercise sign-in,
+set all three local overrides in your shell or ignored root `.env` before starting:
+
+- `LAMBDA_LOCAL_WORKOS_CLIENT_ID` and `LAMBDA_LOCAL_WORKOS_API_KEY` for a development client
+  with `http://localhost:3000/callback` registered
+- `LAMBDA_LOCAL_COOKIE_PASSWORD` with a fresh random secret of at least 32 characters
+
+Without an override, Compose generates a new cookie secret on each web start. The stack keeps the
+engineering allowlist empty and leaves R2, E2B and paid model access unconfigured.
+Real sign-in contacts WorkOS. No AWS credentials are required.
+
+Run `node --test test/containers.e2e.mts` against the running stack to smoke-test the
+standalone web app, static assets, API proxy, database migration and streamed mock response.
+
+Both Dockerfiles use the repository root as build context. Build individual release
+images with `docker build -f apps/web/Dockerfile -t lambda-web .` and
+`docker build -f apps/api/Dockerfile --target api -t lambda-api .`. Substitute
+`worker` or `migrate` for the Go target and image suffix. The extra `mockllm` target
+is local only. Supply secrets at runtime. The web image runs the standalone Next.js
+server and reads `API_URL` from its environment.
+
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
@@ -155,7 +187,7 @@ Ordinary tests use an in-memory object store and need no R2 credentials.
 
 Build the web with `npm run build --workspace @lambda/web` and run it with
 `npm run start --workspace @lambda/web`. Set `API_URL` to the Go service origin at
-build and runtime so Next.js rewrites and server reads use the same API. Set the
+runtime so Next.js rewrites and server reads use the same API. Set the
 WorkOS AuthKit client, API key, cookie password and callback URL in the web environment.
 The callback is `/callback`; allow the deployed callback in WorkOS.
 

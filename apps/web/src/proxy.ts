@@ -1,10 +1,9 @@
 import type { NextRequest } from "next/server";
 import { applyResponseHeaders, authkit, AUTHKIT_REQUEST_HEADERS, handleAuthkitHeaders, partitionAuthkitHeaders, } from "@workos-inc/authkit-nextjs";
 import { NextResponse } from "next/server";
+import { proxyTarget } from "./lib/api/proxy-target";
 
 const PUBLIC_PATHS = ["/", "/pricing", "/sign-in", "/sign-up", "/callback", "/api"];
-
-const API_REWRITE_PATHS = ["/api/projects", "/api/chats", "/api/attachments", "/api/usage"];
 
 const PKCE_COOKIE_PREFIX = "wos-auth-verifier";
 
@@ -15,8 +14,9 @@ export default async function proxy(request: NextRequest) {
 	const { session, headers, authorizationUrl } = await authkit(request);
 	const { pathname } = request.nextUrl;
 
-	if (matches(pathname, API_REWRITE_PATHS)) {
-		return forwardToApi(request, headers, session.accessToken);
+	const target = proxyTarget(pathname, request.nextUrl.search);
+	if (target) {
+		return forwardToApi(request, target, headers, session.accessToken);
 	}
 
 	if (!matches(pathname, PUBLIC_PATHS) && !session.user && authorizationUrl) {
@@ -32,7 +32,12 @@ export default async function proxy(request: NextRequest) {
  * token on the rewritten request. The token never reaches the browser, and
  * `authkit()` has already refreshed it if it was close to expiring.
  */
-function forwardToApi(request: NextRequest, authkitHeaders: Headers, accessToken?: string) {
+function forwardToApi(
+	request: NextRequest,
+	target: URL,
+	authkitHeaders: Headers,
+	accessToken?: string,
+) {
 	const headers = new Headers(authkitHeaders);
 	if (!accessToken) {
 		// `authkit()` prepares a sign-in PKCE cookie when there's no session, but
@@ -53,7 +58,7 @@ function forwardToApi(request: NextRequest, authkitHeaders: Headers, accessToken
 	}
 
 	return applyResponseHeaders(
-		NextResponse.next({ request: { headers: requestHeaders } }),
+		NextResponse.rewrite(target, { request: { headers: requestHeaders } }),
 		responseHeaders,
 	);
 }

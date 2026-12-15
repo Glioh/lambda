@@ -1,7 +1,7 @@
 // Command mockllm serves the OpenAI-compatible mock LLM for benchmarks. Clients use
 // http://localhost:$MOCK_LLM_PORT/v1 as their OpenAI base URL.
 //
-// Environment (defaults in brackets): MOCK_LLM_PORT [4200], MOCK_TTFT_MS [300],
+// Environment (defaults in brackets): MOCK_LLM_HOST [localhost], MOCK_LLM_PORT [4200], MOCK_TTFT_MS [300],
 // MOCK_TTFT_JITTER_MS [100], MOCK_ITL_MS [20], MOCK_ITL_JITTER_MS [8],
 // MOCK_TOKENS_MIN [80], MOCK_TOKENS_MAX [320], MOCK_ERROR_RATE [0].
 package main
@@ -55,7 +55,12 @@ func run(logger *slog.Logger) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	listener, err := net.Listen("tcp", net.JoinHostPort("localhost", strconv.Itoa(port)))
+	host := os.Getenv("MOCK_LLM_HOST")
+	if host == "" {
+		host = "localhost"
+	}
+
+	listener, err := net.Listen("tcp", net.JoinHostPort(host, strconv.Itoa(port)))
 	if err != nil {
 		return err
 	}
