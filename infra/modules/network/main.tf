@@ -55,7 +55,7 @@ resource "aws_subnet" "private" {
 resource "aws_route_table" "private" {
   for_each = local.subnets
   vpc_id   = aws_vpc.this.id
-  route    = []
+  route    = each.value.tier == "app" && var.private_layers ? null : []
   tags     = { Name = "${var.name}-${each.key}" }
 }
 
@@ -75,4 +75,14 @@ output "topology" {
       tier = local.subnets[key].tier
     } }
   }
+}
+
+variable "private_layers" {
+  type        = bool
+  default     = false
+  description = "Reserve app table routes for the private S3 gateway."
+}
+
+output "app_route_tables" {
+  value = [for key, table in aws_route_table.private : table.id if local.subnets[key].tier == "app"]
 }

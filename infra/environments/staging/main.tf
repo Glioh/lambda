@@ -7,6 +7,10 @@ module "network" {
 
 resource "aws_ecs_cluster" "staging" {
   name = "lambda-staging"
+  setting {
+    name  = "containerInsights"
+    value = "enabled"
+  }
 }
 
 resource "aws_ecr_repository" "images" {

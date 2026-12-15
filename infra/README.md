@@ -1,12 +1,14 @@
 # AWS staging foundation
 
+See the [private mixed ECS trial](PRIVATE-TRIAL.md) and [validation results](TRIAL-EVIDENCE.md) for the disposable deployment.
+
 Staging for [#124](https://github.com/Glioh/lambda/issues/124) targets Ohio (`us-east-2`). Credentials come from the local AWS session. Never commit the account input, credentials, state, or plan files.
 
 The private S3 backend, four ECR repositories, empty ECS cluster and isolated VPC are provisioned. Bootstrap and application infrastructure have separate state keys and native S3 lock files. Review full plans for subsequent deployments.
 
 ## Images and execution
 
-The web, API, worker and migration workloads each have an ECS execution role for private ECR pulls and writing to their own CloudWatch log group under `/lambda/staging/`. Log retention is seven days. Use the `execution` Terraform output when defining tasks. These roles have no access to application secrets, Session Manager or Terraform state. Leave task roles unset until application code requires AWS access.
+The web, API, worker and migration workloads each have an ECS execution role for private ECR pulls and writing to their own CloudWatch log group under `/lambda/staging/`. Log retention is seven days. Use the `execution` Terraform output when defining tasks. Outside the trial these roles have no access to application secrets, Session Manager or Terraform state. Leave task roles unset until application code requires AWS access.
 
 Use the full source commit as the immutable image tag. Review the ECR scan for each Linux amd64 image and select the verified digest for task definitions. Never select the local mock model for staging. ECR basic scanning covers OS packages only. Keep unapproved images out of task definitions and check image storage before publishing additional builds.
 
