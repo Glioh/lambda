@@ -35,3 +35,11 @@ run "loopback_probe" {
     error_message = "Limit the probe to the two private Session Manager endpoints over HTTPS."
   }
 }
+run "check_relay" {
+  command = apply
+  variables { check_relay = true }
+  assert {
+    condition     = !aws_instance.probe.associate_public_ip_address && aws_vpc_security_group_ingress_rule.relay[0].referenced_security_group_id == aws_security_group.probe.id && aws_vpc_security_group_egress_rule.relay[0].from_port == 3128 && aws_vpc_security_group_egress_rule.relay[0].to_port == 3128 && length(aws_vpc_security_group_egress_rule.trial) == 0
+    error_message = "Only permit the private relay port in preflight mode."
+  }
+}

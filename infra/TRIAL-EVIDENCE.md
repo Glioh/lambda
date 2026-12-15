@@ -40,6 +40,16 @@ After the first successful burst, ECS replaced the API task on the same revision
 
 Terraform removed 22 monitoring resources, nine service and scaling resources and 46 trial resources. All three disposable states were empty. The first inventory check caught a lingering automated RDS snapshot. AWS removed it asynchronously. The repeat check passed with zero trial hosts, attached or retained trial disks, databases, snapshots, endpoints, network interfaces, load balancers, scaling groups or trial alarms. The cluster was idle, the foundation privacy check passed and the staging plan returned exit 0. The harness dashboard remains available. Cost Explorer still showed provisional estimates for both days at the time of testing.
 
+## Temporary outbound connection
+
+The [relay preflight](PRIVATE-TRIAL.md) used 14 trial resources and 12 temporary tunnel resources. Only the relay had a public IPv4 address. The other five route tables in the staging VPC retained local routes only. The relay had no internet-facing ingress rules. The private Session Manager probe had no public address and the local listener bound only to 127.0.0.1. The tunnel plan converged.
+
+- The relay verified TLS to both allowed destinations and denied three invalid destinations. An independent request for an unrelated internet host received CONNECT 403. A TLS handshake with a different server name from the permitted CONNECT host was closed.
+- Node through the loopback tunnel fetched WorkOS signing keys and verified the configured owner using the live API (HTTP 200). This does not test an interactive callback.
+- The exact R2 bucket accepted a localhost:3000 PUT preflight with HTTP 204 and the expected allowed headers. No storage key was available during this run. The previous direct signed round trip remains separate evidence.
+- No web or API service, database or worker was needed for this network test. Only the normal AWS CLI session and local WorkOS configuration were used. No application secret was placed on either instance.
+- Terraform removed all 26 resources. Both recorded volumes were gone, the disposable states were empty, private network and inventory checks passed and the staging plan returned exit 0.
+
 ## Local performance
 
 Replayed [the mixed soak](../docs/research/agent-harness-ah8-mixed-soak.md) with isolated PostgreSQL and local Temporal, Go 1.27.4 on Windows amd64, 24 logical CPUs. The run recorded source 30d6a69. This is a service-level fixture with simulated model delays and no paid model requests. There was concurrent deployment work on the host. The AWS API used a different pool limit. Do not use these results to size production.
@@ -60,4 +70,4 @@ Using Ohio on-demand rates, the trial's modeled peak hourly subtotal is approxim
 
 A production baseline of two m6i.large at $0.096/hour each, Multi-AZ db.m6g.large at $0.318/hour and 14 endpoint interfaces at $0.01/hour totals **$474.50 per 730 hours** before disks, ALB, Fargate, storage, telemetry, egress or any scaling. Compute and database rates came from the AWS Price List API. The production baseline is outside the $20 trial budget and was never applied.
 
-Before a connected release, test a real owner callback, signed browser upload through finalization, sustained SSE across the entire proxy path, independent worker scaling and live application measurements for first-token latency, interruptions, throttling and backlog. Verify a restricted provider connection first. The production configuration covers the private foundation and remains incomplete for public edge and application delivery. The local soak does not cover these AWS-path checks.
+Before a connected release, test a real owner callback, signed browser upload through finalization, sustained SSE across the entire proxy path, independent worker scaling and live application measurements for first-token latency, interruptions, throttling and backlog. Repeat the relay checks from the actual ECS tasks with the two provider secrets configured. The production configuration covers the private foundation and remains incomplete for public edge and application delivery. The local soak does not cover these AWS-path checks.

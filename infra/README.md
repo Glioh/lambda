@@ -58,7 +58,7 @@ Limit each deployment role to its state key and corresponding `.tflock` object. 
 
 The staging budget is **USD 20 total**. Terraform does not enforce this cap. Budget for S3 requests and retained versions, including historical lock files, and ECR storage once images are published. Keep application files on R2.
 
-Before adding paid services, estimate the entire run including storage, networking, logging and teardown. Set an expiry, assign cleanup ownership and check for retained resources. A budget alert alone cannot stop spending. See the [trial results](TRIAL-EVIDENCE.md) for private ECS, RDS, access and recovery tests and the [harness guide](HARNESS.md) for CloudWatch measurements. The [connected trial](PRIVATE-TRIAL.md) still needs an approved outbound path for live provider checks. Deployment automation belongs to [#125](https://github.com/Glioh/lambda/issues/125).
+Before adding paid services, estimate the entire run including storage, networking, logging and teardown. Set an expiry, assign cleanup ownership and check for retained resources. A budget alert alone cannot stop spending. See the [trial results](TRIAL-EVIDENCE.md) for private ECS, RDS, access and recovery tests and the [harness guide](HARNESS.md) for CloudWatch measurements. The [connected trial](PRIVATE-TRIAL.md) can use the opt-in temporary outbound relay for provider checks. Deployment automation belongs to [#125](https://github.com/Glioh/lambda/issues/125).
 
 ## Disposable tunnel test
 

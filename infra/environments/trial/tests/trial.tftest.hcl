@@ -43,3 +43,18 @@ run "restricted_egress" {
     error_message = "Permit only the selected private proxy. Web must receive no R2 credential."
   }
 }
+run "temporary_relay" {
+  command = plan
+  variables { temporary_r2_account = "0123456789abcdef0123456789abcdef" }
+  assert {
+    condition     = aws_instance.relay[0].associate_public_ip_address && aws_instance.relay[0].instance_initiated_shutdown_behavior == "terminate" && !aws_subnet.relay[0].map_public_ip_on_launch && length(aws_vpc_security_group_ingress_rule.relay) == 2 && alltrue([for rule in aws_vpc_security_group_ingress_rule.relay : rule.from_port == 3128 && rule.to_port == 3128 && rule.cidr_ipv4 == null]) && aws_vpc_security_group_egress_rule.relay[0].from_port == 443 && aws_vpc_security_group_egress_rule.relay[0].to_port == 443 && !local.connected
+    error_message = "Only the temporary proxy may receive a public address. Never enable credentials during preflight."
+  }
+}
+run "relay_opt_in" {
+  command = plan
+  assert {
+    condition     = length(aws_instance.relay) == 0 && length(aws_internet_gateway.relay) == 0 && length(aws_route_table.relay) == 0
+    error_message = "Trials default to disconnected."
+  }
+}
