@@ -4,6 +4,12 @@ Staging for [#124](https://github.com/Glioh/lambda/issues/124) targets Ohio (`us
 
 The private S3 backend, four ECR repositories, empty ECS cluster and isolated VPC are provisioned. Bootstrap and application infrastructure have separate state keys and native S3 lock files. Review full plans for subsequent deployments.
 
+## Images and execution
+
+The web, API, worker and migration workloads each have an ECS execution role for private ECR pulls and writing to their own CloudWatch log group under `/lambda/staging/`. Log retention is seven days. Use the `execution` Terraform output when defining tasks. These roles have no access to application secrets, Session Manager or Terraform state. Leave task roles unset until application code requires AWS access.
+
+Use the full source commit as the immutable image tag. Review the ECR scan for each Linux amd64 image and select the verified digest for task definitions. Never select the local mock model for staging. ECR basic scanning covers OS packages only. Keep unapproved images out of task definitions and check image storage before publishing additional builds.
+
 ## Private development only
 
 This environment has no public site, public load balancer, CloudFront distribution, internet gateway or SSH access. Each of two Ohio zones has an application subnet and a database subnet with local routes only. The default security group has no rules. The only permitted service connections are web to API on TCP 4000 and API, worker and migration tasks to PostgreSQL on TCP 5432. No inbound rule reaches the web tier.
