@@ -1,4 +1,7 @@
-FROM node:24-trixie AS build
+FROM node:24-alpine3.23 AS base
+RUN apk upgrade --no-cache
+
+FROM base AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY apps/api/package.json apps/api/
@@ -11,8 +14,7 @@ COPY packages/api-client/src packages/api-client/src
 COPY apps/web apps/web
 RUN CONTAINER_BUILD=1 npm run build --workspace @lambda/web
 
-FROM node:24-trixie-slim AS web
-RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*
+FROM base AS web
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000
 COPY --from=build --chown=node:node /app/apps/web/.next/standalone ./
